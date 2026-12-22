@@ -1,0 +1,16 @@
+# Ignore names containing a dot by default.
+*.*
+
+# Git and GitHub Actions
+!/.gitattributes
+!.gitignore
+!/.github/
+!/.github/workflows/ci.yml
+
+# Project documentation
+!/AGENTS.md
+!/README.md
+!docs/**/*
+
+# Build output
+/target/
