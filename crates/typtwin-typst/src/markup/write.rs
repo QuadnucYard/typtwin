@@ -1,7 +1,8 @@
 //! Emit editable Typst markup.
 
 use typtwin_model::{
-    Diagnostic, Emission, Fragment, Kind, ListKind, Markup, Severity, Style, TypstFractionStyle,
+    Diagnostic, Emission, Fragment, Kind, ListKind, Markup, Math, Severity, Style,
+    TypstFractionStyle,
 };
 
 use crate::math;
@@ -18,7 +19,11 @@ fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
     for item in &body.0 {
         match &item.kind {
             Kind::Equation { display, body } => {
-                let (open, close) = if *display { ("$ ", " $") } else { ("$", "$") };
+                let (open, close) = if *display && !matches!(body, Math::Grid { .. }) {
+                    ("$ ", " $")
+                } else {
+                    ("$", "$")
+                };
                 if item.span.text().starts_with(r"\(") {
                     out.warnings.push(Diagnostic {
                         code: "W_CANONICAL",

@@ -69,6 +69,14 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
             out.copy(text);
             out.push("}", span);
         }
+        Math::Break(span) => out.push(r"\\", span),
+        Math::Grid { span, parts } => {
+            out.push(r"\begin{aligned}", span);
+            for part in parts {
+                emit(part, out);
+            }
+            out.push(r"\end{aligned}", span);
+        }
         Math::Sequence { parts, .. } => {
             for part in parts {
                 emit(part, out);

@@ -39,7 +39,25 @@ pub(super) fn equation(source: &Span, node: &Element, top: bool) -> Result<Kind,
         rest
     };
     let start = locate(source, open).range().end;
-    let body = sequence(source, contents, start, 0)?;
+    let end = contents
+        .last()
+        .map_or(start, |last| locate(source, last).range().end);
+    let inner = source.slice(start..end).expect("formula interior");
+    let body = if display && inner.text().starts_with(r"\begin{aligned}") {
+        let flat = tokens(contents);
+        let [_, name, body @ .., end, last] = flat.as_slice() else {
+            return Err(inner.unsupported());
+        };
+        if locate(source, name).text() != "{aligned}"
+            || locate(source, end).text() != r"\end"
+            || locate(source, last).text() != "{aligned}"
+        {
+            return Err(inner.unsupported());
+        }
+        Math::grid(inner, read_parts(source, body, 0, true)?)?
+    } else {
+        sequence(source, contents, start, 0)?
+    };
     if !closed {
         return Err(source.at(locate(source, node).range().end).unsupported());
     }
@@ -59,11 +77,16 @@ pub(super) fn sequence(
         return Err(source.at(offset).unsupported());
     };
     let span = locate(source, first).through(&locate(source, last));
-    Math::sequence(span, read_parts(source, &nodes, depth)?)
+    Math::sequence(span, read_parts(source, &nodes, depth, false)?)
 }
 
 /// Read neighboring terms without crossing an argument boundary.
-fn read_parts(source: &Span, mut nodes: &[Element], depth: usize) -> Result<Vec<Math>, Diagnostic> {
+fn read_parts(
+    source: &Span,
+    mut nodes: &[Element],
+    depth: usize,
+    grid: bool,
+) -> Result<Vec<Math>, Diagnostic> {
     let mut parts = Vec::new();
     while let Some((node, rest)) = nodes.split_first() {
         nodes = rest;
@@ -72,6 +95,10 @@ fn read_parts(source: &Span, mut nodes: &[Element], depth: usize) -> Result<Vec<
             Syntax::TokenWhiteSpace if span.text().bytes().all(|b| matches!(b, b' ' | b'\t')) => {
                 parts.push(Math::Literal(span))
             }
+            Syntax::TokenLineBreak | Syntax::TokenAmpersand if grid => {
+                parts.push(Math::Literal(span))
+            }
+            Syntax::ItemNewLine if grid && span.text() == r"\\" => parts.push(Math::Break(span)),
             Syntax::TokenComma | Syntax::TokenSlash => parts.push(Math::Literal(span)),
             Syntax::ItemCmd if span.text() == r"\%" => {
                 parts.push(Math::Literal(span.at(span.range().start + 1)))

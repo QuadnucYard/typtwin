@@ -154,6 +154,26 @@ fn text_keep_their_boundaries() {
 }
 
 #[test]
+fn aligned_keep_their_boundaries() {
+    let typ = "$\n  a &= b \\\n  c &= d\n$";
+    let tex = "\\[\\begin{aligned}\n  a &= b \\\\\n  c &= d\n\\end{aligned}\\]";
+    for (from, source, target, broken) in [
+        (Typst, typ, tex, "$\n a &= b \\\n$"),
+        (
+            Latex,
+            tex,
+            typ,
+            "\\[\\begin{aligned}\n x &\n\\end{aligned}\\]",
+        ),
+    ] {
+        let output = translate_fragment(from, source).unwrap();
+        assert_eq!(output.text(), target);
+        assert!(output.warnings().is_empty());
+        assert!(translate_fragment(from, broken).is_err(), "{broken}");
+    }
+}
+
+#[test]
 fn alternate_delimiters_warn_at_the_authored_formula() {
     let output = translate_fragment(Latex, r"π \(x\)").unwrap();
     assert_eq!(output.text(), "π $x$");
@@ -220,4 +240,12 @@ fn scripts_preserve_marker_order_and_complete_literal_groups() {
         let other = latex::read(tex).unwrap();
         assert_eq!(compare(&source, &other).unwrap_err().primary.text(), at);
     }
+}
+
+#[test]
+fn alignment_boundaries_are_verified_separately_from_cell_text() {
+    let original = typst::read("$\n  x &= 1 \\\n  y &= 2\n$").unwrap();
+    let altered =
+        latex::read("\\[\\begin{aligned}\n  x =& 1 \\\\\n  y &= 2\n\\end{aligned}\\]").unwrap();
+    assert!(compare(&original, &altered).is_err());
 }

@@ -59,3 +59,11 @@ and can contain scripts and fractions.
 A quoted literal and `op` with a quoted argument map to `\text`
 and `\operatorname` respectively. Use letters, digits, commas, plus
 and minus signs for these short literal names.
+
+## Aligned displays
+
+Put the opening and closing Typst dollars on separate lines. Within
+a row, `&` marks the alignment point and a backslash before a newline
+separates rows. LaTeX uses `aligned` inside display delimiters and
+a double backslash between rows. Row indentation is preserved.
+Additional alignment columns and cases are deferred.

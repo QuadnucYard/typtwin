@@ -103,6 +103,15 @@ pub enum Math {
         /// Contents of the visible pair.
         body: Box<Math>,
     },
+    /// Multiline display, with explicit row and cell boundaries.
+    Grid {
+        /// Full environment or call.
+        span: Span,
+        /// Terms, whitespace and boundary markers in source order.
+        parts: Vec<Math>,
+    },
+    /// A structural row separator, distinct from punctuation in a cell.
+    Break(Span),
     /// One subscript, one superscript or both on the same base.
     Scripts {
         /// Entire attachment including any braces.
@@ -142,6 +151,60 @@ impl Math {
         })
     }
 
+    /// Validate a multiline grid after both readers have identified its
+    /// structural boundaries.
+    pub fn grid(span: Span, parts: Vec<Self>) -> Result<Self, Diagnostic> {
+        let mut items = Vec::new();
+        // MiTeX splits line endings from indentation. Typst combines them.
+        for part in parts {
+            if let Self::Literal(space) = &part
+                && space.text().trim().is_empty()
+                && let Some(Self::Literal(last)) = items.last_mut()
+                && last.text().trim().is_empty()
+            {
+                *last = last.through(space);
+                continue;
+            }
+            items.push(part);
+        }
+        let multiline = |item: Option<&Self>| matches!(item,Some(Self::Literal(s)) if s.text().contains(['\n','\r']));
+        if !multiline(items.first()) || !multiline(items.last()) {
+            return Err(span.unsupported());
+        }
+        let mut cell = false;
+        let mut aligned = false;
+        for (i, part) in items.iter().enumerate() {
+            match part {
+                Self::Literal(s) if s.text().trim().is_empty() => {}
+                Self::Literal(s) if s.text() == "&" => {
+                    if aligned {
+                        return Err(s.unsupported());
+                    }
+                    aligned = true;
+                    cell = false;
+                }
+                Self::Break(at) => {
+                    if !cell || !multiline(items.get(i + 1)) {
+                        return Err(at.unsupported());
+                    }
+                    cell = false;
+                    aligned = false;
+                }
+                _ => cell = true,
+            }
+        }
+        if aligned
+            && !cell
+            && let Some(Self::Literal(at)) = items.iter().rev().nth(1)
+        {
+            return Err(at.unsupported());
+        }
+        if !cell {
+            return Err(span.unsupported());
+        }
+        Ok(Self::Grid { span, parts: items })
+    }
+
     /// Retain the complete contents of one nonempty math group.
     /// Delimiter padding belongs to the caller, never the sequence.
     pub fn sequence(span: Span, mut parts: Vec<Self>) -> Result<Self, Diagnostic> {
@@ -158,7 +221,9 @@ impl Math {
     pub fn can_attach(&self) -> bool {
         match self {
             Self::Literal(span) => !span.text().trim().is_empty(),
-            Self::Sequence { .. } | Self::Scripts { .. } => false,
+            Self::Sequence { .. } | Self::Scripts { .. } | Self::Grid { .. } | Self::Break(_) => {
+                false
+            }
             _ => true,
         }
     }
@@ -171,7 +236,9 @@ impl Math {
             | Self::Delimited { span, .. }
             | Self::Scripts { span, .. }
             | Self::Root { span, .. }
-            | Self::Quoted { span, .. } => span,
+            | Self::Quoted { span, .. }
+            | Self::Grid { span, .. }
+            | Self::Break(span) => span,
             Self::Fraction(f) => &f.span,
         }
     }

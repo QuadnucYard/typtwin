@@ -20,6 +20,24 @@ pub(super) fn equation(source: &Span, node: &Node<'_>, top: bool) -> Result<Kind
     let unsupported = || locate(source, node).unsupported();
     let equation = node.get().cast::<Equation>().ok_or_else(unsupported)?;
     let children: Vec<_> = node.children().collect();
+    if let [open, left, body, right, close] = children.as_slice()
+        && top
+        && equation.block()
+        && open.kind() == Syntax::Dollar
+        && close.kind() == Syntax::Dollar
+        && body.kind() == Syntax::Math
+        && locate(source, left).text().contains(['\r', '\n'])
+        && locate(source, right).text().contains(['\r', '\n'])
+    {
+        let mut tokens = vec![left.clone()];
+        tokens.extend(body.children());
+        tokens.push(right.clone());
+        let rows = parts(source, &tokens, 0, Some(Syntax::Linebreak))?;
+        return Ok(Kind::Equation {
+            display: true,
+            body: Math::grid(locate(source, node), rows)?,
+        });
+    }
     let (open, body, close, display) = match children.as_slice() {
         [open, body, close] if !equation.block() => (open, body, close, false),
         [open, left, body, right, close]
@@ -52,16 +70,23 @@ fn sequence(source: &Span, nodes: &[Node<'_>], depth: usize) -> Result<Math, Dia
         return Err(source.unsupported());
     };
     let span = locate(source, first).through(&locate(source, last));
-    Math::sequence(span, parts(source, nodes, depth)?)
+    Math::sequence(span, parts(source, nodes, depth, None)?)
 }
 
 /// Preserve sibling order and the boundaries of nested arguments.
-fn parts(source: &Span, nodes: &[Node<'_>], depth: usize) -> Result<Vec<Math>, Diagnostic> {
+fn parts(
+    source: &Span,
+    nodes: &[Node<'_>],
+    depth: usize,
+    row_break: Option<Syntax>,
+) -> Result<Vec<Math>, Diagnostic> {
     let mut parts = Vec::new();
     for node in nodes {
         let span = locate(source, node);
         let part = match node.kind() {
             Syntax::Str if span.text().ends_with('"') => Math::quoted(span.clone(), span, false)?,
+            Syntax::Space | Syntax::MathAlignPoint if row_break.is_some() => Math::Literal(span),
+            kind if Some(kind) == row_break => Math::Break(span),
             Syntax::Escape if span.text() == r"\/" => {
                 Math::Literal(span.at(span.range().start + 1))
             }

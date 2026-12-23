@@ -49,7 +49,7 @@ fn leading(term: &Math, style: TypstFractionStyle) -> Option<char> {
             FractionNotation::Slash { left: true, .. } => Some('('),
             FractionNotation::Slash { .. } => leading(&frac.numerator, style),
         },
-        Math::Sequence { .. } => None,
+        Math::Grid { .. } | Math::Break(_) | Math::Sequence { .. } => None,
     }
 }
 

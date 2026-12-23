@@ -71,6 +71,12 @@ fn emit_term(body: &Math, out: &mut Emission, style: TypstFractionStyle, next: O
             out.copy(text);
             out.push(if *operator { "\")" } else { "\"" }, span);
         }
+        Math::Break(span) => out.push(r"\", span),
+        Math::Grid { parts, .. } => {
+            for (part, next) in siblings(parts, style) {
+                emit_term(part, out, style, next);
+            }
+        }
         Math::Sequence { parts, .. } => {
             for (part, next) in siblings(parts, style) {
                 emit_term(part, out, style, next);

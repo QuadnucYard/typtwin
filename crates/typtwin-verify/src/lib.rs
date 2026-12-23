@@ -131,6 +131,10 @@ fn math(input: &Math, target: &Math, owner: &Span) -> Result<(), Diagnostic> {
                 ..
             },
         ) if a == b && left.text() == right.text() => {}
+        (Math::Break(_), Math::Break(_)) => {}
+        (Math::Grid { parts: left, .. }, Math::Grid { parts: right, .. }) => {
+            terms(left, right, owner)?
+        }
         (Math::Literal(left), Math::Literal(right)) if left.text() == right.text() => {}
         (
             Math::Delimited {

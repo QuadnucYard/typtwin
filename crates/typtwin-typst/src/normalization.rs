@@ -72,7 +72,7 @@ fn math_warnings(
         Math::Root { argument, .. } | Math::Delimited { body: argument, .. } => {
             math_warnings(argument, style, None, warnings);
         }
-        Math::Sequence { parts, .. } => {
+        Math::Grid { parts, .. } | Math::Sequence { parts, .. } => {
             for (part, next) in notation::siblings(parts, style) {
                 math_warnings(part, style, next, warnings);
             }
@@ -109,6 +109,7 @@ fn math_warnings(
                 math_warnings(&script.value, style, None, warnings);
             }
         }
-        Math::Literal(_) | Math::Symbol { .. } | Math::Quoted { .. } => {}
+
+        Math::Literal(_) | Math::Symbol { .. } | Math::Quoted { .. } | Math::Break(_) => {}
     }
 }
