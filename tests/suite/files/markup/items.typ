@@ -1,0 +1,12 @@
+// --- items-typ exact no-eol ---
+- _East_
+  More
+- Second
+// LaTeX:
+// | \begin{itemize}\item \emph{East}
+// |   More
+// | \item Second\end{itemize}
+// --- nested-bullet no-eol ---
+- First
+// Error: E_UNSUPPORTED @ "- Inner"
+  - Inner

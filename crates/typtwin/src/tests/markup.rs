@@ -116,3 +116,18 @@ fn literal_code_in_arguments_remains_inert() {
         );
     }
 }
+
+#[test]
+fn list_boundaries_preserve_indented_continuations() {
+    let typ = "- First\n  More\r\n- *Next*\nAfter";
+    let tex = "\\begin{itemize}\\item First\n  More\r\n\\item \\textbf{Next}\\end{itemize}\nAfter";
+    for (from, src, out) in [(Typst, typ, tex), (Latex, tex, typ)] {
+        assert_eq!(translate_fragment(from, src).unwrap().text(), out);
+    }
+    for (from, src) in [
+        (Typst, "- One\n  - Nested"),
+        (Latex, r"\begin{itemize}\item One"),
+    ] {
+        assert!(translate_fragment(from, src).is_err());
+    }
+}

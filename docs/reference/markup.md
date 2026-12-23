@@ -26,3 +26,9 @@ may contain another span with its own delimiters.
 Single-backtick raw text maps to `\texttt` with escaped underscores.
 Keep the payload to printable ASCII, single spaces and characters
 that stay inert inside the target argument.
+
+## Lists
+
+Consecutive hyphen items map to `itemize`. Use one space after
+each marker. Indented continuations stay inside the preceding item.
+Nested lists and custom markers are deferred.

@@ -10,6 +10,6 @@ mod source;
 pub use diagnostic::{Diagnostic, Related, Severity};
 pub use emission::Emission;
 pub use literal::inline_code;
-pub use markup::{Fragment, Item, Kind, Markup, Style};
+pub use markup::{Fragment, Item, Kind, ListItem, ListKind, Markup, Style};
 pub use rules::{Language, TranslationOptions, UnsupportedPolicy};
 pub use source::Span;

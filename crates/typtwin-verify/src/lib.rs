@@ -78,6 +78,14 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
                 markup(left, right, &a.span)?
             }
             (Kind::Code(left), Kind::Code(right)) if left == right => {}
+            (Kind::List(k, left), Kind::List(j, right)) if k == j && left.len() == right.len() => {
+                for (x, y) in left.iter().zip(right) {
+                    if x.gap.as_ref().map(Span::text) != y.gap.as_ref().map(Span::text) {
+                        return Err(changed(&a.span));
+                    }
+                    markup(&x.body, &y.body, &a.span)?;
+                }
+            }
             _ => return Err(changed(&a.span)),
         }
     }

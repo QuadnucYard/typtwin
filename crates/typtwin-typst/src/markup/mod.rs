@@ -3,7 +3,9 @@
 mod write;
 
 use typst_syntax::ast::Heading;
-use typtwin_model::{Diagnostic, Item, Kind, Markup, Span, Style, UnsupportedPolicy, inline_code};
+use typtwin_model::{
+    Diagnostic, Item, Kind, ListItem, ListKind, Markup, Span, Style, UnsupportedPolicy, inline_code,
+};
 pub use write::write;
 
 use crate::syntax::{Node, Syntax, locate, statement_start};
@@ -73,6 +75,40 @@ pub(super) fn read(
                     .filter(|text| inline_code(text))
                     .ok_or_else(|| span.unsupported())?;
                 Kind::Code(text.into())
+            }
+            Syntax::ListItem if top && span.starts_line() => {
+                let children: Vec<_> = node.children().collect();
+                let (family, inner) = match children.as_slice() {
+                    [marker, gap, inner] if locate(source, gap).text() == " " => {
+                        let family = match locate(source, marker).text() {
+                            "-" => ListKind::Bullet,
+                            _ => return Err(span.unsupported()),
+                        };
+                        (family, inner)
+                    }
+                    _ => return Err(span.unsupported()),
+                };
+                if inner.kind() != Syntax::Markup || inner.is_empty() {
+                    return Err(span.unsupported());
+                }
+                let mut entry = ListItem {
+                    gap: None,
+                    body: read(source, policy, inner, false)?,
+                };
+                // Only a physical separator may join adjacent items of the same kind.
+                if let [.., previous, gap] = body.0.as_mut_slice()
+                    && let Kind::List(previous_kind, items) = &mut previous.kind
+                    && *previous_kind == family
+                    && matches!(gap.kind, Kind::Text)
+                    && gap.span.text().bytes().all(|b| matches!(b, b'\n' | b'\r'))
+                {
+                    entry.gap = Some(gap.span.clone());
+                    items.push(entry);
+                    previous.span = previous.span.through(&span);
+                    body.0.pop();
+                    continue;
+                }
+                Kind::List(family, vec![entry])
             }
 
             _ => return Err(span.unsupported()),

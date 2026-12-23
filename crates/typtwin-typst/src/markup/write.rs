@@ -1,6 +1,6 @@
 //! Emit editable Typst markup.
 
-use typtwin_model::{Emission, Fragment, Kind, Markup, Style};
+use typtwin_model::{Emission, Fragment, Kind, ListKind, Markup, Style};
 
 /// Emit the fragment with the original outer whitespace.
 pub fn write(fragment: &Fragment) -> Emission {
@@ -36,6 +36,17 @@ fn emit(body: &Markup, out: &mut Emission) {
                 out.push("`", &item.span);
                 out.push(code, &item.span);
                 out.push("`", &item.span);
+            }
+            Kind::List(kind, items) => {
+                for entry in items {
+                    if let Some(gap) = &entry.gap {
+                        out.copy(gap);
+                    }
+                    match kind {
+                        ListKind::Bullet => out.push("- ", &item.span),
+                    }
+                    emit(&entry.body, out);
+                }
             }
         }
     }

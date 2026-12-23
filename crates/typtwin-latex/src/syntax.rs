@@ -8,7 +8,16 @@ use typtwin_model::{Diagnostic, Span};
 /// token against the buffer parsed by MiTeX. All spans use original bytes.
 pub(crate) fn parse(source: &Span) -> Result<(Vec<Element>, Vec<Span>), Diagnostic> {
     let text = source.text();
-    let tree = parse_without_macro(text, CommandSpec::new(Default::default()));
+    // MiTeX omits environment delimiters from byte ranges. Substitute
+    // equal-width control words only for supported environments.
+    let mut lexed = text.to_owned();
+    {
+        let env = "itemize";
+        lexed = lexed
+            .replace(&format!(r"\begin{{{env}}}"), &format!(r"\Begin{{{env}}}"))
+            .replace(&format!(r"\end{{{env}}}"), &format!(r"\End{{{env}}}"));
+    }
+    let tree = parse_without_macro(&lexed, CommandSpec::new(Default::default()));
     let mut leaves = Vec::new();
     let mut end = 0;
     for token in tree
@@ -19,7 +28,7 @@ pub(crate) fn parse(source: &Span) -> Result<(Vec<Element>, Vec<Span>), Diagnost
         let range = usize::from(range.start())..usize::from(range.end());
         // Some constructs, such as environments, can omit delimiters from
         // the syntax tree. Stop at the first mismatch before using its offsets.
-        if range.start != end || text.get(range.clone()) != Some(token.text()) {
+        if range.start != end || lexed.get(range.clone()) != Some(token.text()) {
             return Err(source.at(end).error(
                 "E_COVERAGE",
                 "LaTeX tokens differ from source",

@@ -1,5 +1,6 @@
 //! Read commands only when their argument boundaries are known.
 
+mod lists;
 mod literal;
 mod write;
 
@@ -90,6 +91,9 @@ pub(super) fn read(
                     span: span.through(&group),
                     kind: Kind::Code(code),
                 });
+            }
+            Syntax::ItemCmd if top && span.text() == r"\begin" && span.starts_line() => {
+                body.0.push(lists::list(source, span, &mut nodes, policy)?);
             }
             Syntax::ItemCmd => {
                 let Some(index) = HEADINGS.iter().position(|&command| command == span.text())

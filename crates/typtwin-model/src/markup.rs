@@ -46,6 +46,22 @@ pub struct Item {
     pub kind: Kind,
 }
 
+/// Each flat list has a single marker family.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ListKind {
+    /// Unordered items.
+    Bullet,
+}
+
+/// An item owns its continued lines, but keeps the separator distinct.
+#[derive(Debug)]
+pub struct ListItem {
+    /// Separator from the preceding item, if any.
+    pub gap: Option<Span>,
+    /// Inline markup following the marker.
+    pub body: Markup,
+}
+
 /// Preserve which inline delimiter owns each child.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Style {
@@ -81,4 +97,6 @@ pub enum Kind {
     Styled(Style, Markup),
     /// Literal inline code after decoding the source language's escapes.
     Code(String),
+    /// Consecutive items of the same kind.
+    List(ListKind, Vec<ListItem>),
 }

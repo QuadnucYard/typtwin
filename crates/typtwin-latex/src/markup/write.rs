@@ -1,6 +1,6 @@
 //! Write LaTeX markup without expanding declarations or opening files.
 
-use typtwin_model::{Emission, Fragment, Kind, Markup, Style};
+use typtwin_model::{Emission, Fragment, Kind, ListKind, Markup, Style};
 
 use super::HEADINGS;
 
@@ -49,6 +49,21 @@ fn emit(body: &Markup, out: &mut Emission) {
                 out.push(r"\texttt{", &item.span);
                 out.push(&code.replace('_', r"\_"), &item.span);
                 out.push("}", &item.span);
+            }
+            Kind::List(kind, items) => {
+                let env = match kind {
+                    ListKind::Bullet => "itemize",
+                };
+                out.push(&format!(r"\begin{{{env}}}"), &item.span);
+                for entry in items {
+                    if let Some(gap) = &entry.gap {
+                        out.copy(gap);
+                    }
+                    out.push(r"\item", &item.span);
+                    out.push(" ", &item.span);
+                    emit(&entry.body, out);
+                }
+                out.push(&format!(r"\end{{{env}}}"), &item.span);
             }
         }
     }
