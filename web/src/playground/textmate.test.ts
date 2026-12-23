@@ -1,3 +1,4 @@
+import { insertBracket } from "@codemirror/autocomplete";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { getStyleTags, tags } from "@lezer/highlight";
@@ -43,4 +44,16 @@ test("LaTeX delegates equations to TeX and keeps escaped percent signs out of co
   expect(styles(state, "frac")).toContain(tags.keyword);
   expect(styles(state, "_")).toContain(tags.operator);
   expect(styles(state, "note")).toContain(tags.comment);
+});
+
+test("pairing follows the grammar through multiline math, raw text and comments", () => {
+  expect(insertBracket(editor("typst", "$\nx "), "*")).toBeNull();
+  expect(insertBracket(editor("typst", "$\nx\n$ "), "_")?.state.doc.toString()).toBe("$\nx\n$ __");
+  expect(insertBracket(editor("typst", "/* comment\ntext "), "(")).toBeNull();
+  expect(insertBracket(editor("typst", "/* outer /* nested */\n"), "(")).toBeNull();
+  expect(insertBracket(editor("typst", "/* closed */"), "(")?.state.doc.toString()).toBe(
+    "/* closed */()",
+  );
+  const raw = editor("typst", "`raw `").update({ selection: { anchor: 5 } }).state;
+  expect(insertBracket(raw, "_")).toBeNull();
 });
