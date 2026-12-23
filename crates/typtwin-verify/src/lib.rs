@@ -97,6 +97,7 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
                     markup(&x.body, &y.body, &a.span)?;
                 }
             }
+            (Kind::Reference(left), Kind::Reference(right)) if left.text() == right.text() => {}
             _ => return Err(changed(&a.span)),
         }
     }

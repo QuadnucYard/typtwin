@@ -1,0 +1,13 @@
+% --- links-tex exact no-eol ---
+See~\autoref{first}.
+\section{New}\label{first}
+% Typst:
+% | See~@first.
+% | = New <first>
+% --- wrong-kind no-eol ---
+\section{One}\label{key}
+% Error: E_MODE @ "key"
+\cite{key}
+% --- unregistered-citation no-eol ---
+% Error: E_MODE @ "external"
+\cite{external}

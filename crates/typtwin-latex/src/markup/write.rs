@@ -81,6 +81,11 @@ fn emit(body: &Markup, out: &mut Emission) {
                 }
                 out.push(&format!(r"\end{{{env}}}"), &item.span);
             }
+            Kind::Reference(key) => {
+                out.push(r"\autoref{", &item.span);
+                out.copy(key);
+                out.push("}", &item.span);
+            }
         }
     }
 }

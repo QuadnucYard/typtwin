@@ -22,6 +22,10 @@ A trailing label separated by one space belongs to the heading.
 In LaTeX place `\label` immediately after its title. Keys are unique
 within the fragment.
 
+Use `@` references or `\autoref` with a literal key. The target
+can appear later or live outside the fragment. No other files are
+opened. A bibliography citation cannot be inferred from a key.
+
 ## Inline markup
 
 Strong and emphasized spans map to `\textbf` and `\emph`. A span

@@ -107,4 +107,6 @@ pub enum Kind {
     Code(String),
     /// Consecutive items of the same kind.
     List(ListKind, Vec<ListItem>),
+    /// Literal key, possibly owned by another document.
+    Reference(Span),
 }

@@ -63,6 +63,10 @@ fn emit(body: &Markup, out: &mut Emission) {
                     emit(&entry.body, out);
                 }
             }
+            Kind::Reference(key) => {
+                out.push("@", &item.span);
+                out.copy(key);
+            }
         }
     }
 }

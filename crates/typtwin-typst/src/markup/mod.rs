@@ -126,6 +126,13 @@ pub(super) fn read(
                 attach_label(&mut body, &span)?;
                 continue;
             }
+            Syntax::Ref if node.children().len() == 1 => {
+                let key = span
+                    .slice(span.range().start + 1..span.range().end)
+                    .expect("reference key");
+                key.check_key()?;
+                Kind::Reference(key)
+            }
 
             _ => return Err(span.unsupported()),
         };

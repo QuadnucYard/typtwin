@@ -195,3 +195,19 @@ fn duplicate_labels_still_fail_within_one_fragment() {
         assert_eq!(error.primary.range().start, src.rfind("key").unwrap());
     }
 }
+
+#[test]
+fn references_preserve_external_keys_and_forward_uses() {
+    let typ = "See~@one and @book:part_2.\n= First <one>";
+    let tex = "See~\\autoref{one} and \\autoref{book:part_2}.\n\\section{First}\\label{one}";
+    for (from, src, out) in [(Typst, typ, tex), (Latex, tex, typ)] {
+        assert_eq!(translate_fragment(from, src).unwrap().text(), out);
+    }
+}
+
+#[test]
+fn standalone_references_cannot_round_trip_as_citations() {
+    let errors = translate_fragment(Latex, r"\cite{lost}").unwrap_err();
+    assert_eq!(errors[0].code, "E_MODE");
+    assert_eq!(errors[0].primary.text(), "lost");
+}
