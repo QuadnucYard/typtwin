@@ -38,3 +38,11 @@ fn displays_keep_their_boundaries() {
         assert!(translate_fragment(from, broken).is_err(), "{broken}");
     }
 }
+
+#[test]
+fn alternate_delimiters_warn_at_the_authored_formula() {
+    let output = translate_fragment(Latex, r"π \(x\)").unwrap();
+    assert_eq!(output.text(), "π $x$");
+    assert_eq!(output.warnings()[0].primary.range(), 3..8);
+    assert!(translate_fragment(Latex, r"\(x\]").is_err());
+}

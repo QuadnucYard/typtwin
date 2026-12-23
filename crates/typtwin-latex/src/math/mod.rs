@@ -20,6 +20,7 @@ pub(super) fn equation(source: &Span, node: &Element, top: bool) -> Result<Kind,
     };
     let (display, end, spelling) = match (open.kind(), locate(source, open).text()) {
         (Syntax::TokenDollar, "$") => (false, Syntax::TokenDollar, "$"),
+        (Syntax::TokenBeginMath, r"\(") => (false, Syntax::TokenEndMath, r"\)"),
         (Syntax::TokenBeginMath, r"\[") if top => (true, Syntax::TokenEndMath, r"\]"),
         _ => return Err(locate(source, open).unsupported()),
     };

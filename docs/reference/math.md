@@ -15,3 +15,6 @@ withholds the result.
 
 One space inside each dollar delimiter selects a Typst display.
 Its LaTeX counterpart uses `\[` and `\]`. Headings use inline math.
+
+The alternative inline delimiters `\(` and `\)` return as dollar signs.
+A `W_CANONICAL` warning points to the original formula.

@@ -1,6 +1,6 @@
 //! Emit editable Typst markup.
 
-use typtwin_model::{Emission, Fragment, Kind, ListKind, Markup, Style};
+use typtwin_model::{Diagnostic, Emission, Fragment, Kind, ListKind, Markup, Severity, Style};
 
 use crate::math;
 
@@ -17,6 +17,17 @@ fn emit(body: &Markup, out: &mut Emission) {
         match &item.kind {
             Kind::Equation { display, body } => {
                 let (open, close) = if *display { ("$ ", " $") } else { ("$", "$") };
+                if item.span.text().starts_with(r"\(") {
+                    out.warnings.push(Diagnostic {
+                        code: "W_CANONICAL",
+                        severity: Severity::Warning,
+                        primary: item.span.clone(),
+                        path: None,
+                        related: None,
+                        message: "inline math returns with dollar delimiters",
+                        help: "use dollar delimiters for an exact return",
+                    });
+                }
                 out.push(open, &item.span);
                 math::emit(body, out);
                 out.push(close, &item.span);

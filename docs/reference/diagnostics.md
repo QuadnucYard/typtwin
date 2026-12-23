@@ -18,3 +18,6 @@ the entire result.
 `E_AMBIGUOUS` marks the second occurrence of a heading label.
 
 `E_MODE` reports a citation in a standalone fragment.
+
+`W_CANONICAL` locates a spelling that changes on return while preserving
+the structure of the input.
