@@ -57,4 +57,6 @@ pub enum Kind {
     NonbreakingSpace,
     /// A literal percent sign in markup, escaped in LaTeX.
     Percent,
+    /// Explicit forced break, separate from physical line endings.
+    Linebreak,
 }

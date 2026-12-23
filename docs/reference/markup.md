@@ -5,3 +5,7 @@ as text. Characters active in the target require a supported mapping.
 
 A percent sign in Typst prose becomes `\%`. The nonbreaking space
 `~` keeps its neighbors in both languages.
+
+A Typst backslash before whitespace maps to a LaTeX double backslash.
+Keep the following whitespace. Optional spacing arguments are outside
+this mapping.

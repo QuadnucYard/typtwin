@@ -63,6 +63,7 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
             }
             (Kind::NonbreakingSpace, Kind::NonbreakingSpace) => {}
             (Kind::Percent, Kind::Percent) => {}
+            (Kind::Linebreak, Kind::Linebreak) => {}
             _ => return Err(changed(&a.span)),
         }
     }

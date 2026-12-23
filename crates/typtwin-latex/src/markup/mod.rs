@@ -50,6 +50,19 @@ pub(super) fn read(
                     kind: Kind::Percent,
                 });
             }
+            Syntax::ItemNewLine if span.text() == r"\\" => {
+                // A following optional spacing argument or star belongs to the break.
+                let suffix = &source.text()[span.range().end..];
+                if suffix.trim_start().starts_with(['[', '*'])
+                    || suffix.starts_with(|c: char| !c.is_whitespace())
+                {
+                    return Err(span.unsupported());
+                }
+                body.0.push(Item {
+                    span,
+                    kind: Kind::Linebreak,
+                });
+            }
             Syntax::ItemCmd => {
                 return Err(span.error(
                     "E_UNKNOWN_COMMAND",

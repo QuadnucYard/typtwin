@@ -39,6 +39,7 @@ pub(super) fn read(
             }
             Syntax::Link if policy == UnsupportedPolicy::Drop => Kind::Omitted,
             Syntax::Shorthand if span.text() == "~" => Kind::NonbreakingSpace,
+            Syntax::Linebreak => Kind::Linebreak,
 
             _ => return Err(span.unsupported()),
         };

@@ -18,6 +18,17 @@ fn an_unsupported_statement_never_returns_the_prefix() {
     assert_eq!(error.code, "E_UNSUPPORTED");
     assert_eq!(error.primary.text(), "#for");
 }
+
+#[test]
+fn forced_breaks_are_distinct_from_line_endings() {
+    for (from, src, out) in [
+        (Typst, "A\\ \nB", "A\\\\ \nB"),
+        (Latex, "A\\\\ \nB", "A\\ \nB"),
+    ] {
+        assert_eq!(translate_fragment(from, src).unwrap().text(), out);
+    }
+    assert!(translate_fragment(Latex, r"A\\[1pt] B").is_err());
+}
 #[test]
 fn nonbreaking_spaces_keep_their_neighbors() {
     for from in [Typst, Latex] {

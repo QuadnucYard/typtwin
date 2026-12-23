@@ -17,6 +17,7 @@ fn emit(body: &Markup, out: &mut Emission) {
             Kind::Omitted => out.omit(&item.span),
             Kind::NonbreakingSpace => out.push("~", &item.span),
             Kind::Percent => out.push("%", &item.span),
+            Kind::Linebreak => out.push(r"\", &item.span),
         }
     }
 }
