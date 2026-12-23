@@ -18,3 +18,8 @@ Its LaTeX counterpart uses `\[` and `\]`. Headings use inline math.
 
 The alternative inline delimiters `\(` and `\)` return as dollar signs.
 A `W_CANONICAL` warning points to the original formula.
+
+## Symbols
+
+The [symbol table](symbols.md) matches complete names, including case.
+A function name used as a symbol can occur without an argument.

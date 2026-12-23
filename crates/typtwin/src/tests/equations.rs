@@ -40,6 +40,21 @@ fn displays_keep_their_boundaries() {
 }
 
 #[test]
+fn symbols_keep_their_boundaries() {
+    let typ = "$alpha + beta = pi$ and $sum$ and $sin x$";
+    let tex = "$\\alpha + \\beta = \\pi$ and $\\sum$ and $\\sin x$";
+    for (from, source, target, broken) in [
+        (Typst, typ, tex, "$missingname$"),
+        (Latex, tex, typ, "$\\missingname$"),
+    ] {
+        let output = translate_fragment(from, source).unwrap();
+        assert_eq!(output.text(), target);
+        assert!(output.warnings().is_empty());
+        assert!(translate_fragment(from, broken).is_err(), "{broken}");
+    }
+}
+
+#[test]
 fn alternate_delimiters_warn_at_the_authored_formula() {
     let output = translate_fragment(Latex, r"π \(x\)").unwrap();
     assert_eq!(output.text(), "π $x$");

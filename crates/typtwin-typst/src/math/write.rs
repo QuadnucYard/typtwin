@@ -7,6 +7,7 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
     match body {
         Math::Literal(span) if span.text() == "/" => out.push(r"\/", span),
         Math::Literal(span) => out.copy(span),
+        Math::Symbol { span, symbol } => out.push(symbol.typst, span),
         Math::Sequence { parts, .. } => {
             for part in parts {
                 emit(part, out);

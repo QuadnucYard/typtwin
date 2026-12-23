@@ -4,6 +4,7 @@
 
 - [Markup](reference/markup.md)
 - [Mathematics](reference/math.md)
+- [Symbol names](reference/symbols.md)
 - [Round trips](reference/round-trip.md)
 - [Diagnostics](reference/diagnostics.md)
 - [Command line](reference/cli.md)

@@ -2,7 +2,7 @@
 
 mod write;
 
-use typtwin_model::{Diagnostic, Kind, Math, Span};
+use typtwin_model::{Diagnostic, Kind, Language, Math, Span, Symbol};
 pub(super) use write::emit;
 
 use crate::syntax::{Element, Syntax, locate, tokens};
@@ -77,6 +77,17 @@ fn read_parts(
                 parts.push(Math::Literal(span.at(span.range().start + 1)))
             }
             Syntax::TokenWord => word(span, &mut parts)?,
+            Syntax::ItemCmd
+                if span
+                    .text()
+                    .strip_prefix('\\')
+                    .and_then(|name| Symbol::named(Language::Latex, name))
+                    .is_some() =>
+            {
+                let symbol =
+                    Symbol::named(Language::Latex, &span.text()[1..]).expect("matched name");
+                parts.push(Math::Symbol { span, symbol });
+            }
             _ => return Err(span.unsupported()),
         }
     }

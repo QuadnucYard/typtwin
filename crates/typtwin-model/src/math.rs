@@ -1,12 +1,19 @@
 //! Mathematical notation retained across both surface syntaxes.
 
-use crate::{Diagnostic, Span};
+use crate::{Diagnostic, Span, Symbol};
 
 /// The meaning of a formula independent of its surrounding delimiters.
 #[derive(Debug)]
 pub enum Math {
     /// A letter, integer, punctuation symbol or internal whitespace run.
     Literal(Span),
+    /// One exact built-in, independent of its neighbors or scripts.
+    Symbol {
+        /// Authored identifier or complete control word.
+        span: Span,
+        /// Paired names for this symbol.
+        symbol: Symbol,
+    },
     /// Siblings at one level of grouping. Symbols do not impose arity.
     Sequence {
         /// Full extent, including internal spacing.
@@ -32,7 +39,7 @@ impl Math {
     /// Locate a term within its original formula.
     pub fn span(&self) -> &Span {
         match self {
-            Self::Literal(span) | Self::Sequence { span, .. } => span,
+            Self::Literal(span) | Self::Sequence { span, .. } | Self::Symbol { span, .. } => span,
         }
     }
 }

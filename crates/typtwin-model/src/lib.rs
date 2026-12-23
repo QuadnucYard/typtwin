@@ -7,6 +7,7 @@ mod markup;
 mod math;
 mod rules;
 mod source;
+mod symbols;
 
 pub use diagnostic::{Diagnostic, Related, Severity};
 pub use emission::Emission;
@@ -15,3 +16,4 @@ pub use markup::{Fragment, Item, Kind, ListItem, ListKind, Markup, Style};
 pub use math::Math;
 pub use rules::{Language, TranslationOptions, UnsupportedPolicy};
 pub use source::Span;
+pub use symbols::Symbol;

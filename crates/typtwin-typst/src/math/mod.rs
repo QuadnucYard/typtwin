@@ -3,7 +3,7 @@
 mod write;
 
 use typst_syntax::ast::Equation;
-use typtwin_model::{Diagnostic, Kind, Math, Span, is_math_literal};
+use typtwin_model::{Diagnostic, Kind, Language, Math, Span, Symbol, is_math_literal};
 pub(super) use write::emit;
 
 use crate::syntax::{Node, Syntax, locate};
@@ -67,6 +67,12 @@ fn parts(source: &Span, nodes: &[Node<'_>], _depth: usize) -> Result<Vec<Math>, 
                 Math::Literal(span)
             }
             Syntax::MathShorthand if span.text() == "-" => Math::Literal(span),
+            Syntax::MathIdent => {
+                let symbol = Symbol::named(Language::Typst, span.text())
+                    .ok_or_else(|| span.unsupported())?;
+                Math::Symbol { span, symbol }
+            }
+
             Syntax::Space if span.text().bytes().all(|b| matches!(b, b' ' | b'\t')) => {
                 Math::Literal(span)
             }

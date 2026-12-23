@@ -117,6 +117,8 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
 /// Compare each body only after confirming that both wrappers agree.
 fn math(input: &Math, target: &Math, owner: &Span) -> Result<(), Diagnostic> {
     match (input, target) {
+        (Math::Symbol { symbol: left, .. }, Math::Symbol { symbol: right, .. })
+            if left == right => {}
         (Math::Literal(left), Math::Literal(right)) if left.text() == right.text() => {}
         (Math::Sequence { parts, .. }, Math::Sequence { parts: other, .. }) => {
             terms(parts, other, owner)?
