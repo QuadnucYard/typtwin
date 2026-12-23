@@ -1,6 +1,6 @@
 //! Choose the source language before opening the selected fragment.
 
-use std::path::Path;
+use std::{io, path::Path};
 
 use typtwin::{Language, TranslationOptions, UnsupportedPolicy, translate_fragment_with_options};
 
@@ -13,9 +13,19 @@ use crate::{
 
 /// Convert a single input, keeping diagnostics separate from translated bytes.
 pub(crate) fn run(args: Convert) -> Result<(), Failure> {
-    let path = args.file.as_path();
-    let from = language(path, args.from.map(Language::from))?;
-    let text = input::file(path)?;
+    let requested = args.from.map(Language::from);
+    let (path, from, text) = match args.file.as_deref() {
+        Some(path) if path != Path::new("-") => {
+            let from = language(path, requested)?;
+            (path, from, input::file(path)?)
+        }
+        _ => {
+            // Reject an incomplete invocation before blocking on a terminal.
+            let from = requested.ok_or_else(|| Failure::invalid("stdin requires --from"))?;
+            let path = Path::new("<stdin>");
+            (path, from, input::read(path, io::stdin().lock())?)
+        }
+    };
     let mut options = TranslationOptions::default();
     if matches!(args.unsupported, Unsupported::Drop) {
         options.unsupported = UnsupportedPolicy::Drop;

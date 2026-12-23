@@ -1,9 +1,13 @@
 # Command line
 
-Run `typtwin convert FILE` to translate one UTF-8 fragment to the other
+Run `typtwin convert [FILE]` to translate one UTF-8 fragment to the other
 language. A `.typ` file selects Typst and a `.tex` file selects LaTeX.
 For other filenames, supply `--from typst` or `--from latex`. A conflicting
 extension and language stop the command before it opens the file.
+
+Omit `FILE` or pass `-` to read standard input. Supply `--from typst`
+or `--from latex` in either case. A named file takes precedence over
+piped input. The command never searches for configuration files.
 
 Standard output contains the verified translation, including the original
 final newline state. The CLI sends [diagnostics](diagnostics.md) to

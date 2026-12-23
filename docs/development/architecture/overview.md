@@ -2,7 +2,7 @@
 
 ## Command line
 
-The `typtwin-cli` crate selects a language and reads the requested file
+The `typtwin-cli` crate selects a language and reads the file or stdin
 once. It gives the library the full UTF-8 source and renders reports
 against that same buffer. Only verified output reaches standard output.
 

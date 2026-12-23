@@ -16,9 +16,9 @@ pub(crate) enum Cli {
 /// Select a source independently of the output stream.
 #[derive(Args)]
 pub(crate) struct Convert {
-    /// Read a UTF-8 file. Infer the language from .typ or .tex.
-    pub file: PathBuf,
-    /// Select the source language.
+    /// Read a UTF-8 file, or use stdin if omitted or set to "-".
+    pub file: Option<PathBuf>,
+    /// Select the source language. Required for stdin and unknown extensions.
     #[arg(long, value_enum)]
     pub from: Option<Source>,
     /// Handle bounded unsupported content. Dropping content produces warnings.
