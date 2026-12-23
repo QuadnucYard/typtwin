@@ -45,6 +45,11 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
     }
     let count = typed.args().arg_items().count();
     let (arity, message, help) = match function.text() {
+        "sqrt" => (
+            1,
+            "expected one square root argument",
+            "supply a single radicand",
+        ),
         "frac" => (
             2,
             "expected two fraction arguments",
@@ -59,6 +64,12 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
             .or_else(|| tokens.last())
             .unwrap_or(args);
         return Err(source.at(at.offset()).error("E_ARITY", message, help));
+    }
+    if function.text() == "sqrt" {
+        return Ok(Math::Root {
+            span,
+            argument: Box::new(operand(source, inner, depth)?),
+        });
     }
     // Only a comma at this call's depth separates the operands.
     let Some(comma) = inner.iter().position(|t| t.kind() == Syntax::Comma) else {

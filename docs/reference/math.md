@@ -48,3 +48,8 @@ A base can own a subscript, a superscript or both in authored order.
 The converter writes separate braced LaTeX arguments and groups
 compound Typst scripts with parentheses. The current LaTeX reader
 covers braced arguments. Other valid TeX script spellings are deferred.
+
+## Square roots
+
+`sqrt` pairs with `\sqrt`. The radicand is a complete math argument
+and can contain scripts and fractions.

@@ -173,6 +173,12 @@ fn math(input: &Math, target: &Math, owner: &Span) -> Result<(), Diagnostic> {
                 left.denominator.span(),
             )?;
         }
+        (
+            Math::Root { argument: left, .. },
+            Math::Root {
+                argument: right, ..
+            },
+        ) => math(left, right, left.span())?,
         _ => return Err(changed(owner)),
     }
     Ok(())

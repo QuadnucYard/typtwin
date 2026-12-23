@@ -48,6 +48,11 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
                 out.push("}", &script.marker);
             }
         }
+        Math::Root { span, argument } => {
+            out.push(r"\sqrt{", span);
+            emit(argument, out);
+            out.push("}", span);
+        }
         Math::Sequence { parts, .. } => {
             for part in parts {
                 emit(part, out);

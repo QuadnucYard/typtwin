@@ -110,6 +110,13 @@ pub enum Math {
         /// At least two ordered math items.
         parts: Vec<Math>,
     },
+    /// A square root with one radicand.
+    Root {
+        /// Entire call, including parentheses or braces.
+        span: Span,
+        /// Complete input to the function.
+        argument: Box<Math>,
+    },
     /// Fraction with two ordered operands.
     Fraction(Box<Fraction>),
 }
@@ -142,7 +149,8 @@ impl Math {
             | Self::Sequence { span, .. }
             | Self::Symbol { span, .. }
             | Self::Delimited { span, .. }
-            | Self::Scripts { span, .. } => span,
+            | Self::Scripts { span, .. }
+            | Self::Root { span, .. } => span,
             Self::Fraction(f) => &f.span,
         }
     }

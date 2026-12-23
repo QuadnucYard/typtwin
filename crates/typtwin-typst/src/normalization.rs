@@ -69,7 +69,7 @@ fn math_warnings(
             };
             math_warnings(&frac.denominator, style, following, warnings);
         }
-        Math::Delimited { body: argument, .. } => {
+        Math::Root { argument, .. } | Math::Delimited { body: argument, .. } => {
             math_warnings(argument, style, None, warnings);
         }
         Math::Sequence { parts, .. } => {

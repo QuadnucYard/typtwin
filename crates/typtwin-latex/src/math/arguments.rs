@@ -13,10 +13,16 @@ pub(super) fn call(
     depth: usize,
 ) -> Result<Math, Diagnostic> {
     let name = locate(source, call);
-    if depth == MAX_MATH_DEPTH || !matches!(name.text(), r"\frac") {
+    if depth == MAX_MATH_DEPTH || !matches!(name.text(), r"\frac" | r"\sqrt") {
         return Err(name.unsupported());
     }
     let (group, first) = operand(source, nodes, name.range().end, depth + 1)?;
+    if name.text() == r"\sqrt" {
+        return Ok(Math::Root {
+            span: name.through(&group),
+            argument: Box::new(first),
+        });
+    }
     let (last, denominator) = operand(source, nodes, group.range().end, depth + 1)?;
     Ok(Math::Fraction(Box::new(Fraction {
         notation: None,
