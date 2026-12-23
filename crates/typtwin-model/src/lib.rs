@@ -13,7 +13,7 @@ pub use diagnostic::{Diagnostic, Related, Severity};
 pub use emission::Emission;
 pub use literal::{decimal, inline_code, is_integer, is_math_literal};
 pub use markup::{Fragment, Item, Kind, ListItem, ListKind, Markup, Style};
-pub use math::Math;
+pub use math::{Fence, MAX_MATH_DEPTH, Math};
 pub use rules::{Language, TranslationOptions, UnsupportedPolicy};
 pub use source::Span;
 pub use symbols::Symbol;

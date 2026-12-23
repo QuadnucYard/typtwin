@@ -1,6 +1,6 @@
 //! Emit notation from verified term boundaries.
 
-use typtwin_model::{Emission, Math};
+use typtwin_model::{Emission, Language, Math};
 
 /// Emit a complete term without consuming adjacent items.
 pub(crate) fn emit(body: &Math, out: &mut Emission) {
@@ -10,6 +10,27 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
         Math::Symbol { symbol, span } => {
             out.push(r"\", span);
             out.push(symbol.latex, span);
+        }
+        Math::Delimited {
+            span,
+            head,
+            body,
+            fence,
+            padded,
+        } => {
+            let (left, right) = fence.pair(Language::Latex);
+            if let Some(head) = head {
+                emit(head, out);
+            }
+            out.push(left, span);
+            if *padded {
+                out.push(" ", span);
+            }
+            emit(body, out);
+            if *padded {
+                out.push(" ", span);
+            }
+            out.push(right, span);
         }
         Math::Sequence { parts, .. } => {
             for part in parts {

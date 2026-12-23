@@ -23,3 +23,9 @@ A `W_CANONICAL` warning points to the original formula.
 
 The [symbol table](symbols.md) matches complete names, including case.
 A function name used as a symbol can occur without an argument.
+
+## Visible grouping
+
+Parentheses, square brackets and visible set braces enclose a complete
+math list. Keep both matching ends, with either no padding or one
+space at each end. Set braces are escaped in LaTeX.

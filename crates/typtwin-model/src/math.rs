@@ -1,6 +1,33 @@
 //! Mathematical notation retained across both surface syntaxes.
 
-use crate::{Diagnostic, Span, Symbol};
+use crate::{Diagnostic, Language, Span, Symbol};
+
+/// Bound recursive argument parsing before building a tree that has to
+/// be resolved, emitted, compared and dropped on the caller's stack.
+pub const MAX_MATH_DEPTH: usize = 64;
+
+/// Visible math delimiters, distinct from grouping in scripts.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Fence {
+    /// Round parentheses.
+    Round,
+    /// Square brackets.
+    Square,
+    /// Set braces, escaped in TeX.
+    Set,
+}
+
+impl Fence {
+    /// Opening and closing delimiters for the requested language.
+    pub fn pair(self, language: Language) -> (&'static str, &'static str) {
+        match self {
+            Self::Round => ("(", ")"),
+            Self::Square => ("[", "]"),
+            Self::Set if language == Language::Latex => (r"\{", r"\}"),
+            Self::Set => ("{", "}"),
+        }
+    }
+}
 
 /// The meaning of a formula independent of its surrounding delimiters.
 #[derive(Debug)]
@@ -13,6 +40,20 @@ pub enum Math {
         span: Span,
         /// Paired names for this symbol.
         symbol: Symbol,
+    },
+    /// Visible delimiters, optionally joined to a letter or symbol
+    /// as an implicit call. Structural grouping is stored separately.
+    Delimited {
+        /// Both ends must belong to the same family.
+        fence: Fence,
+        /// One space inside each visible delimiter.
+        padded: bool,
+        /// The full extent, including the optional letter.
+        span: Span,
+        /// The adjacent letter or named symbol that owns the parentheses.
+        head: Option<Box<Math>>,
+        /// Contents of the visible pair.
+        body: Box<Math>,
     },
     /// Siblings at one level of grouping. Symbols do not impose arity.
     Sequence {
@@ -39,7 +80,10 @@ impl Math {
     /// Locate a term within its original formula.
     pub fn span(&self) -> &Span {
         match self {
-            Self::Literal(span) | Self::Sequence { span, .. } | Self::Symbol { span, .. } => span,
+            Self::Literal(span)
+            | Self::Sequence { span, .. }
+            | Self::Symbol { span, .. }
+            | Self::Delimited { span, .. } => span,
         }
     }
 }

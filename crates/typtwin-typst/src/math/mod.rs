@@ -1,9 +1,13 @@
 //! Read math lists from concrete Typst nodes without evaluating expressions.
 
+mod calls;
 mod write;
 
+use calls::call;
 use typst_syntax::ast::Equation;
-use typtwin_model::{Diagnostic, Kind, Language, Math, Span, Symbol, is_math_literal};
+use typtwin_model::{
+    Diagnostic, Fence, Kind, Language, MAX_MATH_DEPTH, Math, Span, Symbol, is_math_literal,
+};
 pub(super) use write::emit;
 
 use crate::syntax::{Node, Syntax, locate};
@@ -49,7 +53,7 @@ fn sequence(source: &Span, nodes: &[Node<'_>], depth: usize) -> Result<Math, Dia
 }
 
 /// Preserve sibling order and the boundaries of nested arguments.
-fn parts(source: &Span, nodes: &[Node<'_>], _depth: usize) -> Result<Vec<Math>, Diagnostic> {
+fn parts(source: &Span, nodes: &[Node<'_>], depth: usize) -> Result<Vec<Math>, Diagnostic> {
     let mut parts = Vec::new();
     for node in nodes {
         let span = locate(source, node);
@@ -76,9 +80,81 @@ fn parts(source: &Span, nodes: &[Node<'_>], _depth: usize) -> Result<Vec<Math>, 
             Syntax::Space if span.text().bytes().all(|b| matches!(b, b' ' | b'\t')) => {
                 Math::Literal(span)
             }
+            Syntax::MathDelimited if depth < MAX_MATH_DEPTH => {
+                parenthesized(source, node, None, depth + 1)?
+            }
+            Syntax::Math if implicit_call(node) && depth < MAX_MATH_DEPTH => {
+                let mut pair = node.children();
+                let head = sequence(source, &[pair.next().expect("implicit head")], depth + 1)?;
+                parenthesized(
+                    source,
+                    &pair.next().expect("implicit argument"),
+                    Some(head),
+                    depth + 1,
+                )?
+            }
+            Syntax::MathCall if depth < MAX_MATH_DEPTH => call(source, node, depth + 1)?,
             _ => return Err(span.unsupported()),
         };
         parts.push(part);
     }
     Ok(parts)
+}
+
+/// The parser also uses Math for implicit calls such as f(b).
+/// An argument list wrapper around 2(b) has the same child kinds as
+/// f(b). A letter or quoted head is part of an implicit call.
+fn implicit_call(node: &Node<'_>) -> bool {
+    let mut children = node.children();
+    children.len() == 2
+        && children.next().is_some_and(|n| {
+            n.kind() == Syntax::Str
+                || n.kind() == Syntax::MathText
+                    && matches!(n.get().leaf_text().as_bytes(), [b'a'..=b'z' | b'A'..=b'Z'])
+        })
+        && children
+            .next()
+            .is_some_and(|n| n.kind() == Syntax::MathDelimited)
+}
+
+/// Keep both visible fences, even inside a structural script group.
+fn parenthesized(
+    source: &Span,
+    node: &Node<'_>,
+    head: Option<Math>,
+    depth: usize,
+) -> Result<Math, Diagnostic> {
+    let span = locate(source, node);
+    let children: Vec<_> = node.children().collect();
+    let (open, body, close, padded) = match children.as_slice() {
+        [open, body, close] => (open, body, close, false),
+        [open, a, body, b, close]
+            if locate(source, a).text() == " " && locate(source, b).text() == " " =>
+        {
+            (open, body, close, true)
+        }
+        _ => return Err(span.unsupported()),
+    };
+    let fence = match locate(source, open).text() {
+        "(" => Fence::Round,
+        "[" => Fence::Square,
+        "{" => Fence::Set,
+        _ => return Err(span.unsupported()),
+    };
+    if locate(source, close).text() != fence.pair(Language::Typst).1
+        || body.kind() != Syntax::Math
+        || body.is_empty()
+    {
+        return Err(span.unsupported());
+    }
+    let body = sequence(source, &body.children().collect::<Vec<_>>(), depth)?;
+    Ok(Math::Delimited {
+        fence,
+        padded,
+        span: head
+            .as_ref()
+            .map_or_else(|| span.clone(), |h| h.span().through(&span)),
+        head: head.map(Box::new),
+        body: Box::new(body),
+    })
 }

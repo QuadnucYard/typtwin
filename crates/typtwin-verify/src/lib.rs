@@ -120,6 +120,29 @@ fn math(input: &Math, target: &Math, owner: &Span) -> Result<(), Diagnostic> {
         (Math::Symbol { symbol: left, .. }, Math::Symbol { symbol: right, .. })
             if left == right => {}
         (Math::Literal(left), Math::Literal(right)) if left.text() == right.text() => {}
+        (
+            Math::Delimited {
+                head,
+                body,
+                fence,
+                padded,
+                ..
+            },
+            Math::Delimited {
+                head: other,
+                body: read,
+                fence: f,
+                padded: p,
+                ..
+            },
+        ) if f == fence && p == padded => {
+            match (head, other) {
+                (Some(a), Some(b)) => math(a, b, a.span())?,
+                (None, None) => {}
+                _ => return Err(changed(owner)),
+            }
+            math(body, read, body.span())?;
+        }
         (Math::Sequence { parts, .. }, Math::Sequence { parts: other, .. }) => {
             terms(parts, other, owner)?
         }

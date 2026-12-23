@@ -70,6 +70,18 @@ fn relations_keep_their_boundaries() {
 }
 
 #[test]
+fn fences_keep_their_boundaries() {
+    let typ = "$f(x) + [a + b] = {y}$";
+    let tex = "$f(x) + [a + b] = \\{y\\}$";
+    for (from, source, target, broken) in [(Typst, typ, tex, "$(x]$"), (Latex, tex, typ, "$[x)$")] {
+        let output = translate_fragment(from, source).unwrap();
+        assert_eq!(output.text(), target);
+        assert!(output.warnings().is_empty());
+        assert!(translate_fragment(from, broken).is_err(), "{broken}");
+    }
+}
+
+#[test]
 fn alternate_delimiters_warn_at_the_authored_formula() {
     let output = translate_fragment(Latex, r"π \(x\)").unwrap();
     assert_eq!(output.text(), "π $x$");

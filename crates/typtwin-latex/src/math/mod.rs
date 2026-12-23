@@ -1,8 +1,10 @@
 //! Interpret concrete formula siblings without expanding TeX commands.
 
+mod delimiters;
 mod write;
 
-use typtwin_model::{Diagnostic, Kind, Language, Math, Span, Symbol};
+use delimiters::parenthesized;
+use typtwin_model::{Diagnostic, Kind, Language, MAX_MATH_DEPTH, Math, Span, Symbol};
 pub(super) use write::emit;
 
 use crate::syntax::{Element, Syntax, locate, tokens};
@@ -59,11 +61,7 @@ pub(super) fn sequence(
 }
 
 /// Read neighboring terms without crossing an argument boundary.
-fn read_parts(
-    source: &Span,
-    mut nodes: &[Element],
-    _depth: usize,
-) -> Result<Vec<Math>, Diagnostic> {
+fn read_parts(source: &Span, mut nodes: &[Element], depth: usize) -> Result<Vec<Math>, Diagnostic> {
     let mut parts = Vec::new();
     while let Some((node, rest)) = nodes.split_first() {
         nodes = rest;
@@ -77,6 +75,22 @@ fn read_parts(
                 parts.push(Math::Literal(span.at(span.range().start + 1)))
             }
             Syntax::TokenWord => word(span, &mut parts)?,
+            Syntax::TokenLParen | Syntax::TokenLBracket | Syntax::ItemCmd
+                if matches!(span.text(), "(" | "[" | r"\{") && depth < MAX_MATH_DEPTH =>
+            {
+                // Only adjacent letters and bare named symbols absorb
+                // parentheses. A scripted symbol or number stays separate.
+                let head = match parts.last() {
+                    Some(Math::Symbol { .. }) if span.text() == "(" => parts.pop().map(Box::new),
+                    Some(Math::Literal(letter))
+                        if letter.text().starts_with(|c: char| c.is_ascii_alphabetic()) =>
+                    {
+                        parts.pop().map(Box::new)
+                    }
+                    _ => None,
+                };
+                parts.push(parenthesized(source, &span, head, &mut nodes, depth + 1)?);
+            }
             Syntax::ItemCmd
                 if span
                     .text()
