@@ -41,3 +41,8 @@ Check the authored text after an omission. A fresh lossy result
 allows copying but stays read-only. Pending and outdated results
 remain unavailable for copying. A normalization warning alone
 allows editing the verified translation.
+
+The documentation suite checks page discovery against the public
+Markdown files. It follows local links, verifies heading fragments
+and exercises search in the built site. Keep internal records
+outside the navigation and search index.

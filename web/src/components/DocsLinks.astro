@@ -1,0 +1,18 @@
+---
+import { github } from "../repository";
+const home = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+
+<a href={`${home}#playground`}>Playground</a>
+{github && <a href={github}>GitHub</a>}
+
+<style>
+  a {
+    font-weight: 500;
+    text-decoration: none;
+    color: var(--sl-color-text-accent);
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+</style>

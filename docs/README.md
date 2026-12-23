@@ -1,8 +1,9 @@
-# Documentation
+# typtwin documentation
 
 ## Guides
 
 - [Convert in the browser](guide/playground.md)
+- [Converting files](guide/converting-files.md)
 
 ## Reference
 

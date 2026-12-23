@@ -21,3 +21,22 @@ text. Each emission records its origin so a readback failure points
 into the author's buffer.
 
 `typtwin-resolve` checks label uniqueness in each fragment.
+
+## Dependency graph
+
+The command line and browser binding call the public conversion API.
+Both language adapters and the verifier depend on the source model.
+
+```mermaid
+flowchart LR
+    Browser[Browser binding] --> API[typtwin]
+    CLI[Command line] --> API
+    API --> Typst[Typst reader and writer]
+    API --> LaTeX[LaTeX reader and writer]
+    API --> Verify[Verifier]
+    API --> Resolve[Label resolver]
+    Typst --> Model[Source model]
+    LaTeX --> Model
+    Verify --> Model
+    Resolve --> Model
+```
