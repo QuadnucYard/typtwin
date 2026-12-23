@@ -51,6 +51,8 @@ pub struct Item {
 pub enum ListKind {
     /// Unordered items.
     Bullet,
+    /// Consecutively numbered items.
+    Numbered,
 }
 
 /// An item owns its continued lines, but keeps the separator distinct.

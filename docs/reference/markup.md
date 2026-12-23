@@ -32,3 +32,5 @@ that stay inert inside the target argument.
 Consecutive hyphen items map to `itemize`. Use one space after
 each marker. Indented continuations stay inside the preceding item.
 Nested lists and custom markers are deferred.
+
+Plus markers select `enumerate` with consecutive automatic numbers.

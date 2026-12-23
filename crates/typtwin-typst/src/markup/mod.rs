@@ -76,12 +76,13 @@ pub(super) fn read(
                     .ok_or_else(|| span.unsupported())?;
                 Kind::Code(text.into())
             }
-            Syntax::ListItem if top && span.starts_line() => {
+            Syntax::ListItem | Syntax::EnumItem if top && span.starts_line() => {
                 let children: Vec<_> = node.children().collect();
                 let (family, inner) = match children.as_slice() {
                     [marker, gap, inner] if locate(source, gap).text() == " " => {
                         let family = match locate(source, marker).text() {
                             "-" => ListKind::Bullet,
+                            "+" => ListKind::Numbered,
                             _ => return Err(span.unsupported()),
                         };
                         (family, inner)

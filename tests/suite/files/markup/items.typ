@@ -10,3 +10,10 @@
 - First
 // Error: E_UNSUPPORTED @ "- Inner"
   - Inner
+
+// --- numbered exact ---
++ One
++ Two
+// LaTeX:
+// | \begin{enumerate}\item One
+// | \item Two\end{enumerate}

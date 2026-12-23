@@ -16,6 +16,7 @@ pub(super) fn list(
     let (name, _) = argument(source, nodes, open.range().end)?;
     let family = match name.text() {
         "{itemize}" => ListKind::Bullet,
+        "{enumerate}" => ListKind::Numbered,
         _ => return Err(name.unsupported()),
     };
     let mut items = vec![];

@@ -40,6 +40,14 @@ fn comment_payloads_are_opaque() {
     }
     assert!(translate_fragment(Typst, "Body // hidden").is_err());
 }
+
+#[test]
+fn list_families_are_observable() {
+    let numbered = typst::read("+ First").unwrap();
+    let bullet = latex::read(r"\begin{itemize}\item First\end{itemize}").unwrap();
+    assert!(compare(&numbered, &bullet).is_err());
+    assert!(translate_fragment(Latex, r"\begin{enumerate}\item First\end{itemize}").is_err());
+}
 #[test]
 fn nonbreaking_spaces_keep_their_neighbors() {
     for from in [Typst, Latex] {

@@ -53,6 +53,7 @@ fn emit(body: &Markup, out: &mut Emission) {
             Kind::List(kind, items) => {
                 let env = match kind {
                     ListKind::Bullet => "itemize",
+                    ListKind::Numbered => "enumerate",
                 };
                 out.push(&format!(r"\begin{{{env}}}"), &item.span);
                 for entry in items {

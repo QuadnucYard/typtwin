@@ -11,8 +11,7 @@ pub(crate) fn parse(source: &Span) -> Result<(Vec<Element>, Vec<Span>), Diagnost
     // MiTeX omits environment delimiters from byte ranges. Substitute
     // equal-width control words only for supported environments.
     let mut lexed = text.to_owned();
-    {
-        let env = "itemize";
+    for env in ["itemize", "enumerate"] {
         lexed = lexed
             .replace(&format!(r"\begin{{{env}}}"), &format!(r"\Begin{{{env}}}"))
             .replace(&format!(r"\end{{{env}}}"), &format!(r"\End{{{env}}}"));

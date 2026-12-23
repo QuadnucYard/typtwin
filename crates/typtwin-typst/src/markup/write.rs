@@ -44,6 +44,7 @@ fn emit(body: &Markup, out: &mut Emission) {
                     }
                     match kind {
                         ListKind::Bullet => out.push("- ", &item.span),
+                        ListKind::Numbered => out.push("+ ", &item.span),
                     }
                     emit(&entry.body, out);
                 }
