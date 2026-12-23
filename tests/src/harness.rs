@@ -157,3 +157,38 @@ fn bad_annotations_fail_before_filtering() {
         assert!(cases(&[("bad.typ", &fixture)]).is_err(), "{body}");
     }
 }
+
+#[test]
+fn return_spelling_governs_both_reversed_passes() {
+    let text = "% --- return no-eol ---\nOne\n% Typst: One\n% LaTeX:\n% | Two\n";
+    let tests = cases(&[("return.tex", text)]).unwrap();
+    assert!(
+        tests[0]
+            .run()
+            .unwrap_err()
+            .contains("return.tex:5: return differs")
+    );
+    assert!(
+        tests[1]
+            .run()
+            .unwrap_err()
+            .contains("return.tex:5: translation differs")
+    );
+
+    // The reverse trial starts from the authored Typst and checks the
+    // declared return even if the starting LaTeX was deliberately wrong.
+    let independent = text.replace("Typst: One", "Typst: Two");
+    let tests = cases(&[("return.tex", &independent)]).unwrap();
+    assert!(tests[0].run().is_err());
+    tests[1].run().unwrap();
+}
+
+#[test]
+fn contradictory_return_expectations_fail_discovery() {
+    for header in ["oneway", "exact", "oneway exact"] {
+        let text = format!("// --- case {header} ---\nOne\n// LaTeX: One\n// Typst: Two\n");
+        assert!(cases(&[("return.typ", &text)]).is_err());
+    }
+    let twice = "// --- case ---\nOne\n// LaTeX: One\n// Typst: One\n// Typst: Two\n";
+    assert!(cases(&[("return.typ", twice)]).is_err());
+}

@@ -10,7 +10,10 @@ use std::{
     sync::Arc,
 };
 
-use typtwin::{FragmentOutput, Language, translate_fragment};
+use typtwin::{
+    FragmentOutput, Language, TranslationOptions, UnsupportedPolicy, translate_fragment,
+    translate_fragment_with_options,
+};
 
 use self::diagnostic::Annotation;
 
@@ -45,10 +48,14 @@ struct Case {
     input: Buffer,
     /// Hand-authored translation, absent only for a required rejection.
     target: Option<Buffer>,
+    /// Expected source spelling after a declared normalization.
+    returned: Option<Buffer>,
     /// Diagnostics expected only on the authored input.
     annotations: Vec<Annotation>,
     /// Skip the independent reverse trial and both return passes.
     oneway: bool,
+    /// Omit bounded syntax only in the authored direction.
+    drop: bool,
 }
 
 /// A filterable trial. Each call starts from its own authored buffer.
@@ -146,17 +153,20 @@ impl Check {
                 )),
             };
         };
-        let (input, expected, annotations) = if self.from == case.from {
-            (&case.input, target, case.annotations.as_slice())
+        // Only the authored input can require normalization. Both the
+        // independent reverse trial and subsequent passes must be clean.
+        let canonical = case.returned.as_ref().unwrap_or(&case.input);
+        let (input, expected, returned, annotations) = if self.from == case.from {
+            (&case.input, target, canonical, case.annotations.as_slice())
         } else {
-            (target, &case.input, &[][..])
+            (target, canonical, target, &[][..])
         };
         let first = case.translate(self.from, &input.text, input, annotations)?;
         case.compare("translation", expected, first.text())?;
         if !case.oneway {
             let back = case.translate(self.from.other(), first.text(), expected, &[])?;
-            case.compare("return", input, back.text())?;
-            let again = case.translate(self.from, back.text(), input, &[])?;
+            case.compare("return", returned, back.text())?;
+            let again = case.translate(self.from, back.text(), returned, &[])?;
             case.compare("stability", expected, again.text())?;
         }
         Ok(())
@@ -172,7 +182,18 @@ impl Case {
         origin: &Buffer,
         warnings: &[Annotation],
     ) -> Result<FragmentOutput, String> {
-        match translate_fragment(from, text) {
+        let result = if self.drop && !warnings.is_empty() {
+            translate_fragment_with_options(
+                from,
+                text,
+                TranslationOptions {
+                    unsupported: UnsupportedPolicy::Drop,
+                },
+            )
+        } else {
+            translate_fragment(from, text)
+        };
+        match result {
             Ok(output) => {
                 self.diagnostics(origin, warnings, output.warnings())?;
                 Ok(output)

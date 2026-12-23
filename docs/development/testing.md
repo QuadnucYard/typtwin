@@ -15,3 +15,8 @@ Use `oneway` for a single translation and `exact` for reversible pairs.
 Put an `Error:` or `Warning:` directive above its source line.
 Give the code and optionally an `@` followed by a quoted, unique
 substring of the line. A rejection has no translation assertion.
+
+For a normalization, follow the target with the expected return in
+the source language. For a deliberate omission, add `drop` and the
+expected warning, then specify the return or use `oneway`. Every
+subsequent pass uses strict input handling.

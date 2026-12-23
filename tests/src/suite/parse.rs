@@ -115,17 +115,22 @@ fn parse_section(
     let mut oneway = false;
     let mut no_eol = false;
     let mut exact = false;
+    let mut drop = false;
     for flag in fields {
         let attribute = match flag {
             "oneway" => &mut oneway,
             "no-eol" => &mut no_eol,
             "exact" => &mut exact,
+            "drop" => &mut drop,
             _ => return Err((line, "unknown case attribute")),
         };
         if *attribute {
             return Err((line, "repeated case attribute"));
         }
         *attribute = true;
+    }
+    if oneway && exact {
+        return Err((line, "exact requires a reversible pair"));
     }
 
     let mut remaining = lines;
@@ -144,13 +149,32 @@ fn parse_section(
     } else {
         Some(assertion(&mut remaining, from.other(), line)?)
     };
+    let mut returned = None;
+    if let Some(next) = remaining.first()
+        && next
+            .directive
+            .is_some_and(|s| s.starts_with(language_label(from)))
+    {
+        if oneway || exact {
+            return Err((next.number, "this case cannot assert a return spelling"));
+        }
+        returned = Some(assertion(&mut remaining, from, line)?);
+    }
     if let Some(extra) = remaining.iter().find(|l| !l.body.trim().is_empty()) {
         return Err((extra.number, "unexpected content after assertion"));
     }
+    if drop
+        && (exact || target.is_none() || annotations.is_empty() || (!oneway && returned.is_none()))
+    {
+        return Err((
+            line,
+            "drop requires warnings and either a return spelling or oneway",
+        ));
+    }
     if no_eol {
         input.remove_ending();
-        if let Some(target) = &mut target {
-            target.remove_ending();
+        for buffer in target.iter_mut().chain(&mut returned) {
+            buffer.remove_ending();
         }
     }
     Ok(Case {
@@ -160,6 +184,8 @@ fn parse_section(
         from,
         input,
         target,
+        returned,
+        drop,
         annotations,
         oneway,
     })
