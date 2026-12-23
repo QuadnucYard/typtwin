@@ -1,6 +1,6 @@
 //! Write LaTeX markup without expanding declarations or opening files.
 
-use typtwin_model::{Emission, Fragment, Kind, Markup};
+use typtwin_model::{Emission, Fragment, Kind, Markup, Style};
 
 use super::HEADINGS;
 
@@ -33,6 +33,16 @@ fn emit(body: &Markup, out: &mut Emission) {
                 out.push(HEADINGS[level - 1], &item.span);
                 out.push("{", &item.span);
                 emit(title, out);
+                out.push("}", &item.span);
+            }
+            Kind::Styled(style, inner) => {
+                let mark = if *style == Style::Strong {
+                    r"\textbf{"
+                } else {
+                    r"\emph{"
+                };
+                out.push(mark, &item.span);
+                emit(inner, out);
                 out.push("}", &item.span);
             }
         }

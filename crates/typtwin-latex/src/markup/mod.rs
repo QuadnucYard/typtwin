@@ -3,7 +3,7 @@
 mod literal;
 mod write;
 
-use typtwin_model::{Diagnostic, Item, Kind, Markup, Span, UnsupportedPolicy};
+use typtwin_model::{Diagnostic, Item, Kind, Markup, Span, Style, UnsupportedPolicy};
 pub use write::write;
 
 use crate::syntax::{Element, Syntax, argument, locate, tokens};
@@ -64,6 +64,19 @@ pub(super) fn read(
                 body.0.push(Item {
                     span,
                     kind: Kind::Linebreak,
+                });
+            }
+            Syntax::ItemCmd if matches!(span.text(), r"\textbf" | r"\emph") => {
+                let (group, contents) = argument(source, &mut nodes, span.range().end)?;
+                let style = if span.text() == r"\textbf" {
+                    Style::Strong
+                } else {
+                    Style::Emphasis
+                };
+                let inner = read(source, &contents, false, policy)?;
+                body.0.push(Item {
+                    span: span.through(&group),
+                    kind: Kind::Styled(style, inner),
                 });
             }
             Syntax::ItemCmd => {

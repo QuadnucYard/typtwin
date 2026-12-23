@@ -46,6 +46,15 @@ pub struct Item {
     pub kind: Kind,
 }
 
+/// Preserve which inline delimiter owns each child.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Style {
+    /// Strong emphasis.
+    Strong,
+    /// Ordinary emphasis.
+    Emphasis,
+}
+
 /// Construct boundaries retained for independent verification.
 #[derive(Debug)]
 pub enum Kind {
@@ -68,4 +77,6 @@ pub enum Kind {
         /// Inline title, without its line ending.
         title: Markup,
     },
+    /// Recursively formatted inline content.
+    Styled(Style, Markup),
 }

@@ -1,6 +1,6 @@
 //! Emit editable Typst markup.
 
-use typtwin_model::{Emission, Fragment, Kind, Markup};
+use typtwin_model::{Emission, Fragment, Kind, Markup, Style};
 
 /// Emit the fragment with the original outer whitespace.
 pub fn write(fragment: &Fragment) -> Emission {
@@ -25,6 +25,12 @@ fn emit(body: &Markup, out: &mut Emission) {
             Kind::Heading { level, title } => {
                 out.push(["= ", "== ", "=== "][level - 1], &item.span);
                 emit(title, out);
+            }
+            Kind::Styled(format, inner) => {
+                let mark = if *format == Style::Strong { "*" } else { "_" };
+                out.push(mark, &item.span);
+                emit(inner, out);
+                out.push(mark, &item.span);
             }
         }
     }

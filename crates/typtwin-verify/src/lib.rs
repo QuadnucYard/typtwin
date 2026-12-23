@@ -74,6 +74,9 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
             ) if level == other => {
                 markup(title, read, &a.span)?;
             }
+            (Kind::Styled(style, left), Kind::Styled(other, right)) if style == other => {
+                markup(left, right, &a.span)?
+            }
             _ => return Err(changed(&a.span)),
         }
     }

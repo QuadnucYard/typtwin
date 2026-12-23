@@ -87,3 +87,17 @@ fn rejects_incomplete_markup_without_returning_a_prefix() {
     assert_eq!(errors[0].primary.range(), 16..16);
     assert!(translate_fragment(Typst, "Intro\n= ").is_err());
 }
+#[test]
+fn emphasis_cannot_swallow_a_sibling() {
+    let typ = "*First _item_* next";
+    let tex = r"\textbf{First \emph{item}} next";
+    for (from, src, out) in [(Typst, typ, tex), (Latex, tex, typ)] {
+        assert_eq!(translate_fragment(from, src).unwrap().text(), out);
+    }
+    for (from, src, bad) in [(Typst, "π *open", "*open"), (Latex, r"π \emph{}", "}")] {
+        assert_eq!(
+            translate_fragment(from, src).unwrap_err()[0].primary.text(),
+            bad
+        );
+    }
+}

@@ -17,3 +17,8 @@ opaque. An extra `!` escapes an initial `!` or `|` in the payload.
 
 One to three equals signs followed by one space map to `\section`,
 `\subsection` and `\subsubsection`. A title must contain inline text.
+
+## Inline markup
+
+Strong and emphasized spans map to `\textbf` and `\emph`. A span
+may contain another span with its own delimiters.

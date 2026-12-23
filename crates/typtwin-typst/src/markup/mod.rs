@@ -3,7 +3,7 @@
 mod write;
 
 use typst_syntax::ast::Heading;
-use typtwin_model::{Diagnostic, Item, Kind, Markup, Span, UnsupportedPolicy};
+use typtwin_model::{Diagnostic, Item, Kind, Markup, Span, Style, UnsupportedPolicy};
 pub use write::write;
 
 use crate::syntax::{Node, Syntax, locate, statement_start};
@@ -49,6 +49,22 @@ pub(super) fn read(
                 )
             }
             Syntax::Heading if top => heading(source, policy, &node)?,
+            Syntax::Strong | Syntax::Emph => {
+                let children: Vec<_> = node.children().collect();
+                let [open, inner, close] = children.as_slice() else {
+                    return Err(span.unsupported());
+                };
+                if open.kind() != close.kind() || inner.kind() != Syntax::Markup || inner.is_empty()
+                {
+                    return Err(span.unsupported());
+                }
+                let style = if node.kind() == Syntax::Strong {
+                    Style::Strong
+                } else {
+                    Style::Emphasis
+                };
+                Kind::Styled(style, read(source, policy, inner, false)?)
+            }
 
             _ => return Err(span.unsupported()),
         };

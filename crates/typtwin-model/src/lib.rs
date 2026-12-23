@@ -8,6 +8,6 @@ mod source;
 
 pub use diagnostic::{Diagnostic, Related, Severity};
 pub use emission::Emission;
-pub use markup::{Fragment, Item, Kind, Markup};
+pub use markup::{Fragment, Item, Kind, Markup, Style};
 pub use rules::{Language, TranslationOptions, UnsupportedPolicy};
 pub use source::Span;
