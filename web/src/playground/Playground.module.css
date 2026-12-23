@@ -1,0 +1,242 @@
+.panel {
+  --line: #404a5a;
+  --padding: clamp(16px, 2.2vw, 34px);
+  --edge: clamp(1px, 0.12vw, 2px);
+  container-type: inline-size;
+  color-scheme: dark;
+  color: var(--text);
+  font: 500 clamp(0.94rem, 1.5vw, 1.25rem) / 1.4 var(--sans);
+  background:
+    radial-gradient(ellipse at top left, #20c8bc0c, transparent 45%) padding-box,
+    radial-gradient(ellipse at top right, #75dd5a0a, transparent 45%) padding-box,
+    linear-gradient(#111722, #0b0f17 40%, #0c1119) padding-box,
+    linear-gradient(115deg, var(--typst), #9ce9ce 48%, var(--latex)) border-box;
+  border: var(--edge) solid transparent;
+  border-radius: clamp(14px, 1.55vw, 24px);
+  box-shadow:
+    -9px 2px 36px #00d6cb12,
+    10px 2px 36px #77e66b0f,
+    inset 0 2px 28px #8cd4ce09;
+  overflow: hidden;
+  scroll-margin-top: 1.5rem;
+}
+
+.panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65em;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0.35em;
+}
+
+.panel :is(button, input, select):focus-visible {
+  outline: 2px solid var(--accent, var(--typst));
+  outline-offset: 3px;
+}
+
+.panel button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.panel svg {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+
+.preview,
+.heading,
+.toolbar {
+  display: flex;
+  align-items: center;
+  min-height: clamp(3.4rem, 4.7cqi, 4.5rem);
+  padding-inline: var(--padding);
+}
+
+.preview {
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  font: inherit;
+}
+
+.editors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.pane {
+  --accent: var(--typst);
+  min-width: 0;
+}
+
+.pane + .pane {
+  --accent: var(--latex);
+  border-left: 1px solid var(--line);
+}
+
+.heading {
+  gap: 0.7em;
+  min-height: clamp(3rem, 4.2cqi, 4rem);
+  border-bottom: 1px solid var(--line);
+  background: #ffffff03;
+}
+
+.heading h3 {
+  margin: 0;
+  font-size: 1.14em;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.host,
+.fallback {
+  font: 400 clamp(0.92rem, 1.77cqi, 1.55rem) / 1.85 var(--mono);
+  font-variant-ligatures: none;
+  height: clamp(11rem, 18.5cqi, 17rem);
+}
+
+.host:empty,
+.host:not(:empty) + .fallback {
+  display: none;
+}
+
+.fallback {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.6em 1em 0.6em 3.3em;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.host :global(.cm-editor) {
+  height: 100%;
+  color: var(--text);
+  outline: none;
+  caret-color: var(--accent);
+}
+
+.host :global(.cm-focused) {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: #ffffff02;
+}
+
+.host :global(.cm-scroller) {
+  font: inherit;
+  scrollbar-color: #414c5e transparent;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(transparent, black 0.5em, black calc(100% - 0.5em), transparent);
+}
+
+.host :global(.cm-gutters) {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+}
+
+.host :global(.cm-lineNumbers .cm-gutterElement) {
+  padding-inline: 1.65em 1.35em;
+  /* Reserve two digits so the code stays aligned when line 10 appears. */
+  min-width: calc(3em + 2ch);
+  font-size: 0.8em;
+  line-height: 2.31;
+}
+
+.host :global(.cm-content) {
+  padding: 0.57em 0;
+  caret-color: var(--accent);
+}
+
+.host :global(.cm-line) {
+  padding-inline: 0 0.45em;
+}
+
+.host :global(.cm-line) ::selection,
+.host :global(.cm-line)::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.toolbar {
+  min-height: clamp(4.5rem, 6.5cqi, 6rem);
+  padding-block: 0.75em;
+  border-top: 1px solid var(--line);
+  gap: 0.8em 2.8cqi;
+  flex-wrap: wrap;
+  font-size: 0.95em;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.35em;
+}
+
+.status {
+  margin-left: auto;
+  gap: 0.6em;
+}
+
+.status svg {
+  color: var(--latex);
+  stroke-width: 3;
+}
+
+.status[data-failed="true"] svg {
+  color: #ffb780;
+}
+
+.status button {
+  color: var(--typst);
+  text-decoration: underline;
+}
+
+@container (max-width: 47rem) {
+  .editors {
+    grid-template-columns: 1fr;
+  }
+
+  .pane + .pane {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .host,
+  .fallback {
+    height: 10.5em;
+    font-size: clamp(0.83rem, 2.95cqi, 1rem);
+  }
+}
+
+@container (max-width: 37rem) {
+  .toolbar {
+    display: grid;
+    padding-block: 1em;
+  }
+
+  .status {
+    justify-self: start;
+    margin-left: 0;
+  }
+}
+
+@container (max-width: 24rem) {
+  .host :global(.cm-lineNumbers .cm-gutterElement) {
+    padding-inline: 1em;
+    min-width: calc(2em + 2ch);
+  }
+}
+
+@container (max-width: 21rem) {
+  /* The longer LaTeX fraction wraps on narrow phones. */
+  .pane + .pane .host,
+  .pane + .pane .fallback {
+    height: 14.4em;
+  }
+}

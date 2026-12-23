@@ -5,6 +5,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "../styles/home.css";
 import Brand from "../components/Brand.astro";
 import ConversionArrow from "../components/ConversionArrow.astro";
+import Playground from "../playground/Playground";
 import { github } from "../repository";
 
 const home = import.meta.env.BASE_URL.replace(/\/?$/, "/");
@@ -28,6 +29,7 @@ const intro = "Convert document fragments in either direction. Keep both version
     <header class="masthead shell">
       <Brand />
       <nav aria-label="Main">
+        <a href="#playground">Playground</a>
         {github && (
           <a href={github}>
             GitHub
@@ -54,6 +56,11 @@ const intro = "Convert document fragments in either direction. Keep both version
           </h1>
         </div>
         <p>{intro}</p>
+      </div>
+      <div class="shell">
+        <noscript>Enable JavaScript to convert fragments in the playground.</noscript>
+        <Playground client:load />
+        <p class="hint">Edit either pane to try typtwin. Your text stays in your browser.</p>
       </div>
     </main>
   </body>

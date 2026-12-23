@@ -1,5 +1,9 @@
 # Documentation
 
+## Guides
+
+- [Convert in the browser](guide/playground.md)
+
 ## Reference
 
 - [Markup](reference/markup.md)

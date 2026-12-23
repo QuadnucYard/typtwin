@@ -1,0 +1,52 @@
+import { expect, test, type Page, type Locator } from "@playwright/test";
+
+function editors(page: Page) {
+  return {
+    typst: page.getByRole("textbox", { name: "Typst source" }),
+    latex: page.getByRole("textbox", { name: "LaTeX source" }),
+  };
+}
+
+// Go through CodeMirror's input handling, including its read-only checks.
+async function replace(page: Page, pane: Locator, text: string) {
+  await pane.focus();
+  await pane.press("ControlOrMeta+a");
+  await page.keyboard.insertText(text);
+}
+
+test("first conversion survives a slow WASM download and both editors work offline", async ({
+  page,
+  context,
+}) => {
+  await context.route("**/*.wasm", async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    await route.fulfill({ response });
+  });
+  await page.goto("./");
+  await expect(page.getByText("Verified", { exact: true })).toBeVisible();
+
+  await context.setOffline(true);
+  const { typst, latex } = editors(page);
+  await replace(page, typst, "$x / y$");
+  await expect(latex).toHaveText("$\\frac{x}{y}$");
+  await replace(page, latex, "$\\frac{a+b}{c}$");
+  await expect(typst).toHaveText("$frac(a+b, c)$");
+});
+test("a failed download can be retried", async ({ page, context }) => {
+  await context.route("**/*.wasm", (route) => route.abort(), { times: 1 });
+  await page.goto("./");
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("Verified", { exact: true })).toBeVisible();
+});
+
+test("small screens stack both editors and retain the controls", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("./");
+  await expect(page.getByText("Verified", { exact: true })).toBeVisible();
+  // The document inside each scrollable pane is taller than its viewport.
+  const first = await page.getByRole("region", { name: "Typst" }).boundingBox();
+  const second = await page.getByRole("region", { name: "LaTeX" }).boundingBox();
+  expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

@@ -28,3 +28,11 @@ For a normalization, follow the target with the expected return in
 the source language. For a deliberate omission, add `drop` and the
 expected warning, then specify the return or use `oneway`. Every
 subsequent pass uses strict input handling.
+
+## Browser checks
+
+In `web` run `pnpm run check` and `pnpm run build`. Install the
+Playwright Chromium headless shell and run `pnpm run test:e2e`.
+Build and preview with the same `PAGES_BASE` to check a nested site.
+The worker suite delays initialization, tests both edit directions
+offline and retries a failed download.

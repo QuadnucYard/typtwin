@@ -1,0 +1,9 @@
+# Convert in the browser
+
+Open the playground and edit either pane. The last edit selects the
+source language. Wait for the conversion status before switching
+sides. The worker uses a local WebAssembly module. Once the page and
+module have loaded, editing works offline.
+
+If a conversion fails, correct the source. The other pane retains
+the last result. Retry a failed module download without reloading.
