@@ -79,3 +79,26 @@ Use synthetic examples and keep private material outside the repository.
   go wrong if it changed. Avoid restating obvious operations.
 - Update item docs and inline comments in the same commit as the code
   they describe.
+
+## Workspace checks
+
+Use stable Rust for builds, tests, Clippy and rustdoc. Format with
+`cargo +nightly fmt --all` for import grouping.
+[CI](.github/workflows/ci.yml) treats warnings as errors and pins the
+revision of `cargo-depform` and `cargo-stylecheck`.
+
+```sh
+cargo +nightly fmt --all -- --check
+cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --all-features --no-deps
+cargo test --locked --workspace
+```
+
+Use `cargo machete` for unused dependencies, `cargo depform check` for
+workspace dependencies, `cargo stylecheck` for Rust and manifest layout,
+and `typos` for spelling. To match CI, run nextest and doctests separately.
+
+```sh
+cargo nextest run --locked --workspace --all-features
+cargo test --locked --workspace --all-features --doc
+```

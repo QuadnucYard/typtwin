@@ -1,0 +1,5 @@
+scan-paths = ["crates"]
+
+[qualified-name]
+whitelist = ["fmt::*", "io::*", "env::*", "fs::*"]
+blacklist = ["std::collections::*"]

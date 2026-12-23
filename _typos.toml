@@ -1,0 +1,6 @@
+[files]
+ignore-hidden = false
+extend-exclude = [".git", ".jj", "target", "mvp"]
+
+[default]
+locale = "en-us"

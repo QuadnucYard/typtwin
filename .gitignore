@@ -21,3 +21,10 @@
 !/crates/*/Cargo.toml
 !/crates/*/src/**/*.rs
 !/crates/*/tests/**/*.rs
+
+# Tool configuration
+!/_typos.toml
+!/clippy.toml
+!/depform.toml
+!/rustfmt.toml
+!/stylecheck.toml

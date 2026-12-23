@@ -1,0 +1,11 @@
+[graph]
+dependency-kinds = ["normal", "build", "dev"]
+
+[rules.cli]
+select = "typtwin-cli"
+check.dependent-count.max = 0
+check.dependencies.allow = "typtwin"
+
+[rules.library]
+select = "typtwin"
+check.dependency-count.max = 0
