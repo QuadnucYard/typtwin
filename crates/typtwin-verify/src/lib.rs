@@ -146,6 +146,14 @@ fn math(input: &Math, target: &Math, owner: &Span) -> Result<(), Diagnostic> {
         (Math::Sequence { parts, .. }, Math::Sequence { parts: other, .. }) => {
             terms(parts, other, owner)?
         }
+        (Math::Fraction(left), Math::Fraction(right)) => {
+            math(&left.numerator, &right.numerator, left.numerator.span())?;
+            math(
+                &left.denominator,
+                &right.denominator,
+                left.denominator.span(),
+            )?;
+        }
         _ => return Err(changed(owner)),
     }
     Ok(())

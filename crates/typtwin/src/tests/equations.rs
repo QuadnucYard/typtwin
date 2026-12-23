@@ -82,9 +82,48 @@ fn fences_keep_their_boundaries() {
 }
 
 #[test]
+fn fractions_keep_their_boundaries() {
+    let typ = "$frac(1.25 + x, frac(y, z + 2))$";
+    let tex = "$\\frac{1.25 + x}{\\frac{y}{z + 2}}$";
+    for (from, source, target, broken) in [
+        (Typst, typ, tex, "$frac(x)$"),
+        (Latex, tex, typ, "$\\frac{x}$"),
+    ] {
+        let output = translate_fragment(from, source).unwrap();
+        assert_eq!(output.text(), target);
+        assert!(output.warnings().is_empty());
+        assert!(translate_fragment(from, broken).is_err(), "{broken}");
+    }
+}
+
+#[test]
 fn alternate_delimiters_warn_at_the_authored_formula() {
     let output = translate_fragment(Latex, r"π \(x\)").unwrap();
     assert_eq!(output.text(), "π $x$");
     assert_eq!(output.warnings()[0].primary.range(), 3..8);
     assert!(translate_fragment(Latex, r"\(x\]").is_err());
+}
+
+#[test]
+fn reversing_fraction_slots_changes_the_equation() {
+    let source = typst::read("$frac(1, 2)$").unwrap();
+    let swapped = latex::read(r"$\frac{2}{1}$").unwrap();
+    assert!(compare(&source, &swapped).is_err());
+}
+
+#[test]
+fn missing_denominator_points_to_closing_dollar() {
+    let errors = translate_fragment(Latex, r"$\frac{x}$").unwrap_err();
+    assert_eq!(errors[0].code, "E_ARITY");
+    assert_eq!(errors[0].primary.range(), 9..10);
+}
+
+#[test]
+fn excessive_argument_depth_is_diagnosed_in_the_authored_input() {
+    for (from, open, close) in [(Typst, "frac(", ", 2)"), (Latex, r"\frac{", "}{2}")] {
+        let input = format!("${}1{}$", open.repeat(65), close.repeat(65));
+        let error = translate_fragment(from, &input).unwrap_err();
+        assert_eq!(error[0].code, "E_UNSUPPORTED");
+        assert_eq!(error[0].primary.range().start, 1 + 64 * open.len());
+    }
 }

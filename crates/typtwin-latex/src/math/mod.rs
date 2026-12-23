@@ -1,8 +1,10 @@
 //! Interpret concrete formula siblings without expanding TeX commands.
 
+mod arguments;
 mod delimiters;
 mod write;
 
+use arguments::call;
 use delimiters::parenthesized;
 use typtwin_model::{Diagnostic, Kind, Language, MAX_MATH_DEPTH, Math, Span, Symbol};
 pub(super) use write::emit;
@@ -102,6 +104,7 @@ fn read_parts(source: &Span, mut nodes: &[Element], depth: usize) -> Result<Vec<
                     Symbol::named(Language::Latex, &span.text()[1..]).expect("matched name");
                 parts.push(Math::Symbol { span, symbol });
             }
+            Syntax::ItemCmd => parts.push(call(source, node, &mut nodes, depth)?),
             _ => return Err(span.unsupported()),
         }
     }

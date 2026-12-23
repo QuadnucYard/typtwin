@@ -68,3 +68,22 @@ fn document_markup_preserves_mixed_terminators_and_trailing_spaces() {
         "Intro.\n\n\\section{Résumé}\r\n\tFirst paragraph.  \r\n\n\\subsection{Two}\n\nWe don't stop.\n\\subsubsection{三}\n",
     );
 }
+
+#[test]
+fn precise_eof_and_repeated_delimiter_ranges() {
+    // Empty and repeated anchors cannot identify a unique fixture span.
+    for (text, range) in [
+        ("π\n\\section{open", 16..16),
+        (r"$\frac{x}$", 9..10),
+        (r"\[\frac{5}\]", 10..11),
+        (r"$\frac{x}", 9..9),
+    ] {
+        let errors = translate_fragment(Latex, text).unwrap_err();
+        assert_eq!(errors.len(), 1, "{text:?}");
+        let error = &errors[0];
+        assert_eq!(error.severity, Severity::Error);
+        assert_eq!(error.code, "E_ARITY", "{text:?}");
+        assert_eq!(error.primary.range(), range, "{text:?}");
+        assert_eq!(error.primary.text(), &text[range]);
+    }
+}

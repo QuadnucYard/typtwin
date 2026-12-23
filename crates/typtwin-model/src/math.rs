@@ -6,6 +6,17 @@ use crate::{Diagnostic, Language, Span, Symbol};
 /// be resolved, emitted, compared and dropped on the caller's stack.
 pub const MAX_MATH_DEPTH: usize = 64;
 
+/// Two ordered operands with their enclosing fraction.
+#[derive(Debug)]
+pub struct Fraction {
+    /// The full fraction, including its argument delimiters.
+    pub span: Span,
+    /// First argument, without grouping syntax.
+    pub numerator: Math,
+    /// Second argument, without grouping syntax.
+    pub denominator: Math,
+}
+
 /// Visible math delimiters, distinct from grouping in scripts.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Fence {
@@ -62,6 +73,8 @@ pub enum Math {
         /// At least two ordered math items.
         parts: Vec<Math>,
     },
+    /// Fraction with two ordered operands.
+    Fraction(Box<Fraction>),
 }
 
 impl Math {
@@ -84,6 +97,7 @@ impl Math {
             | Self::Sequence { span, .. }
             | Self::Symbol { span, .. }
             | Self::Delimited { span, .. } => span,
+            Self::Fraction(f) => &f.span,
         }
     }
 }

@@ -1,6 +1,7 @@
 //! Read named calls and keep each argument within its own delimiters.
 
-use typtwin_model::{Diagnostic, Fence, Language, Math, Span, Symbol};
+use typst_syntax::ast::MathCall;
+use typtwin_model::{Diagnostic, Fence, Fraction, Language, Math, Span, Symbol};
 
 use super::{implicit_call, sequence};
 use crate::syntax::{Node, Syntax, locate};
@@ -8,6 +9,9 @@ use crate::syntax::{Node, Syntax, locate};
 /// Match an entire name before consuming call arguments.
 pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math, Diagnostic> {
     let span = locate(source, call);
+    let Some(typed) = call.get().cast::<MathCall>() else {
+        return Err(span.unsupported());
+    };
     let children: Vec<_> = call.children().collect();
     let [name, args] = children.as_slice() else {
         return Err(span.unsupported());
@@ -39,7 +43,43 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
             body: Box::new(operand(source, inner, depth)?),
         });
     }
-    Err(function.unsupported())
+    let count = typed.args().arg_items().count();
+    let (arity, message, help) = match function.text() {
+        "frac" => (
+            2,
+            "expected two fraction arguments",
+            "supply a numerator and denominator",
+        ),
+        _ => return Err(function.unsupported()),
+    };
+    if count != arity || tokens.iter().any(|t| t.is_empty()) {
+        let at = tokens
+            .iter()
+            .find(|t| t.is_empty())
+            .or_else(|| tokens.last())
+            .unwrap_or(args);
+        return Err(source.at(at.offset()).error("E_ARITY", message, help));
+    }
+    // Only a comma at this call's depth separates the operands.
+    let Some(comma) = inner.iter().position(|t| t.kind() == Syntax::Comma) else {
+        return Err(unsupported());
+    };
+    let (first, rest) = inner.split_at(comma);
+    let [_, space, second @ ..] = rest else {
+        return Err(unsupported());
+    };
+    if space.kind() != Syntax::Space
+        || locate(source, space).text() != " "
+        || first.is_empty()
+        || second.is_empty()
+    {
+        return Err(unsupported());
+    }
+    Ok(Math::Fraction(Box::new(Fraction {
+        span,
+        numerator: operand(source, first, depth)?,
+        denominator: operand(source, second, depth)?,
+    })))
 }
 
 /// Typst wraps multiple siblings in an argument in a Math node.

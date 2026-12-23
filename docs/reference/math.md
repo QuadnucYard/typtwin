@@ -29,3 +29,9 @@ A function name used as a symbol can occur without an argument.
 Parentheses, square brackets and visible set braces enclose a complete
 math list. Keep both matching ends, with either no padding or one
 space at each end. Set braces are escaped in LaTeX.
+
+## Fractions
+
+The `frac` call has two ordered arguments separated by a comma
+and a space. Each corresponds to a separate braced argument in
+`\frac`. Nested calls retain their own delimiters.

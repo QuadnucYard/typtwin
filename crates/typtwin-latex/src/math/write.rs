@@ -32,6 +32,13 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
             }
             out.push(right, span);
         }
+        Math::Fraction(frac) => {
+            out.push(r"\frac{", &frac.span);
+            emit(&frac.numerator, out);
+            out.push("}{", &frac.span);
+            emit(&frac.denominator, out);
+            out.push("}", &frac.span);
+        }
         Math::Sequence { parts, .. } => {
             for part in parts {
                 emit(part, out);
