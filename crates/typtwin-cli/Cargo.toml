@@ -13,5 +13,11 @@ path = "src/main.rs"
 # Reserve target/doc/typtwin/ for the library of the same name.
 doc = false
 
+[dependencies]
+typtwin.workspace = true
+
+clap.workspace = true
+codespan-reporting.workspace = true
+
 [lints]
 workspace = true

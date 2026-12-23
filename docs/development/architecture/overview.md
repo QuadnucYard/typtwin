@@ -1,5 +1,11 @@
 # Architecture
 
+## Command line
+
+The `typtwin-cli` crate selects a language and reads the requested file
+once. It gives the library the full UTF-8 source and renders reports
+against that same buffer. Only verified output reaches standard output.
+
 ## Library crates
 
 The public `typtwin` crate coordinates reading, emission and verification.

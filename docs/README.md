@@ -5,6 +5,7 @@
 - [Markup](reference/markup.md)
 - [Round trips](reference/round-trip.md)
 - [Diagnostics](reference/diagnostics.md)
+- [Command line](reference/cli.md)
 
 ## Development
 
