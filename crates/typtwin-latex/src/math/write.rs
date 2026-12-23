@@ -53,6 +53,22 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
             emit(argument, out);
             out.push("}", span);
         }
+        Math::Quoted {
+            operator,
+            span,
+            text,
+        } => {
+            out.push(
+                if *operator {
+                    r"\operatorname{"
+                } else {
+                    r"\text{"
+                },
+                span,
+            );
+            out.copy(text);
+            out.push("}", span);
+        }
         Math::Sequence { parts, .. } => {
             for part in parts {
                 emit(part, out);

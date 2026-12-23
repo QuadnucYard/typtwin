@@ -139,6 +139,21 @@ fn roots_keep_their_boundaries() {
 }
 
 #[test]
+fn text_keep_their_boundaries() {
+    let typ = "$op(\"net-cost\") + \"high\"$";
+    let tex = "$\\operatorname{net-cost} + \\text{high}$";
+    for (from, source, target, broken) in [
+        (Typst, typ, tex, "$op(1)$"),
+        (Latex, tex, typ, "$\\text{}$"),
+    ] {
+        let output = translate_fragment(from, source).unwrap();
+        assert_eq!(output.text(), target);
+        assert!(output.warnings().is_empty());
+        assert!(translate_fragment(from, broken).is_err(), "{broken}");
+    }
+}
+
+#[test]
 fn alternate_delimiters_warn_at_the_authored_formula() {
     let output = translate_fragment(Latex, r"π \(x\)").unwrap();
     assert_eq!(output.text(), "π $x$");

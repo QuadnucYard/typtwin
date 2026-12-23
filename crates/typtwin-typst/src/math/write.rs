@@ -62,6 +62,15 @@ fn emit_term(body: &Math, out: &mut Emission, style: TypstFractionStyle, next: O
             emit(argument, out, style);
             out.push(")", span);
         }
+        Math::Quoted {
+            operator,
+            span,
+            text,
+        } => {
+            out.push(if *operator { "op(\"" } else { "\"" }, span);
+            out.copy(text);
+            out.push(if *operator { "\")" } else { "\"" }, span);
+        }
         Math::Sequence { parts, .. } => {
             for (part, next) in siblings(parts, style) {
                 emit_term(part, out, style, next);

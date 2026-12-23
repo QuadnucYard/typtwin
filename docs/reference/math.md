@@ -53,3 +53,9 @@ covers braced arguments. Other valid TeX script spellings are deferred.
 
 `sqrt` pairs with `\sqrt`. The radicand is a complete math argument
 and can contain scripts and fractions.
+
+## Text inside a formula
+
+A quoted literal and `op` with a quoted argument map to `\text`
+and `\operatorname` respectively. Use letters, digits, commas, plus
+and minus signs for these short literal names.

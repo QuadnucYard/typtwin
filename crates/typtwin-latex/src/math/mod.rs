@@ -83,6 +83,9 @@ fn read_parts(source: &Span, mut nodes: &[Element], depth: usize) -> Result<Vec<
                 // Only adjacent letters and bare named symbols absorb
                 // parentheses. A scripted symbol or number stays separate.
                 let head = match parts.last() {
+                    Some(Math::Quoted {
+                        operator: false, ..
+                    }) => parts.pop().map(Box::new),
                     Some(Math::Symbol { .. }) if span.text() == "(" => parts.pop().map(Box::new),
                     Some(Math::Literal(letter))
                         if letter.text().starts_with(|c: char| c.is_ascii_alphabetic()) =>

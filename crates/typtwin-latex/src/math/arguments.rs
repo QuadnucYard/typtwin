@@ -13,6 +13,10 @@ pub(super) fn call(
     depth: usize,
 ) -> Result<Math, Diagnostic> {
     let name = locate(source, call);
+    if matches!(name.text(), r"\operatorname" | r"\text") {
+        let (group, _) = argument(source, nodes, name.range().end)?;
+        return Math::quoted(name.through(&group), group, name.text() == r"\operatorname");
+    }
     if depth == MAX_MATH_DEPTH || !matches!(name.text(), r"\frac" | r"\sqrt") {
         return Err(name.unsupported());
     }

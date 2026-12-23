@@ -109,6 +109,6 @@ fn math_warnings(
                 math_warnings(&script.value, style, None, warnings);
             }
         }
-        Math::Literal(_) | Math::Symbol { .. } => {}
+        Math::Literal(_) | Math::Symbol { .. } | Math::Quoted { .. } => {}
     }
 }

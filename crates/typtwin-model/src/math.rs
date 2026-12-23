@@ -73,6 +73,15 @@ impl Fence {
 pub enum Math {
     /// A letter, integer, punctuation symbol or internal whitespace run.
     Literal(Span),
+    /// Literal math text, optionally with operator spacing.
+    Quoted {
+        /// Complete token or call.
+        span: Span,
+        /// Inert text without quotes or braces.
+        text: Span,
+        /// The operator form has a distinct spacing class.
+        operator: bool,
+    },
     /// One exact built-in, independent of its neighbors or scripts.
     Symbol {
         /// Authored identifier or complete control word.
@@ -122,6 +131,17 @@ pub enum Math {
 }
 
 impl Math {
+    /// Only literal words and punctuation that remain inert in both a
+    /// Typst string and a TeX text argument may cross this boundary.
+    pub fn quoted(span: Span, group: Span, operator: bool) -> Result<Self, Diagnostic> {
+        let text = group.plain_argument()?;
+        Ok(Self::Quoted {
+            span,
+            text,
+            operator,
+        })
+    }
+
     /// Retain the complete contents of one nonempty math group.
     /// Delimiter padding belongs to the caller, never the sequence.
     pub fn sequence(span: Span, mut parts: Vec<Self>) -> Result<Self, Diagnostic> {
@@ -150,7 +170,8 @@ impl Math {
             | Self::Symbol { span, .. }
             | Self::Delimited { span, .. }
             | Self::Scripts { span, .. }
-            | Self::Root { span, .. } => span,
+            | Self::Root { span, .. }
+            | Self::Quoted { span, .. } => span,
             Self::Fraction(f) => &f.span,
         }
     }

@@ -43,6 +43,15 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
             body: Box::new(operand(source, inner, depth)?),
         });
     }
+    if function.text() == "op" {
+        let [arg] = inner else {
+            return Err(unsupported());
+        };
+        if arg.kind() != Syntax::Str {
+            return Err(locate(source, arg).unsupported());
+        }
+        return Math::quoted(span, locate(source, arg), true);
+    }
     let count = typed.args().arg_items().count();
     let (arity, message, help) = match function.text() {
         "sqrt" => (

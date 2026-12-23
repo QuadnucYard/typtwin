@@ -59,6 +59,24 @@ pub fn inline_code(text: &str) -> bool {
             .all(|c| (b' '..=b'~').contains(&c) && !b"\\^~{}#$%&`".contains(&c))
 }
 
+impl Span {
+    /// Extract one inert name from paired string or command delimiters.
+    pub fn plain_argument(&self) -> Result<Self, Diagnostic> {
+        let text = self
+            .slice(self.range().start + 1..self.range().end.saturating_sub(1))
+            .ok_or_else(|| self.unsupported())?;
+        if text.text().is_empty()
+            || !text
+                .text()
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'+' | b','))
+        {
+            return Err(self.unsupported());
+        }
+        Ok(text)
+    }
+}
+
 /// Check a nonempty run of ASCII digits without converting its value.
 pub fn is_integer(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())

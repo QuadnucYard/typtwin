@@ -119,6 +119,18 @@ fn math(input: &Math, target: &Math, owner: &Span) -> Result<(), Diagnostic> {
     match (input, target) {
         (Math::Symbol { symbol: left, .. }, Math::Symbol { symbol: right, .. })
             if left == right => {}
+        (
+            Math::Quoted {
+                text: left,
+                operator: a,
+                ..
+            },
+            Math::Quoted {
+                text: right,
+                operator: b,
+                ..
+            },
+        ) if a == b && left.text() == right.text() => {}
         (Math::Literal(left), Math::Literal(right)) if left.text() == right.text() => {}
         (
             Math::Delimited {

@@ -39,6 +39,7 @@ pub(crate) fn fraction(
 fn leading(term: &Math, style: TypstFractionStyle) -> Option<char> {
     match term {
         Math::Literal(span) => span.text().chars().next(),
+        Math::Quoted { operator, .. } => Some(if *operator { 'o' } else { '"' }),
         Math::Symbol { symbol, .. } => symbol.typst.chars().next(),
         Math::Delimited { head, .. } => head.as_deref().map_or(Some('('), |h| leading(h, style)),
         Math::Scripts { base, .. } => leading(base, style),

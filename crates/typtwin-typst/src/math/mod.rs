@@ -61,6 +61,7 @@ fn parts(source: &Span, nodes: &[Node<'_>], depth: usize) -> Result<Vec<Math>, D
     for node in nodes {
         let span = locate(source, node);
         let part = match node.kind() {
+            Syntax::Str if span.text().ends_with('"') => Math::quoted(span.clone(), span, false)?,
             Syntax::Escape if span.text() == r"\/" => {
                 Math::Literal(span.at(span.range().start + 1))
             }
