@@ -1,0 +1,13 @@
+# Testing
+
+Run `cargo test --locked -p typtwin-tests` for library fixtures and
+runner checks. The `files` target discovers every `.typ` and `.tex`
+under `tests/suite/files` before filtering. Each comment header
+`--- id ---` begins a case with a unique name in that file.
+
+Write the source literally. Add a `LaTeX:` or `Typst:` comment with
+the authored counterpart. For multiple lines, put each on a separate
+comment line after a vertical bar. Keep physical line endings. Use
+`no-eol` to remove the final terminator. Each direction starts from
+its own original and checks the return trip and a stable third pass.
+Use `oneway` for a single translation and `exact` for reversible pairs.

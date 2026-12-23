@@ -1,0 +1,26 @@
+[package]
+name = "typtwin-tests"
+description = "Authored file fixtures for the typtwin library"
+license-file.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[test]]
+name = "files"
+path = "src/files.rs"
+harness = false
+
+[[test]]
+name = "harness"
+path = "src/harness.rs"
+
+[dev-dependencies]
+typtwin.workspace = true
+
+libtest-mimic.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

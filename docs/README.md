@@ -10,3 +10,4 @@
 
 - [Using the library](development/api/rust.md)
 - [Architecture](development/architecture/overview.md)
+- [Testing](development/testing.md)

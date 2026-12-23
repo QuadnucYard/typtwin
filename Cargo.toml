@@ -7,6 +7,7 @@ members = [
     "crates/typtwin-model",
     "crates/typtwin-typst",
     "crates/typtwin-verify",
+    "tests",
 ]
 
 [workspace.package]
@@ -17,12 +18,15 @@ rust-version = "1.98"
 publish = false
 
 [workspace.dependencies]
+typtwin = { path = "crates/typtwin" }
 typtwin-latex = { path = "crates/typtwin-latex" }
 typtwin-model = { path = "crates/typtwin-model" }
 typtwin-typst = { path = "crates/typtwin-typst" }
 typtwin-verify = { path = "crates/typtwin-verify" }
 
+libtest-mimic = "0.8.2"
 mitex-parser = "0.2.4"
+tempfile = "3.27"
 typst-syntax = "0.15.1"
 
 [workspace.lints.rust]

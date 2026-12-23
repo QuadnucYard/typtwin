@@ -28,3 +28,10 @@
 !/depform.toml
 !/rustfmt.toml
 !/stylecheck.toml
+
+
+# Library fixtures
+!/tests/Cargo.toml
+!/tests/src/**/*.rs
+!/tests/suite/files/**/*.typ
+!/tests/suite/files/**/*.tex

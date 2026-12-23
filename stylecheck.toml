@@ -1,4 +1,4 @@
-scan-paths = ["crates"]
+scan-paths = ["crates", "tests"]
 
 [qualified-name]
 whitelist = ["fmt::*", "io::*", "env::*", "fs::*"]

@@ -102,3 +102,12 @@ and `typos` for spelling. To match CI, run nextest and doctests separately.
 cargo nextest run --locked --workspace --all-features
 cargo test --locked --workspace --all-features --doc
 ```
+
+
+## Verify behavior
+
+Where available, use local supplemental cases for exact pairs, declared
+normalizations and diagnostic anchors. For fixes, reproduce the failure
+before changing the implementation.
+
+Run `cargo test --locked -p typtwin-tests` for the library fixtures and runner checks.
