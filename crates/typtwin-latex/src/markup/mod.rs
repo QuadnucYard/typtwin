@@ -3,7 +3,7 @@
 mod literal;
 mod write;
 
-use typtwin_model::{Diagnostic, Item, Kind, Markup, Span, Style, UnsupportedPolicy};
+use typtwin_model::{Diagnostic, Item, Kind, Markup, Span, Style, UnsupportedPolicy, inline_code};
 pub use write::write;
 
 use crate::syntax::{Element, Syntax, argument, locate, tokens};
@@ -77,6 +77,18 @@ pub(super) fn read(
                 body.0.push(Item {
                     span: span.through(&group),
                     kind: Kind::Styled(style, inner),
+                });
+            }
+            Syntax::ItemCmd if span.text() == r"\texttt" => {
+                let (group, _) = argument(source, &mut nodes, span.range().end)?;
+                let raw = &group.text()[1..group.text().len() - 1];
+                let code = raw.replace(r"\_", "_");
+                if !inline_code(&code) || code.replace('_', r"\_") != raw {
+                    return Err(group.unsupported());
+                }
+                body.0.push(Item {
+                    span: span.through(&group),
+                    kind: Kind::Code(code),
                 });
             }
             Syntax::ItemCmd => {

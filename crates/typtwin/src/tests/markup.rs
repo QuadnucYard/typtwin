@@ -101,3 +101,18 @@ fn emphasis_cannot_swallow_a_sibling() {
         );
     }
 }
+
+#[test]
+fn literal_code_in_arguments_remains_inert() {
+    let typ = "= `a_b(x)`";
+    let tex = r"\section{\texttt{a\_b(x)}}";
+    for (from, src, out) in [(Typst, typ, tex), (Latex, tex, typ)] {
+        assert_eq!(translate_fragment(from, src).unwrap().text(), out);
+    }
+    for (from, src, bad) in [(Latex, r"\texttt{a_b}", "{a_b}"), (Typst, "`a#b`", "`a#b`")] {
+        assert_eq!(
+            translate_fragment(from, src).unwrap_err()[0].primary.text(),
+            bad
+        );
+    }
+}

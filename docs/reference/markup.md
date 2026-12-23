@@ -22,3 +22,7 @@ One to three equals signs followed by one space map to `\section`,
 
 Strong and emphasized spans map to `\textbf` and `\emph`. A span
 may contain another span with its own delimiters.
+
+Single-backtick raw text maps to `\texttt` with escaped underscores.
+Keep the payload to printable ASCII, single spaces and characters
+that stay inert inside the target argument.

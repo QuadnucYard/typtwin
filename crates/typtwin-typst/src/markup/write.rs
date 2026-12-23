@@ -32,6 +32,11 @@ fn emit(body: &Markup, out: &mut Emission) {
                 emit(inner, out);
                 out.push(mark, &item.span);
             }
+            Kind::Code(code) => {
+                out.push("`", &item.span);
+                out.push(code, &item.span);
+                out.push("`", &item.span);
+            }
         }
     }
 }

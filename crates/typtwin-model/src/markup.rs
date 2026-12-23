@@ -79,4 +79,6 @@ pub enum Kind {
     },
     /// Recursively formatted inline content.
     Styled(Style, Markup),
+    /// Literal inline code after decoding the source language's escapes.
+    Code(String),
 }

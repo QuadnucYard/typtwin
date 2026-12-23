@@ -3,7 +3,7 @@
 mod write;
 
 use typst_syntax::ast::Heading;
-use typtwin_model::{Diagnostic, Item, Kind, Markup, Span, Style, UnsupportedPolicy};
+use typtwin_model::{Diagnostic, Item, Kind, Markup, Span, Style, UnsupportedPolicy, inline_code};
 pub use write::write;
 
 use crate::syntax::{Node, Syntax, locate, statement_start};
@@ -64,6 +64,15 @@ pub(super) fn read(
                     Style::Emphasis
                 };
                 Kind::Styled(style, read(source, policy, inner, false)?)
+            }
+            Syntax::Raw => {
+                let text = span
+                    .text()
+                    .strip_prefix('`')
+                    .and_then(|s| s.strip_suffix('`'))
+                    .filter(|text| inline_code(text))
+                    .ok_or_else(|| span.unsupported())?;
+                Kind::Code(text.into())
             }
 
             _ => return Err(span.unsupported()),

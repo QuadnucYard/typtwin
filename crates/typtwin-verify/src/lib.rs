@@ -77,6 +77,7 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
             (Kind::Styled(style, left), Kind::Styled(other, right)) if style == other => {
                 markup(left, right, &a.span)?
             }
+            (Kind::Code(left), Kind::Code(right)) if left == right => {}
             _ => return Err(changed(&a.span)),
         }
     }

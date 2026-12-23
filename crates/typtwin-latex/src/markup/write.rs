@@ -45,6 +45,11 @@ fn emit(body: &Markup, out: &mut Emission) {
                 emit(inner, out);
                 out.push("}", &item.span);
             }
+            Kind::Code(code) => {
+                out.push(r"\texttt{", &item.span);
+                out.push(&code.replace('_', r"\_"), &item.span);
+                out.push("}", &item.span);
+            }
         }
     }
 }
