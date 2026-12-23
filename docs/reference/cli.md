@@ -9,9 +9,17 @@ Omit `FILE` or pass `-` to read standard input. Supply `--from typst`
 or `--from latex` in either case. A named file takes precedence over
 piped input. The command never searches for configuration files.
 
-Standard output contains the verified translation, including the original
-final newline state. The CLI sends [diagnostics](diagnostics.md) to
-standard error. It reads only the selected input and leaves it unchanged.
+## Output
+
+By default, the command writes the verified translation to standard
+output, preserving the final newline state. Use `-o FILE`, `--output FILE`
+or `--out FILE` to create a file in an existing directory. Use `-o -`
+to select standard output explicitly.
+
+The CLI sends [diagnostics](diagnostics.md) to standard error. It leaves
+the input unchanged and refuses to replace any existing destination,
+including a symbolic link. See [Converting files](../guide/converting-files.md)
+for a workflow that keeps both versions editable.
 
 ## Unsupported input
 

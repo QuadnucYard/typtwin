@@ -13,7 +13,7 @@ pub(crate) enum Cli {
     Convert(Convert),
 }
 
-/// Select a source independently of the output stream.
+/// Select a source independently of the destination.
 #[derive(Args)]
 pub(crate) struct Convert {
     /// Read a UTF-8 file, or use stdin if omitted or set to "-".
@@ -21,6 +21,9 @@ pub(crate) struct Convert {
     /// Select the source language. Required for stdin and unknown extensions.
     #[arg(long, value_enum)]
     pub from: Option<Source>,
+    /// Write a new file. Omit this option or use "-" for stdout.
+    #[arg(short, long, visible_alias = "out", value_name = "FILE")]
+    pub output: Option<PathBuf>,
     /// Handle bounded unsupported content. Dropping content produces warnings.
     #[arg(long, value_enum, default_value = "error")]
     pub unsupported: Unsupported,

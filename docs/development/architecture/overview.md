@@ -4,7 +4,9 @@
 
 The `typtwin-cli` crate selects a language and reads the file or stdin
 once. It gives the library the full UTF-8 source and renders reports
-against that same buffer. Only verified output reaches standard output.
+against that same buffer. After verification, the CLI writes to stdout
+or stages a complete file beside the destination and publishes it
+without replacing an existing entry.
 
 ## Library crates
 

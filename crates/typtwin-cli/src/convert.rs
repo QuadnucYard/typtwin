@@ -7,8 +7,7 @@ use typtwin::{Language, TranslationOptions, UnsupportedPolicy, translate_fragmen
 use crate::{
     args::{Convert, Unsupported},
     diagnostic::{Failure, warnings},
-    input,
-    output::stdout,
+    input, output,
 };
 
 /// Convert a single input, keeping diagnostics separate from translated bytes.
@@ -33,7 +32,7 @@ pub(crate) fn run(args: Convert) -> Result<(), Failure> {
     let output = translate_fragment_with_options(from, &text, options)
         .map_err(|errors| Failure::diagnostics(path, &text, &errors))?;
     warnings(path, &text, output.warnings())?;
-    stdout(output.text().as_bytes())
+    output::write(args.output.as_deref(), output.text().as_bytes())
 }
 
 /// An explicit direction can disambiguate an unfamiliar suffix. Refuse
