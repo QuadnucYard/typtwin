@@ -5,7 +5,7 @@
 !/.gitattributes
 !.gitignore
 !/.github/
-!/.github/workflows/ci.yml
+!/.github/workflows/*.yml
 
 # Project documentation
 !/AGENTS.md
