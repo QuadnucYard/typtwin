@@ -4,7 +4,7 @@ mod arguments;
 mod delimiters;
 mod write;
 
-use arguments::call;
+use arguments::{call, scripts};
 use delimiters::parenthesized;
 use typtwin_model::{Diagnostic, Kind, Language, MAX_MATH_DEPTH, Math, Span, Symbol};
 pub(super) use write::emit;
@@ -106,6 +106,15 @@ fn read_parts(source: &Span, mut nodes: &[Element], depth: usize) -> Result<Vec<
             }
             Syntax::ItemCmd => parts.push(call(source, node, &mut nodes, depth)?),
             _ => return Err(span.unsupported()),
+        }
+        // MiTeX can attach a script to a whole compact token. First
+        // split the token, then attach only to its last complete term.
+        if nodes
+            .first()
+            .is_some_and(|n| matches!(n.kind(), Syntax::TokenCaret | Syntax::TokenUnderscore))
+        {
+            let base = parts.pop().expect("one or more math items");
+            parts.push(scripts(source, base, &mut nodes, depth)?);
         }
     }
     Ok(parts)

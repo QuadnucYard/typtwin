@@ -34,6 +34,17 @@ pub struct Fraction {
     pub denominator: Math,
 }
 
+/// One attachment to a math base, in the order the author wrote it.
+#[derive(Debug)]
+pub struct Script {
+    /// The shared subscript or superscript marker.
+    pub marker: Span,
+    /// Complete argument without the enclosing braces or parentheses.
+    pub value: Math,
+    /// Authored Typst grouping, used to locate redundant parentheses.
+    pub group: Option<Span>,
+}
+
 /// Visible math delimiters, distinct from grouping in scripts.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Fence {
@@ -83,6 +94,15 @@ pub enum Math {
         /// Contents of the visible pair.
         body: Box<Math>,
     },
+    /// One subscript, one superscript or both on the same base.
+    Scripts {
+        /// Entire attachment including any braces.
+        span: Span,
+        /// The term before the first marker.
+        base: Box<Math>,
+        /// One or two scripts with distinct markers.
+        scripts: Vec<Script>,
+    },
     /// Siblings at one level of grouping. Symbols do not impose arity.
     Sequence {
         /// Full extent, including internal spacing.
@@ -107,13 +127,22 @@ impl Math {
         Ok(Self::Sequence { span, parts })
     }
 
+    /// A script can follow a single complete atom, including punctuation.
+    pub fn can_attach(&self) -> bool {
+        match self {
+            Self::Literal(span) => !span.text().trim().is_empty(),
+            Self::Sequence { .. } | Self::Scripts { .. } => false,
+            _ => true,
+        }
+    }
     /// Locate a term within its original formula.
     pub fn span(&self) -> &Span {
         match self {
             Self::Literal(span)
             | Self::Sequence { span, .. }
             | Self::Symbol { span, .. }
-            | Self::Delimited { span, .. } => span,
+            | Self::Delimited { span, .. }
+            | Self::Scripts { span, .. } => span,
             Self::Fraction(f) => &f.span,
         }
     }

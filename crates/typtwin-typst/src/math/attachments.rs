@@ -1,6 +1,6 @@
 //! Handle the structural grouping shared by slash fractions and scripts.
 
-use typtwin_model::{Diagnostic, Fraction, FractionNotation, Math, Span};
+use typtwin_model::{Diagnostic, Fraction, FractionNotation, Math, Script, Span};
 
 use super::{implicit_call, sequence};
 use crate::syntax::{Node, Syntax, locate};
@@ -90,4 +90,64 @@ fn groupable(
         }
     }
     Ok((sequence(source, nodes, depth)?, false))
+}
+
+/// Read one complete argument per marker.
+pub(super) fn scripts(source: &Span, node: &Node<'_>, depth: usize) -> Result<Math, Diagnostic> {
+    let span = locate(source, node);
+    let children: Vec<_> = node.children().collect();
+    let Some(split) = children
+        .iter()
+        .position(|n| matches!(n.kind(), Syntax::Hat | Syntax::Underscore))
+    else {
+        return Err(span.unsupported());
+    };
+    let (nodes, mut rest) = children.split_at(split);
+    if nodes.is_empty() {
+        return Err(span.unsupported());
+    }
+    let base = sequence(source, nodes, depth)?;
+    if !base.can_attach() {
+        return Err(base.span().unsupported());
+    }
+    let mut scripts = Vec::<Script>::new();
+    while let Some((marker, tail)) = rest.split_first() {
+        let at = locate(source, marker);
+        if !matches!(marker.kind(), Syntax::Hat | Syntax::Underscore)
+            || scripts.iter().any(|s| s.marker.text() == at.text())
+        {
+            return Err(at.unsupported());
+        }
+        let missing = |at: Span| {
+            at.error(
+                "E_ARITY",
+                "expected a script argument",
+                "supply one subscript or superscript",
+            )
+        };
+        let Some(first) = tail.first() else {
+            return Err(missing(source.at(at.range().end)));
+        };
+        // Keep repeated ungrouped markers outside the supported syntax.
+        // Parentheses can explicitly place an attachment inside a script.
+        if first.kind() == Syntax::MathAttach {
+            return Err(locate(source, first).unsupported());
+        }
+        let count = 1;
+        let Some((nodes, remaining)) = tail.split_at_checked(count) else {
+            return Err(missing(locate(source, first)));
+        };
+        let (value, grouped) = groupable(source, nodes, &span, depth, missing)?;
+        scripts.push(Script {
+            marker: at,
+            value,
+            group: grouped.then(|| locate(source, first)),
+        });
+        rest = remaining;
+    }
+    Ok(Math::Scripts {
+        span,
+        base: Box::new(base),
+        scripts,
+    })
 }

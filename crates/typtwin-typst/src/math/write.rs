@@ -2,7 +2,7 @@
 
 use typtwin_model::{Emission, FractionNotation, Language, Math, TypstFractionStyle};
 
-use super::notation::{fraction, siblings};
+use super::notation::{fraction, script_groups, siblings};
 
 /// Emit an entire argument or formula with no following sibling.
 pub(crate) fn emit(body: &Math, out: &mut Emission, style: TypstFractionStyle) {
@@ -50,6 +50,13 @@ fn emit_term(body: &Math, out: &mut Emission, style: TypstFractionStyle, next: O
                 emit_operand(&frac.denominator, right, next, out, style);
             }
         },
+        Math::Scripts { base, scripts, .. } => {
+            emit_term(base, out, style, scripts[0].marker.text().chars().next());
+            for (script, grouped) in script_groups(scripts, next, style) {
+                out.copy(&script.marker);
+                emit_operand(&script.value, grouped, None, out, style);
+            }
+        }
         Math::Sequence { parts, .. } => {
             for (part, next) in siblings(parts, style) {
                 emit_term(part, out, style, next);

@@ -1,9 +1,9 @@
 //! Read complete braced math arguments at their own depth.
 
-use typtwin_model::{Diagnostic, Fraction, MAX_MATH_DEPTH, Math, Span};
+use typtwin_model::{Diagnostic, Fraction, MAX_MATH_DEPTH, Math, Script, Span};
 
 use super::sequence;
-use crate::syntax::{Element, argument, locate};
+use crate::syntax::{Element, Syntax, argument, locate};
 
 /// Check arity locally so a missing operand cannot consume a sibling.
 pub(super) fn call(
@@ -24,6 +24,43 @@ pub(super) fn call(
         numerator: first,
         denominator,
     })))
+}
+
+/// Parse each complete script group with the same grammar as other
+/// math arguments. A repeated marker cannot attach twice to one base.
+pub(super) fn scripts(
+    source: &Span,
+    base: Math,
+    nodes: &mut &[Element],
+    depth: usize,
+) -> Result<Math, Diagnostic> {
+    if !base.can_attach() || depth == MAX_MATH_DEPTH {
+        return Err(base.span().unsupported());
+    }
+    let mut scripts = Vec::<Script>::new();
+    let mut span = base.span().clone();
+    while let Some((marker, rest)) = nodes.split_first() {
+        if !matches!(marker.kind(), Syntax::TokenCaret | Syntax::TokenUnderscore) {
+            break;
+        }
+        let marker = locate(source, marker);
+        if scripts.iter().any(|s| s.marker.text() == marker.text()) {
+            return Err(marker.unsupported());
+        }
+        *nodes = rest;
+        let (group, value) = operand(source, nodes, marker.range().end, depth + 1)?;
+        scripts.push(Script {
+            marker,
+            value,
+            group: None,
+        });
+        span = base.span().through(&group);
+    }
+    Ok(Math::Scripts {
+        span,
+        base: Box::new(base),
+        scripts,
+    })
 }
 
 /// A nested command may consume groups only inside its own operand.

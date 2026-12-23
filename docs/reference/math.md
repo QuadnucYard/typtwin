@@ -41,3 +41,10 @@ slash for simple terms and a call for compound operands. `Frac` uses
 calls throughout. `Slash` uses parentheses where the operand would
 otherwise change scope. A change in return spelling produces a
 located warning for that fraction.
+
+## Scripts
+
+A base can own a subscript, a superscript or both in authored order.
+The converter writes separate braced LaTeX arguments and groups
+compound Typst scripts with parentheses. The current LaTeX reader
+covers braced arguments. Other valid TeX script spellings are deferred.

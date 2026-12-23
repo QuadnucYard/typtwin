@@ -112,6 +112,18 @@ fn slash_keep_their_boundaries() {
 }
 
 #[test]
+fn scripts_keep_their_boundaries() {
+    let typ = "$x_i^(1.5 + n) + y^2 + z_0.25$";
+    let tex = "$x_{i}^{1.5 + n} + y^{2} + z_{0.25}$";
+    for (from, source, target, broken) in [(Typst, typ, tex, "$x^$"), (Latex, tex, typ, "$x_{}$")] {
+        let output = translate_fragment(from, source).unwrap();
+        assert_eq!(output.text(), target);
+        assert!(output.warnings().is_empty());
+        assert!(translate_fragment(from, broken).is_err(), "{broken}");
+    }
+}
+
+#[test]
 fn alternate_delimiters_warn_at_the_authored_formula() {
     let output = translate_fragment(Latex, r"π \(x\)").unwrap();
     assert_eq!(output.text(), "π $x$");
@@ -159,5 +171,23 @@ fn excessive_argument_depth_is_diagnosed_in_the_authored_input() {
         let error = translate_fragment(from, &input).unwrap_err();
         assert_eq!(error[0].code, "E_UNSUPPORTED");
         assert_eq!(error[0].primary.range().start, 1 + 64 * open.len());
+    }
+}
+
+#[test]
+fn scripts_preserve_marker_order_and_complete_literal_groups() {
+    let typ = "$x_12^2 / y^3_i$";
+    let tex = r"$\frac{x_{12}^{2}}{y^{3}_{i}}$";
+    for (from, input, expected) in [(Typst, typ, tex), (Latex, tex, typ)] {
+        assert_eq!(translate_fragment(from, input).unwrap().text(), expected);
+    }
+    let source = typst::read("$x_12^2$").unwrap();
+    for (tex, at) in [
+        ("$x^{2}_{12}$", "_"),
+        ("$x_{1}^{2}$", "12"),
+        ("$y_{12}^{2}$", "x"),
+    ] {
+        let other = latex::read(tex).unwrap();
+        assert_eq!(compare(&source, &other).unwrap_err().primary.text(), at);
     }
 }

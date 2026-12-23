@@ -1,7 +1,8 @@
 //! Choose grouping and fraction spelling for both emission and warnings.
 
 use typtwin_model::{
-    Fraction, FractionNotation, Math, TypstFractionStyle, decimal, is_integer, is_math_literal,
+    Fraction, FractionNotation, Math, Script, TypstFractionStyle, decimal, is_integer,
+    is_math_literal,
 };
 
 /// Use the same decision for output and normalization diagnostics.
@@ -40,6 +41,7 @@ fn leading(term: &Math, style: TypstFractionStyle) -> Option<char> {
         Math::Literal(span) => span.text().chars().next(),
         Math::Symbol { symbol, .. } => symbol.typst.chars().next(),
         Math::Delimited { head, .. } => head.as_deref().map_or(Some('('), |h| leading(h, style)),
+        Math::Scripts { base, .. } => leading(base, style),
         Math::Fraction(frac) => match fraction(frac, style, None) {
             FractionNotation::Call => Some('f'),
             FractionNotation::Slash { left: true, .. } => Some('('),
@@ -74,4 +76,28 @@ fn absorbs(term: &Math, next: Option<char>) -> bool {
         Math::Symbol { .. } => c.is_ascii_alphanumeric() || c == '(',
         _ => false,
     }
+}
+
+/// A script must consume exactly its own argument. In particular, a
+/// following digit extends a number, while a letter starts a new term.
+pub(crate) fn script_groups(
+    scripts: &[Script],
+    next: Option<char>,
+    style: TypstFractionStyle,
+) -> impl Iterator<Item = (&Script, bool)> {
+    scripts.iter().enumerate().map(move |(index, script)| {
+        let after = scripts
+            .get(index + 1)
+            .map_or(next, |s| s.marker.text().chars().next());
+        let grouped = match &script.value {
+            // Even when the parser implicitly attaches all of f(b),
+            // show its scope to distinguish it from a_(f)(b).
+            Math::Sequence { .. } | Math::Scripts { .. } | Math::Delimited { .. } => true,
+            Math::Fraction(frac) => {
+                matches!(fraction(frac, style, None), FractionNotation::Slash { .. })
+            }
+            value => absorbs(value, after),
+        };
+        (script, grouped)
+    })
 }

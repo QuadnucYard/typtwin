@@ -143,6 +143,25 @@ fn math(input: &Math, target: &Math, owner: &Span) -> Result<(), Diagnostic> {
             }
             math(body, read, body.span())?;
         }
+        (
+            Math::Scripts { base, scripts, .. },
+            Math::Scripts {
+                base: other,
+                scripts: read,
+                ..
+            },
+        ) => {
+            math(base, other, base.span())?;
+            if scripts.len() != read.len() {
+                return Err(changed(owner));
+            }
+            for (left, right) in scripts.iter().zip(read) {
+                if left.marker.text() != right.marker.text() {
+                    return Err(changed(&left.marker));
+                }
+                math(&left.value, &right.value, left.value.span())?;
+            }
+        }
         (Math::Sequence { parts, .. }, Math::Sequence { parts: other, .. }) => {
             terms(parts, other, owner)?
         }

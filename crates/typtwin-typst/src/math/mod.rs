@@ -5,7 +5,7 @@ mod calls;
 pub(super) mod notation;
 mod write;
 
-use attachments::slash;
+use attachments::{scripts, slash};
 use calls::call;
 use typst_syntax::ast::Equation;
 use typtwin_model::{
@@ -96,6 +96,7 @@ fn parts(source: &Span, nodes: &[Node<'_>], depth: usize) -> Result<Vec<Math>, D
                     depth + 1,
                 )?
             }
+            Syntax::MathAttach if depth < MAX_MATH_DEPTH => scripts(source, node, depth + 1)?,
             Syntax::MathFrac if depth < MAX_MATH_DEPTH => slash(source, node, depth + 1)?,
             Syntax::MathCall if depth < MAX_MATH_DEPTH => call(source, node, depth + 1)?,
             _ => return Err(span.unsupported()),

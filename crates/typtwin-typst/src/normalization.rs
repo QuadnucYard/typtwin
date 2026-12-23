@@ -77,6 +77,38 @@ fn math_warnings(
                 math_warnings(part, style, next, warnings);
             }
         }
+        Math::Scripts { base, scripts, .. } => {
+            math_warnings(
+                base,
+                style,
+                scripts[0].marker.text().chars().next(),
+                warnings,
+            );
+            for (script, grouped) in notation::script_groups(scripts, next, style) {
+                match (&script.group, grouped) {
+                    (Some(group), false) => warnings.push(canonical(
+                        group,
+                        "script returns without redundant parentheses",
+                        "omit the grouping parentheses for an exact return",
+                    )),
+                    // A newly grouped slash already warns on its fraction.
+                    (None, true)
+                        if matches!(
+                            script.value,
+                            Math::Delimited { head: Some(_), .. } | Math::Symbol { .. }
+                        ) =>
+                    {
+                        warnings.push(canonical(
+                            script.value.span(),
+                            "script returns with explicit grouping",
+                            "parenthesize the entire script argument for an exact return",
+                        ));
+                    }
+                    _ => {}
+                }
+                math_warnings(&script.value, style, None, warnings);
+            }
+        }
         Math::Literal(_) | Math::Symbol { .. } => {}
     }
 }

@@ -39,6 +39,15 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
             emit(&frac.denominator, out);
             out.push("}", &frac.span);
         }
+        Math::Scripts { base, scripts, .. } => {
+            emit(base, out);
+            for script in scripts {
+                out.copy(&script.marker);
+                out.push("{", &script.marker);
+                emit(&script.value, out);
+                out.push("}", &script.marker);
+            }
+        }
         Math::Sequence { parts, .. } => {
             for part in parts {
                 emit(part, out);
