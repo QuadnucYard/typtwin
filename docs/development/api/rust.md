@@ -1,0 +1,12 @@
+# Using the Rust library
+
+Pass a `Language` and a UTF-8 string to `typtwin::translate_fragment`.
+The other language is implicit. A successful `FragmentOutput` exposes
+the verified string with `text()` and located warnings with `warnings()`.
+On failure the error contains diagnostics and no translated text.
+
+Use `translate_fragment_with_options` to select a different policy in
+`TranslationOptions`. The default `UnsupportedPolicy::Error` blocks
+unsupported syntax. Only choose `UnsupportedPolicy::Drop` when the
+caller can surface every [warning](../../reference/diagnostics.md)
+and retain the original input.

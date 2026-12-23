@@ -1,0 +1,16 @@
+# Diagnostics
+
+Each diagnostic includes a code, severity, message, suggested remedy
+and a half-open UTF-8 byte range in the original source. An empty
+range can mark a missing token at the end of the file.
+
+`E_UNSUPPORTED` and `E_UNKNOWN_COMMAND` block unsupported constructs.
+`E_ARITY` reports an incomplete argument. `E_COVERAGE` indicates
+unaccounted bytes. `E_TARGET_PARSE` and `E_CHANGED` block outputs
+that could not be read or did not match the input.
+
+Opting into `Drop` allows the reader to omit a whole delimited
+construct, such as a Typst loop or a simple LaTeX document class
+declaration. Each `W_DROPPED` marks the complete loss. Unknown
+command arity, broken syntax and failed verification still block
+the entire result.

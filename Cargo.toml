@@ -3,6 +3,10 @@ resolver = "3"
 members = [
     "crates/typtwin",
     "crates/typtwin-cli",
+    "crates/typtwin-latex",
+    "crates/typtwin-model",
+    "crates/typtwin-typst",
+    "crates/typtwin-verify",
 ]
 
 [workspace.package]
@@ -11,6 +15,15 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.98"
 publish = false
+
+[workspace.dependencies]
+typtwin-latex = { path = "crates/typtwin-latex" }
+typtwin-model = { path = "crates/typtwin-model" }
+typtwin-typst = { path = "crates/typtwin-typst" }
+typtwin-verify = { path = "crates/typtwin-verify" }
+
+mitex-parser = "0.2.4"
+typst-syntax = "0.15.1"
 
 [workspace.lints.rust]
 missing_docs = "warn"

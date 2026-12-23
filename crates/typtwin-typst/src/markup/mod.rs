@@ -1,0 +1,59 @@
+//! Read inline and block markup at concrete source boundaries.
+
+mod write;
+
+use typtwin_model::{Diagnostic, Item, Kind, Markup, Span, UnsupportedPolicy};
+pub use write::write;
+
+use crate::syntax::{Node, Syntax, locate, statement_start};
+
+/// Preserve spacing even across an intentionally omitted expression.
+pub(super) fn read(
+    source: &Span,
+    policy: UnsupportedPolicy,
+    parent: &Node<'_>,
+    _top: bool,
+) -> Result<Markup, Diagnostic> {
+    let mut body = Markup::default();
+    let mut nodes = parent.children();
+    while let Some(node) = nodes.next() {
+        let mut span = locate(source, &node);
+        let kind = match node.kind() {
+            Syntax::Text | Syntax::Space | Syntax::Parbreak | Syntax::SmartQuote => {
+                prose(&mut body, span)?;
+                continue;
+            }
+            Syntax::Hash => {
+                let expr = nodes.next().ok_or_else(|| span.unsupported())?;
+                // The hash alone cannot delimit the expression. Refuse parser recovery
+                // and keep the keyword location for the default blocking diagnostic.
+                if policy == UnsupportedPolicy::Error
+                    || expr.is_empty()
+                    || !expr.get().errors_and_warnings().0.is_empty()
+                    || expr.offset() != span.range().end
+                {
+                    return Err(statement_start(source, &span, &expr).unsupported());
+                }
+                span = span.through(&locate(source, &expr));
+                Kind::Omitted
+            }
+            Syntax::Link if policy == UnsupportedPolicy::Drop => Kind::Omitted,
+
+            _ => return Err(span.unsupported()),
+        };
+        body.0.push(Item { span, kind });
+    }
+    Ok(body)
+}
+
+/// A plain Typst leaf may contain an active TeX character.
+fn prose(body: &mut Markup, span: Span) -> Result<(), Diagnostic> {
+    if let Some(index) = span
+        .text()
+        .find(['#', '$', '%', '&', '_', '{', '}', '~', '^', '\\'])
+    {
+        return Err(span.at(span.range().start + index).unsupported());
+    }
+    body.text(span);
+    Ok(())
+}

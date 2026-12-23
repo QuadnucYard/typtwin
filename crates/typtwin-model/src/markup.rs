@@ -1,0 +1,56 @@
+//! Document structure and the boundaries of editable markup.
+
+use crate::Span;
+
+/// A complete document fragment, including its physical whitespace.
+#[derive(Debug)]
+pub struct Fragment {
+    /// The entire immutable buffer.
+    pub source: Span,
+    /// Tokens and gaps in source order, excluding parent ranges.
+    pub leaves: Vec<Span>,
+    /// Ordered top-level markup.
+    pub body: Markup,
+}
+
+/// Ordered siblings with a shared interpretation of plain text boundaries.
+#[derive(Debug, Default)]
+pub struct Markup(pub Vec<Item>);
+
+impl Markup {
+    /// Join adjacent prose and whitespace. The parsers split words differently,
+    /// but a paragraph break remains part of the exact text between constructs.
+    pub fn text(&mut self, span: Span) {
+        if let Some(Item {
+            span: last,
+            kind: Kind::Text,
+        }) = self.0.last_mut()
+            && last.range().end == span.range().start
+        {
+            *last = last.through(&span);
+        } else {
+            self.0.push(Item {
+                span,
+                kind: Kind::Text,
+            });
+        }
+    }
+}
+
+/// A semantic construct and its complete source location.
+#[derive(Debug)]
+pub struct Item {
+    /// Outer extent, including owned delimiters.
+    pub span: Span,
+    /// Meaning established by the reader.
+    pub kind: Kind,
+}
+
+/// Construct boundaries retained for independent verification.
+#[derive(Debug)]
+pub enum Kind {
+    /// Literal prose or whitespace, preserved byte for byte.
+    Text,
+    /// A complete unsupported construct accepted only in explicit drop mode.
+    Omitted,
+}

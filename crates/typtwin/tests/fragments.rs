@@ -1,0 +1,63 @@
+//! Byte-level contract tests using only the public fragment API.
+
+use typtwin::{
+    Language::{Latex, Typst},
+    Severity, TranslationOptions, UnsupportedPolicy, translate_fragment,
+    translate_fragment_with_options,
+};
+
+/// Start from both authored inputs, then check return bytes and stability.
+fn exact(typst: &str, latex: &str) {
+    for (from, to, input, expected) in [(Typst, Latex, typst, latex), (Latex, Typst, latex, typst)]
+    {
+        let target = translate_fragment(from, input).unwrap();
+        assert_eq!(target.text().as_bytes(), expected.as_bytes(), "{input:?}");
+        let back = translate_fragment(to, target.text()).unwrap();
+        assert_eq!(back.text().as_bytes(), input.as_bytes());
+        let again = translate_fragment(from, back.text()).unwrap();
+        assert_eq!(again.text().as_bytes(), expected.as_bytes());
+        for result in [target, back, again] {
+            assert!(result.warnings().is_empty());
+        }
+    }
+}
+
+#[test]
+fn preserve_empty_and_mixed_whitespace_inputs() {
+    for text in ["", "\t\n\r\n", "Two lines.\nAnd a third?\r\n\r\nYes!"] {
+        exact(text, text);
+    }
+}
+
+#[test]
+fn omissions_require_explicit_consent_and_an_exact_span() {
+    let options = TranslationOptions {
+        unsupported: UnsupportedPolicy::Drop,
+    };
+    for (from, statement) in [
+        (Typst, "#for i in (1, 2) [Hello]"),
+        (Latex, r"\documentclass{article}"),
+    ] {
+        let text = format!("π\r\n{statement}\nAfter");
+        assert!(translate_fragment(from, &text).is_err());
+        let output = translate_fragment_with_options(from, &text, options).unwrap();
+        assert_eq!(output.text(), "π\r\n\nAfter");
+        let [warning] = output.warnings() else {
+            panic!("one warning per omission")
+        };
+        assert_eq!(warning.severity, Severity::Warning);
+        assert_eq!(warning.code, "W_DROPPED");
+        assert_eq!(warning.primary.range(), 4..4 + statement.len());
+        assert_eq!(warning.primary.text(), statement);
+    }
+    for (from, broken) in [
+        (Typst, "#for i in ("),
+        (Latex, r"\documentclass{article"),
+        (Latex, r"\unknown{maybe}{more}"),
+    ] {
+        assert!(
+            translate_fragment_with_options(from, broken, options).is_err(),
+            "{broken}"
+        );
+    }
+}

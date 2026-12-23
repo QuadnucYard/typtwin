@@ -1,0 +1,102 @@
+//! Independent checks over analyzed inputs. No writer is used here.
+
+use typtwin_model::{Diagnostic, Fragment, Kind, Markup, Span};
+
+/// Require tokens and gaps to partition exactly one snapshot.
+/// Contiguity plus snapshot identity proves that the slices reproduce it.
+pub fn coverage(fragment: &Fragment) -> Result<(), Diagnostic> {
+    let source = &fragment.source;
+    let mut end = 0;
+    for token in &fragment.leaves {
+        if !source.same_source(token) || token.range().start != end || token.text().is_empty() {
+            return Err(incomplete(&source.at(end)));
+        }
+        end = token.range().end;
+    }
+    if end != source.text().len() {
+        return Err(incomplete(&source.at(end)));
+    }
+    Ok(())
+}
+
+/// Locate the first byte where a reader lost the source partition.
+fn incomplete(at: &Span) -> Diagnostic {
+    at.error(
+        "E_COVERAGE",
+        "incomplete source coverage",
+        "report the affected construct",
+    )
+}
+
+/// Compare the reparsed target by meaning and sibling order. A stable but
+/// incorrectly widened heading must fail even if all text is still present.
+pub fn compare(input: &Fragment, target: &Fragment) -> Result<(), Diagnostic> {
+    markup(&input.body, &target.body, &input.source)
+}
+
+/// Compare the children of one owner without crossing a markup boundary.
+fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnostic> {
+    // Removing a construct can join text runs. Match their exact bytes
+    // without widening either source span across the omitted construct.
+    let mut source = input
+        .0
+        .iter()
+        .filter(|i| !matches!(i.kind, Kind::Omitted))
+        .peekable();
+    for b in &target.0 {
+        let a = source.next().ok_or_else(|| changed(owner))?;
+        match (&a.kind, &b.kind) {
+            (Kind::Text, Kind::Text) => {
+                let mut remaining = b
+                    .span
+                    .text()
+                    .strip_prefix(a.span.text())
+                    .ok_or_else(|| changed(&a.span))?;
+                while let Some(next) = source.next_if(|i| matches!(i.kind, Kind::Text)) {
+                    remaining = remaining
+                        .strip_prefix(next.span.text())
+                        .ok_or_else(|| changed(&next.span))?;
+                }
+                if !remaining.is_empty() {
+                    return Err(changed(&a.span));
+                }
+            }
+            _ => return Err(changed(&a.span)),
+        }
+    }
+    if source.next().is_some() {
+        return Err(changed(owner));
+    }
+    Ok(())
+}
+
+/// Report a mismatch at the original construct, including missing siblings.
+fn changed(at: &Span) -> Diagnostic {
+    at.error(
+        "E_CHANGED",
+        "translation changed the input",
+        "report the affected construct",
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gaps_overlaps_and_foreign_offsets_are_rejected() {
+        let source = Span::new("xy");
+        let mut fragment = Fragment {
+            source: source.clone(),
+            leaves: vec![source.at(0), source.at(1)],
+            body: Markup::default(),
+        };
+        coverage(&fragment).unwrap();
+        fragment.leaves.pop();
+        assert_eq!(coverage(&fragment).unwrap_err().primary.range(), 1..2);
+        fragment.leaves.push(source.at(0));
+        assert_eq!(coverage(&fragment).unwrap_err().code, "E_COVERAGE");
+        fragment.leaves[1] = Span::new("xy").at(1);
+        assert!(coverage(&fragment).is_err());
+    }
+}

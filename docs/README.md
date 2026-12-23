@@ -1,0 +1,12 @@
+# Documentation
+
+## Reference
+
+- [Markup](reference/markup.md)
+- [Round trips](reference/round-trip.md)
+- [Diagnostics](reference/diagnostics.md)
+
+## Development
+
+- [Using the library](development/api/rust.md)
+- [Architecture](development/architecture/overview.md)

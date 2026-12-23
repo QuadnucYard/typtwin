@@ -1,1 +1,101 @@
-//! In-memory conversion of editable Typst and LaTeX fragments.
+//! Convert complete document fragments in memory and check each result independently.
+
+#[cfg(test)]
+mod tests;
+
+use typtwin_latex as latex;
+pub use typtwin_model::{
+    Diagnostic, Language, Related, Severity, Span, TranslationOptions, UnsupportedPolicy,
+};
+use typtwin_model::{Emission, Fragment};
+use typtwin_typst as typst;
+use typtwin_verify::{compare, coverage};
+
+/// Blocking diagnostics, without any partial translation.
+pub type Diagnostics = Vec<Diagnostic>;
+
+/// A translation released only after parsing and verifying the generated text.
+#[derive(Debug)]
+pub struct FragmentOutput {
+    /// UTF-8 source, retaining the input's outer whitespace and final newline.
+    text: String,
+    /// Located warnings for the authored input, empty for exact conversions.
+    warnings: Vec<Diagnostic>,
+}
+
+impl FragmentOutput {
+    /// Borrow the verified target text without adding a terminator.
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// Return all warnings in input order.
+    pub fn warnings(&self) -> &[Diagnostic] {
+        &self.warnings
+    }
+}
+
+/// Convert a fragment with the default strict policy.
+///
+/// # Errors
+///
+/// Returns located diagnostics for unsupported, malformed or unverifiable input.
+pub fn translate_fragment(from: Language, source: &str) -> Result<FragmentOutput, Diagnostics> {
+    translate_fragment_with_options(from, source, TranslationOptions::default())
+}
+
+/// Convert with explicit options and verify the retained contents.
+///
+/// # Errors
+///
+/// Malformed syntax, uncertain boundaries and verification failures always
+/// block output, even with [UnsupportedPolicy::Drop].
+pub fn translate_fragment_with_options(
+    from: Language,
+    source: &str,
+    options: TranslationOptions,
+) -> Result<FragmentOutput, Diagnostics> {
+    translate(from, source, options).map_err(|error| vec![error])
+}
+
+/// Read the target strictly so omissions cannot hide an emission defect.
+fn translate(
+    from: Language,
+    source: &str,
+    options: TranslationOptions,
+) -> Result<FragmentOutput, Diagnostic> {
+    let input = read(from, source, options.unsupported)?;
+    let emitted = match from {
+        Language::Typst => latex::write(&input),
+        Language::Latex => typst::write(&input),
+    };
+    let target = read(from.other(), &emitted.text, UnsupportedPolicy::Error)
+        .map_err(|e| readback_error(&input, &emitted, &e))?;
+    compare(&input, &target)?;
+    Ok(FragmentOutput {
+        text: emitted.text,
+        warnings: emitted.warnings,
+    })
+}
+
+/// Require a gapless partition of the original snapshot before using it.
+fn read(language: Language, text: &str, policy: UnsupportedPolicy) -> Result<Fragment, Diagnostic> {
+    let fragment = match language {
+        Language::Typst => typst::read_with_policy(text, policy)?,
+        Language::Latex => latex::read_with_policy(text, policy)?,
+    };
+    coverage(&fragment)?;
+    Ok(fragment)
+}
+
+/// A generated delimiter can change offsets. Report its source owner instead.
+fn readback_error(input: &Fragment, emitted: &Emission, error: &Diagnostic) -> Diagnostic {
+    emitted
+        .origin(error.primary.range().start)
+        .unwrap_or(&input.source)
+        .error(
+            "E_TARGET_PARSE",
+            "generated source could not be read back",
+            "report the affected construct",
+        )
+}

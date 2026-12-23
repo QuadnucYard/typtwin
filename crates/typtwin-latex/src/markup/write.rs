@@ -1,0 +1,20 @@
+//! Write LaTeX markup without expanding declarations or opening files.
+
+use typtwin_model::{Emission, Fragment, Kind, Markup};
+
+/// Emit the fragment with the original outer whitespace.
+pub fn write(fragment: &Fragment) -> Emission {
+    let mut out = Emission::default();
+    emit(&fragment.body, &mut out);
+    out
+}
+
+/// Emit sibling constructs without inserting separators.
+fn emit(body: &Markup, out: &mut Emission) {
+    for item in &body.0 {
+        match &item.kind {
+            Kind::Text => out.copy(&item.span),
+            Kind::Omitted => out.omit(&item.span),
+        }
+    }
+}

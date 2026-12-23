@@ -1,0 +1,13 @@
+//! Checked locations and structure shared by the adapters and verifier.
+
+mod diagnostic;
+mod emission;
+mod markup;
+mod rules;
+mod source;
+
+pub use diagnostic::{Diagnostic, Related, Severity};
+pub use emission::Emission;
+pub use markup::{Fragment, Item, Kind, Markup};
+pub use rules::{Language, TranslationOptions, UnsupportedPolicy};
+pub use source::Span;

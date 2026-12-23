@@ -7,5 +7,11 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[dependencies]
+typtwin-latex.workspace = true
+typtwin-model.workspace = true
+typtwin-typst.workspace = true
+typtwin-verify.workspace = true
+
 [lints]
 workspace = true
