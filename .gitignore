@@ -14,3 +14,10 @@
 
 # Build output
 /target/
+
+# Rust sources
+!/Cargo.toml
+!/Cargo.lock
+!/crates/*/Cargo.toml
+!/crates/*/src/**/*.rs
+!/crates/*/tests/**/*.rs

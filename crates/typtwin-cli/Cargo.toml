@@ -1,0 +1,17 @@
+[package]
+name = "typtwin-cli"
+description = "Editable Typst and LaTeX document fragments"
+license-file.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "typtwin"
+path = "src/main.rs"
+# Reserve target/doc/typtwin/ for the library of the same name.
+doc = false
+
+[lints]
+workspace = true
