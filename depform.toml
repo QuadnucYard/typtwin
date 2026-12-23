@@ -6,6 +6,11 @@ select = "typtwin-cli"
 check.dependent-count.max = 0
 check.dependencies.allow = "typtwin"
 
+[rules.wasm]
+select = "typtwin-wasm"
+check.dependent-count.max = 0
+check.dependencies.allow = "typtwin"
+
 [rules.tests]
 select = "typtwin-tests"
 check.dependent-count.max = 0

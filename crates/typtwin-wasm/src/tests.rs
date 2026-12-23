@@ -1,0 +1,71 @@
+//! Check the wire shape through the same serializer calls as the browser.
+
+use serde_json::{json, value::Serializer};
+
+use super::reply;
+
+#[test]
+fn both_directions_honor_the_selected_spelling_and_loss_policy() {
+    for (style, drop_unsupported, typst, latex) in [
+        ("auto", false, "$x / y$\n", "$\\frac{x}{y}$\n"),
+        ("frac", true, "$frac(sqrt(x), y)$", r"$\frac{\sqrt{x}}{y}$"),
+        ("slash", false, "$(a+b) / y$", r"$\frac{a+b}{y}$"),
+    ] {
+        for (from, input, text) in [("typst", typst, latex), ("latex", latex, typst)] {
+            assert_eq!(
+                reply(from, input, style, drop_unsupported, Serializer).unwrap(),
+                json!({"ok": true, "text": text, "warnings": []}),
+            );
+        }
+    }
+}
+
+#[test]
+fn nested_warnings_keep_their_order_and_utf16_ranges() {
+    let source = "🌱 π\n$frac(a, frac(b, c))$";
+    let response = reply("typst", source, "slash", false, Serializer).unwrap();
+    assert_eq!(response["ok"], true);
+    assert_eq!(response["text"], "🌱 π\n$\\frac{a}{\\frac{b}{c}}$");
+    let warnings = response["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 2);
+    for (warning, (from, to)) in warnings.iter().zip([(6, 25), (14, 24)]) {
+        assert_eq!(warning["code"], "W_CANONICAL");
+        assert_eq!(warning["from"], from);
+        assert_eq!(warning["to"], to);
+    }
+}
+
+#[test]
+fn malformed_latex_withholds_output_and_points_to_the_missing_argument() {
+    let source = "🌱 π\n$\\frac{x}$";
+    assert_eq!(
+        reply("latex", source, "auto", false, Serializer).unwrap(),
+        json!({"ok": false, "errors": [{
+            "code": "E_ARITY",
+            "message": "expected a nonempty braced argument",
+            "help": "supply a complete group",
+            "from": 14,
+            "to": 15,
+        }]}),
+    );
+}
+
+#[test]
+fn invalid_controls_are_caller_errors() {
+    assert!(reply("tex", "", "auto", false, Serializer).is_err());
+    assert!(reply("typst", "", "unknown", false, Serializer).is_err());
+}
+
+#[test]
+fn loss_is_explicit_and_uses_the_original_utf16_interval() {
+    let source = "🌱\n#for i in (1, 2) [Hello]\nTail";
+    let failure = reply("typst", source, "auto", false, Serializer).unwrap();
+    assert_eq!(failure["ok"], false);
+    assert!(failure.get("text").is_none());
+    let result = reply("typst", source, "auto", true, Serializer).unwrap();
+    assert_eq!(result["text"], "🌱\n\nTail");
+    let warning = &result["warnings"][0];
+    assert_eq!(warning["code"], "W_DROPPED");
+    assert_eq!(warning["from"], 3);
+    assert_eq!(warning["to"], source.find("\nTail").unwrap() - 2);
+}

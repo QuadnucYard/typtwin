@@ -1,0 +1,11 @@
+# Browser API
+
+The `typtwin-wasm` package exposes `convert(from, source, fractionStyle,
+dropUnsupported)` after initialization. Pass `typst` or `latex` and a
+fraction style of `auto`, `frac` or `slash`. Leave `dropUnsupported` false
+for strict checking. Invalid control values throw a JavaScript exception.
+
+On success, `ok` is true and the response contains `text` and `warnings`.
+On failure, `ok` is false and only `errors` accompany it. The source
+remains in the caller's buffer. Offsets use half-open UTF-16 code units
+so a browser can select the right text even after an emoji.

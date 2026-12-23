@@ -12,5 +12,6 @@
 ## Development
 
 - [Using the library](development/api/rust.md)
+- [Browser API](development/api/wasm.md)
 - [Architecture](development/architecture/overview.md)
 - [Testing](development/testing.md)

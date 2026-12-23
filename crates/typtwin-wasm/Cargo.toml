@@ -1,0 +1,24 @@
+[package]
+name = "typtwin-wasm"
+description = "Browser bindings for verified fragment conversion"
+license-file = "LICENSE"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+typtwin.workspace = true
+
+serde.workspace = true
+serde-wasm-bindgen.workspace = true
+wasm-bindgen.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true
