@@ -14,3 +14,5 @@ construct, such as a Typst loop or a simple LaTeX document class
 declaration. Each `W_DROPPED` marks the complete loss. Unknown
 command arity, broken syntax and failed verification still block
 the entire result.
+
+`E_AMBIGUOUS` marks the second occurrence of a heading label.

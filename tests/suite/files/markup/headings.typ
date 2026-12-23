@@ -22,6 +22,26 @@ We don't stop.
 // | We don't stop.
 // | \subsubsection{三}
 
+// --- attached-labels exact no-eol ---
+= One <part:one>
+
+== Rates data <rate_2>
+=== End <part:last-week>
+Done.
+// LaTeX:
+// | \section{One}\label{part:one}
+// |
+// | \subsection{Rates data}\label{rate_2}
+// | \subsubsection{End}\label{part:last-week}
+// | Done.
+
+// --- detached-label no-eol ---
+= One
+// Error: E_UNSUPPORTED @ "<key>"
+<key>
+// --- two-labels no-eol ---
+// Error: E_UNSUPPORTED @ "<first>"
+= One <first> <second>
 // --- excessive-depth no-eol ---
 π
 // Error: E_UNSUPPORTED @ "===="

@@ -11,3 +11,5 @@ concrete syntax and emit source. Neither executes the input.
 compares the retained input against a strict read of the generated
 text. Each emission records its origin so a readback failure points
 into the author's buffer.
+
+`typtwin-resolve` checks label uniqueness in each fragment.

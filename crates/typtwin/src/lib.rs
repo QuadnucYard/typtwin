@@ -85,6 +85,7 @@ fn read(language: Language, text: &str, policy: UnsupportedPolicy) -> Result<Fra
         Language::Latex => latex::read_with_policy(text, policy)?,
     };
     coverage(&fragment)?;
+    typtwin_resolve::check_labels(&fragment.body)?;
     Ok(fragment)
 }
 

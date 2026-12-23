@@ -122,6 +122,10 @@ pub(super) fn read(
                 }
                 Kind::List(family, vec![entry])
             }
+            Syntax::Label if top => {
+                attach_label(&mut body, &span)?;
+                continue;
+            }
 
             _ => return Err(span.unsupported()),
         };
@@ -184,5 +188,24 @@ fn heading(source: &Span, policy: UnsupportedPolicy, node: &Node<'_>) -> Result<
     Ok(Kind::Heading {
         level,
         title: read(source, policy, title, false)?,
+        label: None,
     })
+}
+
+/// Typst places the label outside the heading. Claim just the separating
+/// space and label so a new line or a second label cannot change owners.
+fn attach_label(body: &mut Markup, token: &Span) -> Result<(), Diagnostic> {
+    let [.., heading, gap] = body.0.as_mut_slice() else {
+        return Err(token.unsupported());
+    };
+    let Kind::Heading { label, .. } = &mut heading.kind else {
+        return Err(token.unsupported());
+    };
+    if label.is_some() || gap.span.text() != " " || !token.ends_line() {
+        return Err(token.unsupported());
+    }
+    *label = Some(token.label_key()?);
+    heading.span = heading.span.through(token);
+    body.0.pop();
+    Ok(())
 }

@@ -66,13 +66,21 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
             (Kind::Linebreak, Kind::Linebreak) => {}
             (Kind::Comment(left), Kind::Comment(right)) if left.text() == right.text() => {}
             (
-                Kind::Heading { level, title },
+                Kind::Heading {
+                    level,
+                    title,
+                    label,
+                },
                 Kind::Heading {
                     level: other,
                     title: read,
+                    label: key,
                 },
             ) if level == other => {
                 markup(title, read, &a.span)?;
+                if label.as_ref().map(Span::text) != key.as_ref().map(Span::text) {
+                    return Err(changed(label.as_ref().unwrap_or(&a.span)));
+                }
             }
             (Kind::Styled(style, left), Kind::Styled(other, right)) if style == other => {
                 markup(left, right, &a.span)?

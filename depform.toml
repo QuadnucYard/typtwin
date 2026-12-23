@@ -13,10 +13,10 @@ check.dependencies.allow = "typtwin"
 
 [rules.library]
 select = "typtwin"
-check.dependencies.allow = ["typtwin-latex", "typtwin-model", "typtwin-typst", "typtwin-verify"]
+check.dependencies.allow = ["typtwin-latex", "typtwin-model", "typtwin-resolve", "typtwin-typst", "typtwin-verify"]
 
 [rules.consumers]
-select = ["typtwin-latex", "typtwin-typst", "typtwin-verify"]
+select = ["typtwin-latex", "typtwin-resolve", "typtwin-typst", "typtwin-verify"]
 check.dependencies.allow = "typtwin-model"
 
 [rules.model]

@@ -1,6 +1,37 @@
-//! Literal forms shared by both adapters.
+//! Literal forms that must remain inert across both languages.
 
 use crate::{Diagnostic, Span};
+impl Span {
+    /// Extract a literal key from `<...>` or `{...}`. Report malformed
+    /// delimiters at the token and invalid keys at the enclosed text.
+    pub fn label_key(&self) -> Result<Self, Diagnostic> {
+        // Both ASCII delimiters must be present before trimming a byte
+        // from each end of a caller-supplied UTF-8 span.
+        if !matches!(self.text().as_bytes(), [b'<', .., b'>'] | [b'{', .., b'}']) {
+            return Err(self.unsupported());
+        }
+        let key = self
+            .slice(self.range().start + 1..self.range().end - 1)
+            .ok_or_else(|| self.unsupported())?;
+        key.check_key()?;
+        Ok(key)
+    }
+
+    /// Validate a reference outside its original delimiters.
+    pub fn check_key(&self) -> Result<(), Diagnostic> {
+        let key = self;
+        if key.text().is_empty()
+            || key.text().starts_with([':', '.'])
+            || !key
+                .text()
+                .chars()
+                .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | ':' | '.'))
+        {
+            return Err(key.unsupported());
+        }
+        Ok(())
+    }
+}
 
 impl Span {
     /// Require a nonempty literal term that is inert inside a TeX item label.
@@ -26,4 +57,35 @@ pub fn inline_code(text: &str) -> bool {
         && text
             .bytes()
             .all(|c| (b' '..=b'~').contains(&c) && !b"\\^~{}#$%&`".contains(&c))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::Span;
+
+    #[test]
+    fn malformed_label_delimiters_report_the_original_span() {
+        for token in ["", "<", "λ", "<key}", "{key>", "key", "λkeyλ"] {
+            let span = Span::new(token);
+            let error = span.label_key().unwrap_err();
+            assert_eq!(error.code, "E_UNSUPPORTED");
+            assert!(error.primary.same_source(&span));
+            assert_eq!(error.primary.range(), span.range());
+        }
+    }
+
+    #[test]
+    fn label_keys_keep_absolute_utf8_offsets_inside_both_delimiters() {
+        for token in ["<λ>", "{λ}", "<>", "{}"] {
+            let source = Span::new(&format!("π{token}"));
+            let label = source.slice(2..source.range().end).unwrap();
+            if token.len() == 2 {
+                assert_eq!(label.label_key().unwrap_err().primary.range(), 3..3);
+            } else {
+                let key = label.label_key().unwrap();
+                assert_eq!(key.range(), 3..5);
+                assert_eq!(key.text(), "λ");
+            }
+        }
+    }
 }

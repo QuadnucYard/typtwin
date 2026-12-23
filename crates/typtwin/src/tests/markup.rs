@@ -149,3 +149,49 @@ fn list_boundaries_preserve_indented_continuations() {
         assert!(translate_fragment(from, src).is_err());
     }
 }
+
+#[test]
+fn heading_labels_stay_with_their_title() {
+    let typ = "== Rate data <part:week_1-end>\r\nBody";
+    let tex = "\\subsection{Rate data}\\label{part:week_1-end}\r\nBody";
+    for (from, input, expected) in [(Typst, typ, tex), (Latex, tex, typ)] {
+        let output = translate_fragment(from, input).unwrap();
+        assert_eq!(output.text(), expected);
+        assert!(output.warnings().is_empty());
+    }
+    let original = typst::read("= One <a>\n= Two").unwrap();
+    for changed in [
+        "\\section{One}\\label{b}\n\\section{Two}",
+        "\\section{One}\n\\section{Two}\\label{a}",
+    ] {
+        let read = latex::read(changed).unwrap();
+        assert_eq!(compare(&original, &read).unwrap_err().code, "E_CHANGED");
+    }
+}
+
+#[test]
+fn heading_labels_require_one_complete_adjacent_key() {
+    for (from, input, anchor) in [
+        (Typst, "= Title\n<other>", "<other>"),
+        (Typst, "= Title <one> <two>", "<one>"),
+        (Typst, "= Title <one> more", "<one>"),
+        (Latex, r"\section{One}\label{}", "}"),
+        (Latex, r"\section{One}\label{a b}", "a b"),
+        (Latex, r"\section{One}\label{a", ""),
+    ] {
+        let errors = translate_fragment(from, input).unwrap_err();
+        assert_eq!(errors[0].primary.text(), anchor, "{input}");
+    }
+}
+
+#[test]
+fn duplicate_labels_still_fail_within_one_fragment() {
+    for (from, src) in [
+        (Typst, "= A <key>\n= B <key>"),
+        (Latex, "\\section{A}\\label{key}\n\\section{B}\\label{key}"),
+    ] {
+        let error = &translate_fragment(from, src).unwrap_err()[0];
+        assert_eq!(error.code, "E_AMBIGUOUS");
+        assert_eq!(error.primary.range().start, src.rfind("key").unwrap());
+    }
+}

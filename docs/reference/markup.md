@@ -18,6 +18,10 @@ opaque. An extra `!` escapes an initial `!` or `|` in the payload.
 One to three equals signs followed by one space map to `\section`,
 `\subsection` and `\subsubsection`. A title must contain inline text.
 
+A trailing label separated by one space belongs to the heading.
+In LaTeX place `\label` immediately after its title. Keys are unique
+within the fragment.
+
 ## Inline markup
 
 Strong and emphasized spans map to `\textbf` and `\emph`. A span

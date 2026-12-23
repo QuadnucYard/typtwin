@@ -108,7 +108,17 @@ pub(super) fn read(
                     return Err(span.unsupported());
                 }
                 let (group, children) = argument(source, &mut nodes, span.range().end)?;
-                let full = span.through(&group);
+                let mut full = span.through(&group);
+                let mut label = None;
+                if let Some((next, rest)) = nodes.split_first()
+                    && next.kind() == Syntax::ItemCmd
+                    && locate(source, next).text() == r"\label"
+                {
+                    nodes = rest;
+                    let (key, _) = argument(source, &mut nodes, locate(source, next).range().end)?;
+                    label = Some(key.label_key()?);
+                    full = span.through(&key);
+                }
                 // Typst headings own the rest of their line. Never absorb a
                 // sibling into the title or leave the marker in running text.
                 if !full.starts_line() || !full.ends_line() {
@@ -124,6 +134,7 @@ pub(super) fn read(
                     kind: Kind::Heading {
                         level: index + 1,
                         title,
+                        label,
                     },
                 });
             }

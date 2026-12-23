@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 typtwin-latex.workspace = true
 typtwin-model.workspace = true
+typtwin-resolve.workspace = true
 typtwin-typst.workspace = true
 typtwin-verify.workspace = true
 

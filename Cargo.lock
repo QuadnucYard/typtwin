@@ -1010,6 +1010,7 @@ version = "0.1.0"
 dependencies = [
  "typtwin-latex",
  "typtwin-model",
+ "typtwin-resolve",
  "typtwin-typst",
  "typtwin-verify",
 ]
@@ -1029,6 +1030,13 @@ dependencies = [
 [[package]]
 name = "typtwin-model"
 version = "0.1.0"
+
+[[package]]
+name = "typtwin-resolve"
+version = "0.1.0"
+dependencies = [
+ "typtwin-model",
+]
 
 [[package]]
 name = "typtwin-tests"

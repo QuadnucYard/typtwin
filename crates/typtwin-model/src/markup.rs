@@ -98,6 +98,8 @@ pub enum Kind {
         level: usize,
         /// Inline title, without its line ending.
         title: Markup,
+        /// Optional trailing label key without its delimiters.
+        label: Option<Span>,
     },
     /// Recursively formatted inline content.
     Styled(Style, Markup),

@@ -22,9 +22,18 @@ fn emit(body: &Markup, out: &mut Emission) {
                 out.push("//", &item.span);
                 out.copy(payload);
             }
-            Kind::Heading { level, title } => {
+            Kind::Heading {
+                level,
+                title,
+                label,
+            } => {
                 out.push(["= ", "== ", "=== "][level - 1], &item.span);
                 emit(title, out);
+                if let Some(key) = label {
+                    out.push(" <", key);
+                    out.copy(key);
+                    out.push(">", key);
+                }
             }
             Kind::Styled(format, inner) => {
                 let mark = if *format == Style::Strong { "*" } else { "_" };

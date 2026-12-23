@@ -5,6 +5,7 @@ members = [
     "crates/typtwin-cli",
     "crates/typtwin-latex",
     "crates/typtwin-model",
+    "crates/typtwin-resolve",
     "crates/typtwin-typst",
     "crates/typtwin-verify",
     "tests",
@@ -21,6 +22,7 @@ publish = false
 typtwin = { path = "crates/typtwin" }
 typtwin-latex = { path = "crates/typtwin-latex" }
 typtwin-model = { path = "crates/typtwin-model" }
+typtwin-resolve = { path = "crates/typtwin-resolve" }
 typtwin-typst = { path = "crates/typtwin-typst" }
 typtwin-verify = { path = "crates/typtwin-verify" }
 

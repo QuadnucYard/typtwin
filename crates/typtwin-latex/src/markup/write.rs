@@ -29,11 +29,20 @@ fn emit(body: &Markup, out: &mut Emission) {
                 out.push(marker, &item.span);
                 out.copy(payload);
             }
-            Kind::Heading { level, title } => {
+            Kind::Heading {
+                level,
+                title,
+                label,
+            } => {
                 out.push(HEADINGS[level - 1], &item.span);
                 out.push("{", &item.span);
                 emit(title, out);
                 out.push("}", &item.span);
+                if let Some(key) = label {
+                    out.push(r"\label{", key);
+                    out.copy(key);
+                    out.push("}", key);
+                }
             }
             Kind::Styled(style, inner) => {
                 let mark = if *style == Style::Strong {
