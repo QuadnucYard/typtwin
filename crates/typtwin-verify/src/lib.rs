@@ -83,6 +83,9 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
                     if x.gap.as_ref().map(Span::text) != y.gap.as_ref().map(Span::text) {
                         return Err(changed(&a.span));
                     }
+                    if x.term.as_ref().map(Span::text) != y.term.as_ref().map(Span::text) {
+                        return Err(changed(&a.span));
+                    }
                     markup(&x.body, &y.body, &a.span)?;
                 }
             }

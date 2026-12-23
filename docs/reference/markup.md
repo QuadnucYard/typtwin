@@ -34,3 +34,7 @@ each marker. Indented continuations stay inside the preceding item.
 Nested lists and custom markers are deferred.
 
 Plus markers select `enumerate` with consecutive automatic numbers.
+
+A slash marker introduces a term followed by a colon and a space.
+Its `description` item uses a bracketed label. Use letters, digits,
+spaces and hyphens for literal terms.

@@ -76,16 +76,26 @@ pub(super) fn read(
                     .ok_or_else(|| span.unsupported())?;
                 Kind::Code(text.into())
             }
-            Syntax::ListItem | Syntax::EnumItem if top && span.starts_line() => {
+            Syntax::ListItem | Syntax::EnumItem | Syntax::TermItem if top && span.starts_line() => {
                 let children: Vec<_> = node.children().collect();
-                let (family, inner) = match children.as_slice() {
+                let (family, inner, term) = match children.as_slice() {
                     [marker, gap, inner] if locate(source, gap).text() == " " => {
                         let family = match locate(source, marker).text() {
                             "-" => ListKind::Bullet,
                             "+" => ListKind::Numbered,
                             _ => return Err(span.unsupported()),
                         };
-                        (family, inner)
+                        (family, inner, None)
+                    }
+                    [marker, gap, name, colon, space, inner]
+                        if locate(source, marker).text() == "/"
+                            && locate(source, gap).text() == " "
+                            && locate(source, colon).text() == ":"
+                            && locate(source, space).text() == " " =>
+                    {
+                        let term = locate(source, name);
+                        term.check_term()?;
+                        (ListKind::Term, inner, Some(term))
                     }
                     _ => return Err(span.unsupported()),
                 };
@@ -94,6 +104,7 @@ pub(super) fn read(
                 }
                 let mut entry = ListItem {
                     gap: None,
+                    term,
                     body: read(source, policy, inner, false)?,
                 };
                 // Only a physical separator may join adjacent items of the same kind.

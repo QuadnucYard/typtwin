@@ -17,12 +17,37 @@ pub(super) fn list(
     let family = match name.text() {
         "{itemize}" => ListKind::Bullet,
         "{enumerate}" => ListKind::Numbered,
+        "{description}" => ListKind::Term,
         _ => return Err(name.unsupported()),
     };
     let mut items = vec![];
     let mut gap = None;
     loop {
-        let [marker, padding, rest @ ..] = *nodes else {
+        let [marker, tail @ ..] = *nodes else {
+            return Err(open.unsupported());
+        };
+        let (term, tail) = if family == ListKind::Term {
+            let [left, contents @ ..] = tail else {
+                return Err(open.unsupported());
+            };
+            let start = locate(source, left);
+            if start.text() != "[" {
+                return Err(start.unsupported());
+            }
+            let end = contents
+                .iter()
+                .position(|t| locate(source, t).text() == "]")
+                .ok_or_else(|| start.unsupported())?;
+            let close = locate(source, &contents[end]);
+            let term = source
+                .slice(start.range().end..close.range().start)
+                .ok_or_else(|| start.unsupported())?;
+            term.check_term()?;
+            (Some(term), &contents[end + 1..])
+        } else {
+            (None, tail)
+        };
+        let [padding, rest @ ..] = tail else {
             return Err(open.unsupported());
         };
         let command = locate(source, marker);
@@ -51,6 +76,7 @@ pub(super) fn list(
         }
         items.push(ListItem {
             gap,
+            term,
             body: read(source, inner, false, policy)?,
         });
         if next.text() == r"\end" {

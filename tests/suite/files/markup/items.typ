@@ -17,3 +17,10 @@
 // LaTeX:
 // | \begin{enumerate}\item One
 // | \item Two\end{enumerate}
+
+// --- descriptions exact ---
+/ Sea: Water
+/ Land: Earth
+// LaTeX:
+// | \begin{description}\item[Sea] Water
+// | \item[Land] Earth\end{description}

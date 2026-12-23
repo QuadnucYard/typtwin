@@ -53,6 +53,8 @@ pub enum ListKind {
     Bullet,
     /// Consecutively numbered items.
     Numbered,
+    /// Named terms with descriptions.
+    Term,
 }
 
 /// An item owns its continued lines, but keeps the separator distinct.
@@ -60,6 +62,8 @@ pub enum ListKind {
 pub struct ListItem {
     /// Separator from the preceding item, if any.
     pub gap: Option<Span>,
+    /// A literal term, excluding the marker and colon.
+    pub term: Option<Span>,
     /// Inline markup following the marker.
     pub body: Markup,
 }

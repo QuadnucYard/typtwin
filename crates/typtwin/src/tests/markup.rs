@@ -48,6 +48,16 @@ fn list_families_are_observable() {
     assert!(compare(&numbered, &bullet).is_err());
     assert!(translate_fragment(Latex, r"\begin{enumerate}\item First\end{itemize}").is_err());
 }
+
+#[test]
+fn descriptions_keep_the_term_with_its_body() {
+    let term = typst::read("/ Key: Value").unwrap();
+    let wrong = latex::read(r"\begin{description}\item[Other] Value\end{description}").unwrap();
+    assert!(compare(&term, &wrong).is_err());
+    assert!(
+        translate_fragment(Latex, r"\begin{description}\item[] Value\end{description}").is_err()
+    );
+}
 #[test]
 fn nonbreaking_spaces_keep_their_neighbors() {
     for from in [Typst, Latex] {

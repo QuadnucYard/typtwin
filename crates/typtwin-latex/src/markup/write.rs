@@ -54,6 +54,7 @@ fn emit(body: &Markup, out: &mut Emission) {
                 let env = match kind {
                     ListKind::Bullet => "itemize",
                     ListKind::Numbered => "enumerate",
+                    ListKind::Term => "description",
                 };
                 out.push(&format!(r"\begin{{{env}}}"), &item.span);
                 for entry in items {
@@ -61,6 +62,11 @@ fn emit(body: &Markup, out: &mut Emission) {
                         out.copy(gap);
                     }
                     out.push(r"\item", &item.span);
+                    if let Some(term) = &entry.term {
+                        out.push("[", term);
+                        out.copy(term);
+                        out.push("]", term);
+                    }
                     out.push(" ", &item.span);
                     emit(&entry.body, out);
                 }
