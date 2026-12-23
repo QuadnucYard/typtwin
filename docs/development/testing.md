@@ -11,3 +11,7 @@ comment line after a vertical bar. Keep physical line endings. Use
 `no-eol` to remove the final terminator. Each direction starts from
 its own original and checks the return trip and a stable third pass.
 Use `oneway` for a single translation and `exact` for reversible pairs.
+
+Put an `Error:` or `Warning:` directive above its source line.
+Give the code and optionally an `@` followed by a quoted, unique
+substring of the line. A rejection has no translation assertion.

@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
-use typtwin::Language;
+use typtwin::{Language, Severity};
 
-use super::{Buffer, Case};
+use super::{Annotation, Buffer, Case};
 
 /// One physical line. The ending belongs to the data following a directive.
 #[derive(Clone, Copy)]
@@ -127,46 +127,31 @@ fn parse_section(
         }
         *attribute = true;
     }
-    let mut input = Buffer::default();
-    let mut remaining = lines.iter().copied().peekable();
-    let (label, content) = loop {
-        let current = remaining.next().ok_or((line, "missing target assertion"))?;
-        if let Some(directive) = current.directive {
-            let target = match from {
-                Language::Typst => "LaTeX:",
-                Language::Latex => "Typst:",
-            };
-            if let Some(value) = directive.strip_prefix(target) {
-                break (current, value);
-            }
-            if directive.starts_with("Typst:") || directive.starts_with("LaTeX:") {
-                return Err((current.number, "expected the opposite language"));
-            }
+
+    let mut remaining = lines;
+    let (mut input, annotations) = document(&mut remaining)?;
+    let rejects = annotations
+        .iter()
+        .any(|note| note.severity == Severity::Error);
+    let mut target = if rejects {
+        if let Some(label) = remaining.first() {
+            return Err((label.number, "an error case cannot assert output"));
         }
-        input.push(current, current.body);
-    };
-    let mut target = Buffer::default();
-    if content.is_empty() {
-        while let Some(row) = remaining.next_if(|l| l.directive.is_some_and(|s| s.starts_with('|')))
-        {
-            let value = &row.directive.expect("block row")[1..];
-            target.push(row, value.strip_prefix(' ').unwrap_or(value));
+        if exact {
+            return Err((line, "exact requires a reversible pair"));
         }
-        if target.lines.is_empty() {
-            return Err((label.number, "empty expectation block"));
-        }
+        None
     } else {
-        let value = content
-            .strip_prefix(' ')
-            .ok_or((label.number, "missing space after label"))?;
-        target.push(label, value);
-    }
-    if let Some(extra) = remaining.find(|l| !l.body.trim().is_empty()) {
+        Some(assertion(&mut remaining, from.other(), line)?)
+    };
+    if let Some(extra) = remaining.iter().find(|l| !l.body.trim().is_empty()) {
         return Err((extra.number, "unexpected content after assertion"));
     }
     if no_eol {
         input.remove_ending();
-        target.remove_ending();
+        if let Some(target) = &mut target {
+            target.remove_ending();
+        }
     }
     Ok(Case {
         path: path.to_owned(),
@@ -175,6 +160,92 @@ fn parse_section(
         from,
         input,
         target,
+        annotations,
         oneway,
     })
+}
+
+/// Extract source until the first language assertion. Stack consecutive
+/// annotations without including their bytes in the document or its offsets.
+fn document(remaining: &mut &[Line<'_>]) -> Parsed<(Buffer, Vec<Annotation>)> {
+    let mut input = Buffer::default();
+    let mut annotations = Vec::new();
+    let mut pending = Vec::new();
+    while let Some((current, rest)) = remaining.split_first() {
+        if let Some(directive) = current.directive {
+            if directive.starts_with("Typst:") || directive.starts_with("LaTeX:") {
+                break;
+            }
+            if let Some(text) = directive.strip_prefix("Error:") {
+                pending.push((current.number, Severity::Error, text));
+                *remaining = rest;
+                continue;
+            }
+            if let Some(text) = directive.strip_prefix("Warning:") {
+                pending.push((current.number, Severity::Warning, text));
+                *remaining = rest;
+                continue;
+            }
+        }
+        for (line, severity, text) in pending.drain(..) {
+            let note = Annotation::parse(
+                severity,
+                text,
+                current.number,
+                current.body,
+                input.text.len(),
+            )
+            .map_err(|message| (line, message))?;
+            if annotations.contains(&note) {
+                return Err((line, "repeated diagnostic annotation"));
+            }
+            annotations.push(note);
+        }
+        input.push(*current, current.body);
+        *remaining = rest;
+    }
+    if let Some((line, ..)) = pending.first() {
+        return Err((*line, "diagnostic has no following source line"));
+    }
+    Ok((input, annotations))
+}
+
+/// Consume exactly one inline or block assertion, leaving subsequent lines
+/// for section validation.
+fn assertion(remaining: &mut &[Line<'_>], language: Language, header: usize) -> Parsed<Buffer> {
+    let (label, rest) = remaining
+        .split_first()
+        .ok_or((header, "missing target assertion"))?;
+    let prefix = language_label(language);
+    let content = label
+        .directive
+        .and_then(|d| d.strip_prefix(prefix))
+        .ok_or((label.number, "unexpected language assertion"))?;
+    *remaining = rest;
+    let mut target = Buffer::default();
+    if content.is_empty() {
+        while let Some((row, rest)) = remaining.split_first()
+            && let Some(value) = row.directive.and_then(|s| s.strip_prefix('|'))
+        {
+            target.push(*row, value.strip_prefix(' ').unwrap_or(value));
+            *remaining = rest;
+        }
+        if target.lines.is_empty() {
+            return Err((label.number, "empty expectation block"));
+        }
+    } else {
+        let value = content
+            .strip_prefix(' ')
+            .ok_or((label.number, "missing space after label"))?;
+        target.push(*label, value);
+    }
+    Ok(target)
+}
+
+/// Select the assertion prefix independently of the file's comment style.
+fn language_label(language: Language) -> &'static str {
+    match language {
+        Language::Typst => "Typst:",
+        Language::Latex => "LaTeX:",
+    }
 }

@@ -1,5 +1,6 @@
 //! Load hand-authored documents and expose one independent check per direction.
 
+mod diagnostic;
 mod parse;
 
 use std::{
@@ -9,7 +10,9 @@ use std::{
     sync::Arc,
 };
 
-use typtwin::{Language, translate_fragment};
+use typtwin::{FragmentOutput, Language, translate_fragment};
+
+use self::diagnostic::Annotation;
 
 /// Extracted source with a map back to physical fixture lines.
 #[derive(Default)]
@@ -40,8 +43,10 @@ struct Case {
     from: Language,
     /// Authored source, excluding directives.
     input: Buffer,
-    /// Hand-authored translation.
-    target: Buffer,
+    /// Hand-authored translation, absent only for a required rejection.
+    target: Option<Buffer>,
+    /// Diagnostics expected only on the authored input.
+    annotations: Vec<Annotation>,
     /// Skip the independent reverse trial and both return passes.
     oneway: bool,
 }
@@ -93,7 +98,7 @@ pub(super) fn discover(root: &Path) -> Result<Vec<Check>, String> {
                     case: case.clone(),
                     from,
                 });
-                if case.oneway {
+                if case.oneway || case.target.is_none() {
                     break;
                 }
             }
@@ -129,18 +134,30 @@ impl Check {
     /// Check the authored pair, the actual return trip and a stable third pass.
     pub fn run(&self) -> Result<(), String> {
         let case = &self.case;
-        let (input, expected) = if self.from == case.from {
-            (&case.input, &case.target)
-        } else {
-            (&case.target, &case.input)
+        let Some(target) = &case.target else {
+            let result = translate_fragment(self.from, &case.input.text);
+            return match result {
+                Err(errors) => case.diagnostics(&case.input, &case.annotations, &errors),
+                Ok(_) => Err(format!(
+                    "{}:{}: expected rejection {:?}, received a translation",
+                    case.path.display(),
+                    case.annotations[0].line,
+                    case.annotations
+                )),
+            };
         };
-        let first = case.translate(self.from, &input.text, input)?;
-        case.compare("translation", expected, &first)?;
+        let (input, expected, annotations) = if self.from == case.from {
+            (&case.input, target, case.annotations.as_slice())
+        } else {
+            (target, &case.input, &[][..])
+        };
+        let first = case.translate(self.from, &input.text, input, annotations)?;
+        case.compare("translation", expected, first.text())?;
         if !case.oneway {
-            let back = case.translate(self.from.other(), &first, expected)?;
-            case.compare("return", input, &back)?;
-            let again = case.translate(self.from, &back, input)?;
-            case.compare("stability", expected, &again)?;
+            let back = case.translate(self.from.other(), first.text(), expected, &[])?;
+            case.compare("return", input, back.text())?;
+            let again = case.translate(self.from, back.text(), input, &[])?;
+            case.compare("stability", expected, again.text())?;
         }
         Ok(())
     }
@@ -148,18 +165,24 @@ impl Check {
 
 impl Case {
     /// Use only the public API. A fresh call cannot inherit another case's names.
-    fn translate(&self, from: Language, text: &str, origin: &Buffer) -> Result<String, String> {
+    fn translate(
+        &self,
+        from: Language,
+        text: &str,
+        origin: &Buffer,
+        warnings: &[Annotation],
+    ) -> Result<FragmentOutput, String> {
         match translate_fragment(from, text) {
-            Ok(output) if output.warnings().is_empty() => Ok(output.text().to_owned()),
-            result => {
-                let diagnostics = match &result {
-                    Ok(output) => output.warnings(),
-                    Err(errors) => errors,
-                };
-                let line = origin.line(diagnostics[0].primary.range().start, self.line);
+            Ok(output) => {
+                self.diagnostics(origin, warnings, output.warnings())?;
+                Ok(output)
+            }
+            Err(errors) => {
+                self.diagnostics(origin, warnings, &errors)?;
                 Err(format!(
-                    "{}:{line}: unexpected diagnostics {diagnostics:?}",
-                    self.path.display()
+                    "{}:{}: expected a translation",
+                    self.path.display(),
+                    self.line
                 ))
             }
         }
