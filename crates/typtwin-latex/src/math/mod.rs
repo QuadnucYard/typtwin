@@ -6,7 +6,9 @@ mod write;
 
 use arguments::{call, scripts};
 use delimiters::parenthesized;
-use typtwin_model::{Diagnostic, Kind, Language, MAX_MATH_DEPTH, Math, Span, Symbol};
+use typtwin_model::{
+    Diagnostic, Kind, Language, MAX_MATH_DEPTH, Math, Span, Symbol, math_punctuation,
+};
 pub(super) use write::emit;
 
 use crate::syntax::{Element, Syntax, locate, tokens};
@@ -99,7 +101,10 @@ fn read_parts(
                 parts.push(Math::Literal(span))
             }
             Syntax::ItemNewLine if grid && span.text() == r"\\" => parts.push(Math::Break(span)),
-            Syntax::TokenComma | Syntax::TokenSlash => parts.push(Math::Literal(span)),
+            Syntax::TokenComma
+            | Syntax::TokenSemicolon
+            | Syntax::TokenAsterisk
+            | Syntax::TokenSlash => parts.push(Math::Literal(span)),
             Syntax::ItemCmd if span.text() == r"\%" => {
                 parts.push(Math::Literal(span.at(span.range().start + 1)))
             }
@@ -168,7 +173,7 @@ fn word(word: Span, parts: &mut Vec<Math>) -> Result<(), Diagnostic> {
                     i += 1;
                 }
             }
-        } else if first.is_ascii_alphabetic() || b"+-=.:?|<>".contains(&first) {
+        } else if first.is_ascii_alphabetic() || math_punctuation(first) {
             i += 1;
         } else {
             return Err(word.at(word.range().start + i).unsupported());

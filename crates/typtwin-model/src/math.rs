@@ -71,7 +71,7 @@ impl Fence {
 /// The meaning of a formula independent of its surrounding delimiters.
 #[derive(Debug)]
 pub enum Math {
-    /// A letter, integer, punctuation symbol or internal whitespace run.
+    /// A letter, number, punctuation symbol or internal whitespace run.
     Literal(Span),
     /// Literal math text, optionally with operator spacing.
     Quoted {

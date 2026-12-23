@@ -4,7 +4,8 @@ A pair of dollar signs surrounds an inline formula. Inside it, letters,
 digit runs, decimals and punctuation form an ordered list. A sign
 remains separate from the digits that follow it. Leading zeros and
 internal spaces survive the conversion. An operator can stand alone
-or appear at either end of a list.
+or appear at either end of a list. Asterisks, exclamation points
+and semicolons retain their spelling in both directions.
 
 A spelling can be valid in its own language and still need a new
 mapping. For instance, adjacent LaTeX letters can become a single

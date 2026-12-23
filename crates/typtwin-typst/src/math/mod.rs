@@ -10,6 +10,7 @@ use calls::call;
 use typst_syntax::ast::Equation;
 use typtwin_model::{
     Diagnostic, Fence, Kind, Language, MAX_MATH_DEPTH, Math, Span, Symbol, is_math_literal,
+    math_punctuation,
 };
 pub(super) use write::emit;
 
@@ -80,7 +81,7 @@ fn parts(
     depth: usize,
     row_break: Option<Syntax>,
 ) -> Result<Vec<Math>, Diagnostic> {
-    let mut parts = Vec::new();
+    let mut terms = Vec::new();
     for node in nodes {
         let span = locate(source, node);
         let part = match node.kind() {
@@ -90,16 +91,20 @@ fn parts(
             Syntax::Escape if span.text() == r"\/" => {
                 Math::Literal(span.at(span.range().start + 1))
             }
-            Syntax::MathText | Syntax::Comma
+            // Typst splits punctuation across token kinds. A multi-byte
+            // shorthand must reach the symbol table as one complete unit.
+            Syntax::MathText
+            | Syntax::MathShorthand
+            | Syntax::Comma
+            | Syntax::Semicolon
+            | Syntax::Bang
+            | Syntax::Dot
                 if is_math_literal(span.text())
-                    || matches!(
-                        span.text(),
-                        "+" | "=" | "," | "." | ":" | "?" | "|" | "<" | ">" | "%"
-                    ) =>
+                    || span.text() == "%"
+                    || matches!(span.text().as_bytes(), [byte] if math_punctuation(*byte)) =>
             {
                 Math::Literal(span)
             }
-            Syntax::MathShorthand if span.text() == "-" => Math::Literal(span),
             Syntax::MathIdent | Syntax::MathFieldAccess | Syntax::MathShorthand => {
                 let symbol = Symbol::named(Language::Typst, span.text())
                     .ok_or_else(|| span.unsupported())?;
@@ -122,14 +127,24 @@ fn parts(
                     depth + 1,
                 )?
             }
+            Syntax::Math if depth < MAX_MATH_DEPTH => {
+                // Typst wraps some adjacent terms in a list without source
+                // delimiters. TeX leaves those same terms as siblings.
+                let children: Vec<_> = node.children().collect();
+                if children.is_empty() {
+                    return Err(span.unsupported());
+                }
+                terms.extend(parts(source, &children, depth + 1, None)?);
+                continue;
+            }
             Syntax::MathAttach if depth < MAX_MATH_DEPTH => scripts(source, node, depth + 1)?,
             Syntax::MathFrac if depth < MAX_MATH_DEPTH => slash(source, node, depth + 1)?,
             Syntax::MathCall if depth < MAX_MATH_DEPTH => call(source, node, depth + 1)?,
             _ => return Err(span.unsupported()),
         };
-        parts.push(part);
+        terms.push(part);
     }
-    Ok(parts)
+    Ok(terms)
 }
 
 /// The parser also uses Math for implicit calls such as f(b).

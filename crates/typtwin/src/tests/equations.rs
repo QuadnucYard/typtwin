@@ -27,6 +27,17 @@ fn literals_keep_their_boundaries() {
 }
 
 #[test]
+fn punctuation_needs_no_operands() {
+    for source in ["$*$", "$!$", "$;$", "$x*y$", "$x!$", "$a;b$", "$+ = -$"] {
+        for from in [Typst, Latex] {
+            let result = translate_fragment(from, source).unwrap();
+            assert_eq!(result.text(), source);
+            assert!(result.warnings().is_empty());
+        }
+    }
+}
+
+#[test]
 fn displays_keep_their_boundaries() {
     let typ = "$ x = -01.50 $";
     let tex = "\\[x = -01.50\\]";

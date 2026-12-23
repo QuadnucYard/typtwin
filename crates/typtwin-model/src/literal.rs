@@ -88,6 +88,12 @@ pub fn is_math_literal(text: &str) -> bool {
     matches!(text.as_bytes(), [b'a'..=b'z' | b'A'..=b'Z']) || is_integer(text) || decimal(text)
 }
 
+/// Single-byte punctuation that is inert in both math readers. Structural
+/// delimiters and escaped characters belong to their respective adapters.
+pub fn math_punctuation(byte: u8) -> bool {
+    b"!*,+-.:;<=>?|".contains(&byte)
+}
+
 /// Recognize a complete measurement without interpreting the number.
 /// Keep both digit runs exactly as written.
 pub fn decimal(text: &str) -> bool {
