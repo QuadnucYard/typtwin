@@ -1,0 +1,114 @@
+<canvas aria-hidden="true"></canvas>
+<style>
+  canvas {
+    position: absolute;
+    z-index: -1;
+    width: 100%;
+    height: min(25vw, 410px);
+    pointer-events: none;
+  }
+  @media (max-width: 760px) {
+    canvas {
+      height: 36vw;
+    }
+  }
+</style>
+
+<script>
+  const canvas = document.querySelector("canvas")!;
+  const ctx = canvas.getContext("2d")!;
+  const heading = document.querySelector("h1")!;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let width = 0;
+  let height = 0;
+  let reach = 0;
+  let frame = 0;
+  let visible = true;
+
+  // Draw from the outside edge toward the baseline of the first letter.
+  // Each family of curves converges at the same point, at a different rate.
+  function strands(time: number, right: boolean) {
+    const rgb = right ? "91,244,102" : "0,230,220";
+    const phase = time + (right ? 2.6 : 0);
+    ctx.save();
+    ctx.translate(right ? width : 0, height * 0.53);
+    ctx.scale(right ? -1 : 1, 1);
+    const glow = ctx.createRadialGradient(reach * 0.64, 0, 0, reach * 0.64, 0, reach * 0.72);
+    glow.addColorStop(0, `rgba(${rgb},.28)`);
+    glow.addColorStop(0.45, `rgba(${rgb},.06)`);
+    glow.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.save();
+    ctx.scale(1, 0.39);
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, -reach, reach, 2 * reach);
+    ctx.restore();
+
+    const ink = ctx.createLinearGradient(0, 0, reach, 0);
+    ink.addColorStop(0, `rgba(${rgb},.54)`);
+    ink.addColorStop(0.6, `rgba(${rgb},.94)`);
+    ink.addColorStop(0.86, `rgba(${rgb},.52)`);
+    ink.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.strokeStyle = ink;
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 68; i++) {
+      const s = (i / 67) * 2 - 1;
+      const wave = Math.sin(phase + s * 6);
+      const ripple = Math.cos(s * 32 - phase);
+      const start = (0.38 * s ** 3 + 0.09 * s + 0.046 * wave - 0.035) * height;
+      const bend = (0.33 * s + 0.12 * Math.cos(phase - s * 7) + 0.03 * ripple) * height;
+      const end = height * (0.14 * s + 0.065 * wave + 0.02 * ripple);
+      ctx.lineWidth = (i % 7 === 1 ? 1.14 : 0.72) * (width < 760 ? 0.75 : 1);
+      ctx.globalAlpha = 0.75 - 0.29 * Math.abs(s);
+      ctx.beginPath();
+      ctx.moveTo(0, start);
+      ctx.bezierCurveTo(
+        reach * 0.34,
+        bend,
+        reach * (0.36 + 0.12 * ripple),
+        end,
+        reach * 0.56,
+        end * 0.46,
+      );
+      // Keep the tangent continuous where the strands narrow to a line.
+      ctx.bezierCurveTo(reach * (0.76 - 0.12 * ripple), -end * 0.08, reach * 0.78, 0, reach, 0);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function paint(now: number) {
+    ctx.clearRect(0, 0, width, height);
+    const time = reduced.matches ? 0 : now / 2600;
+    strands(time, false);
+    strands(time, true);
+  }
+
+  function animate(now: number) {
+    paint(now);
+    frame = requestAnimationFrame(animate);
+  }
+
+  function refresh() {
+    cancelAnimationFrame(frame);
+    if (!visible || document.hidden) return;
+    const ratio = Math.min(devicePixelRatio, 2);
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    reach = (width - heading.offsetWidth) / 2 + Math.min(width * 0.022, 36);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    ctx.scale(ratio, ratio);
+    if (reduced.matches) paint(0);
+    else frame = requestAnimationFrame(animate);
+  }
+
+  const layout = new ResizeObserver(refresh);
+  layout.observe(heading);
+  layout.observe(canvas);
+  reduced.addEventListener("change", refresh);
+  document.addEventListener("visibilitychange", refresh);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    refresh();
+  }).observe(canvas);
+</script>

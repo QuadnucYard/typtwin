@@ -57,6 +57,36 @@
     filter: drop-shadow(0 0 4px #defffb);
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .filaments {
+      animation: ripple var(--cycle) ease-in-out infinite;
+    }
+    .light {
+      animation: sweep var(--cycle) ease-in-out infinite;
+    }
+    @keyframes ripple {
+      33% {
+        d: path("M12 40C40 40 45 -15 80 40S120 40 148 40M148 40C120 40 115 -15 80 40S40 40 12 40");
+      }
+    }
+    @keyframes sweep {
+      0%,
+      19% {
+        stroke-dashoffset: 11;
+        opacity: 0;
+      }
+      24%,
+      42% {
+        opacity: 1;
+      }
+      47%,
+      100% {
+        stroke-dashoffset: -100;
+        opacity: 0;
+      }
+    }
+  }
+
   @media (forced-colors: active) {
     svg {
       filter: none;

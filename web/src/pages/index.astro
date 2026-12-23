@@ -5,6 +5,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "../styles/home.css";
 import Brand from "../components/Brand.astro";
 import ConversionArrow from "../components/ConversionArrow.astro";
+import Waves from "../components/Waves.astro";
 import Playground from "../playground/Playground";
 import { github } from "../repository";
 
@@ -49,6 +50,7 @@ const intro = "Convert document fragments in either direction. Keep both version
     <main>
       <div class="hero">
         <div class="title">
+          <Waves />
           <h1 aria-label="Typst to LaTeX and back">
             <span class="typst">Typst</span>
             <ConversionArrow />
