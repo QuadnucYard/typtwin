@@ -36,3 +36,8 @@ Playwright Chromium headless shell and run `pnpm run test:e2e`.
 Build and preview with the same `PAGES_BASE` to check a nested site.
 The worker suite delays initialization, tests both edit directions
 offline and retries a failed download.
+
+Check the authored text after an omission. A fresh lossy result
+allows copying but stays read-only. Pending and outdated results
+remain unavailable for copying. A normalization warning alone
+allows editing the verified translation.

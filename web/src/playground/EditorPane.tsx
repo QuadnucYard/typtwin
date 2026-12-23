@@ -53,6 +53,7 @@ interface Props {
   side: Language;
   text: string;
   copyText: string;
+  lossy: boolean;
   locked: boolean;
   failed: boolean;
   issues?: Diagnostic[];
@@ -96,6 +97,7 @@ export default function EditorPane({
   text,
   copyText,
   locked,
+  lossy,
   failed,
   issues,
   onEdit,
@@ -165,7 +167,8 @@ export default function EditorPane({
       <div className={css.heading}>
         <h3>{label}</h3>
         {locked && failed && <span className={css.outdated}>Outdated</span>}
-        <CopySource text={copyText} label={label} locked={locked} />
+        {lossy && <span className={css.outdated}>Read-only</span>}
+        <CopySource text={copyText} label={label} locked={locked && !lossy} />
       </div>
       <div className={css.host} ref={host} />
       <pre aria-hidden="true" className={css.fallback}>

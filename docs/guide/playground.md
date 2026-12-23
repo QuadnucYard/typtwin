@@ -11,3 +11,9 @@ the last result. Retry a failed module download without reloading.
 Select a diagnostic to jump to its source. Copy a current result
 with the button above its pane. Copying an outdated translation
 is disabled until the input passes verification.
+
+Use **Fraction style** to choose the generated Typst notation.
+**Drop unsupported** can permanently omit content. Inspect each
+warning and keep the original. The reduced result is read-only.
+You can copy it, but cannot edit it back over the complete source.
+Turn the switch off to restore strict checking.

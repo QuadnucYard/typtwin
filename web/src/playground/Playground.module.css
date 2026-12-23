@@ -224,10 +224,75 @@
   font-size: 0.95em;
 }
 
+.option,
 .status {
   display: inline-flex;
   align-items: center;
   gap: 1.35em;
+}
+
+.option {
+  cursor: pointer;
+}
+
+.select {
+  position: relative;
+}
+
+.select select {
+  min-width: 7.4em;
+  border: 1px solid #818b9f;
+  border-radius: 0.35em;
+  appearance: none;
+  background: #10151e;
+  color: var(--text);
+  font: inherit;
+  padding: 0.35em 2.4em 0.35em 0.75em;
+  cursor: pointer;
+}
+
+.select select:hover {
+  border-color: var(--typst);
+}
+
+.select svg {
+  position: absolute;
+  right: 0.65em;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.option input {
+  margin: 0;
+  appearance: none;
+  display: block;
+  padding: 0.16em;
+  width: 2.8em;
+  background: #505a69;
+  border-radius: 2em;
+  cursor: pointer;
+  font: inherit;
+}
+
+.option input::before {
+  content: "";
+  display: block;
+  width: 1.2em;
+  height: 1.2em;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #0006;
+  transition: transform 150ms;
+}
+
+.option input:checked {
+  background: var(--latex);
+}
+
+.option input:checked::before {
+  transform: translateX(1.28em);
+  background: #0d3017;
 }
 
 .status {
@@ -272,6 +337,10 @@
     padding-block: 1em;
   }
 
+  .option {
+    justify-content: space-between;
+  }
+
   .status {
     justify-self: start;
     margin-left: 0;
@@ -290,5 +359,11 @@
   .pane + .pane .host,
   .pane + .pane .fallback {
     height: 14.4em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option input::before {
+    transition: none;
   }
 }

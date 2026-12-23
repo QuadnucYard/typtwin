@@ -1,4 +1,9 @@
-import type { ConversionInput, ConversionResult, Language } from "../converter/client";
+import type {
+  ConversionInput,
+  ConversionResult,
+  FractionStyle,
+  Language,
+} from "../converter/client";
 import { article } from "./sample";
 
 export const languages = { typst: "Typst", latex: "LaTeX" };
@@ -13,6 +18,8 @@ interface Session {
 type Event =
   | { type: "retry" }
   | { type: "edit"; from: Language; source: string }
+  | { type: "style"; value: FractionStyle }
+  | { type: "drop"; value: boolean }
   | { type: "result"; input: ConversionInput; result: NonNullable<Session["result"]> };
 
 /** The server and visitors who prefer reduced motion get the entire article. */
@@ -33,7 +40,11 @@ export function textOf(state: Session, side: Language): string {
  * The untouched preview can always yield to a visitor on either side. */
 export function peerLocked({ result, mode }: Session): boolean {
   if (result === null) return mode === "configured" || mode === "edited";
-  return result === "unavailable" || !result.ok;
+  return (
+    result === "unavailable" ||
+    !result.ok ||
+    result.warnings.some((warning) => warning.code === "W_DROPPED")
+  );
 }
 
 function submit(state: Session, input: ConversionInput, mode: Session["mode"]): Session {
@@ -42,10 +53,23 @@ function submit(state: Session, input: ConversionInput, mode: Session["mode"]): 
 }
 
 export function update(state: Session, event: Event): Session {
-  const { input } = state;
+  const { input, mode } = state;
   switch (event.type) {
     case "edit":
+      if (event.from !== input.from && peerLocked(state)) return state;
       return submit(state, { ...input, from: event.from, source: event.source }, "edited");
+    case "style":
+    case "drop": {
+      // Make the fraction available even if playback hasn't reached it yet.
+      // Never complete or overwrite a visitor's own text.
+      const edited = mode === "edited";
+      const from = edited ? input.from : event.type === "style" ? "latex" : "typst";
+      const early = mode === "paused" && !textOf(state, "typst").includes("sqrt(");
+      const source = early ? article[from] : textOf(state, from);
+      const option =
+        event.type === "style" ? { fractionStyle: event.value } : { dropUnsupported: event.value };
+      return submit(state, { ...input, ...option, from, source }, edited ? "edited" : "configured");
+    }
     case "retry":
       return { ...state, input: { ...input }, result: null };
     case "result": {

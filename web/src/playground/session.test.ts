@@ -25,6 +25,24 @@ test("typing cancels playback and late replies cannot overwrite a newer edit", (
   expect(update(stale, { type: "result", input: first.input, result: "unavailable" })).toBe(stale);
 });
 
+test("options demonstrate the target style on the sample and preserve authored text", () => {
+  const start = preview();
+  const styled = update(start, { type: "style", value: "frac" });
+  expect(styled.input.from).toBe("latex");
+  expect(styled.input.fractionStyle).toBe("frac");
+  const drop = update(verify(styled, "$frac(x, y)$"), { type: "drop", value: true });
+  expect(drop.input).toEqual({
+    from: "typst",
+    source: "$frac(x, y)$",
+    fractionStyle: "frac",
+    dropUnsupported: true,
+  });
+  const authored = update(drop, { type: "edit", from: "typst", source: "$x / y$" });
+  const changed = update(authored, { type: "style", value: "auto" });
+  expect(changed.input.source).toBe("$x / y$");
+  expect(changed.input.from).toBe("typst");
+});
+
 test("invalid or unavailable conversions retain the draft and last verified peer", () => {
   const valid = verify(update(preview(), { type: "edit", from: "typst", source: "$x$" }), "$x$");
   const draft = update(valid, { type: "edit", from: "typst", source: "$x" });
@@ -72,4 +90,33 @@ test("normalizations leave the authored spelling intact and release a verified p
   expect(textOf(state, "latex")).toBe("$\\frac{x}{y}$");
   expect(state.result).toMatchObject({ warnings: [warning] });
   expect(peerLocked(state)).toBe(false);
+});
+
+test("loss keeps the author in control even after the worker succeeds", () => {
+  const draft = update(preview(), {
+    type: "edit",
+    from: "typst",
+    source: "#for i in (1, 2) [Hello]",
+  });
+  const enabled = update(draft, { type: "drop", value: true });
+  const result = update(enabled, {
+    type: "result",
+    input: enabled.input,
+    result: {
+      ok: true,
+      text: "",
+      warnings: [
+        {
+          code: "W_DROPPED",
+          from: 0,
+          to: enabled.input.source.length,
+          message: "omitted",
+          help: "keep the source",
+        },
+      ],
+    },
+  });
+  expect(peerLocked(result)).toBe(true);
+  expect(update(result, { type: "edit", from: "latex", source: "lost" })).toBe(result);
+  expect(update(result, { type: "drop", value: false }).input.source).toBe(draft.input.source);
 });

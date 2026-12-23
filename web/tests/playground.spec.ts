@@ -32,7 +32,36 @@ test("first conversion survives a slow WASM download and both editors work offli
   await expect(latex).toHaveText("$\\frac{x}{y}$");
   await replace(page, latex, "$\\frac{a+b}{c}$");
   await expect(typst).toHaveText("$frac(a+b, c)$");
+  await page.getByLabel("Fraction style").selectOption("slash");
+  await expect(typst).toHaveText("$(a+b) / c$");
+  await expect(latex).toHaveText("$\\frac{a+b}{c}$");
 });
+
+test("copying an explicitly lossy result leaves the original editable", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("./");
+  const { typst, latex } = editors(page);
+  const source = "Before #for i in (1, 2) [Hello] After";
+  await replace(page, typst, source);
+  await expect(page.getByText("Outdated")).toBeVisible();
+  const toggle = page.getByRole("switch", { name: "Drop unsupported" });
+  await toggle.click();
+  await expect(page.getByText("Content dropped")).toBeVisible();
+  await expect(page.getByText(/W_DROPPED/)).toBeVisible();
+  await expect(latex).toHaveAttribute("aria-readonly", "true");
+  await expect(latex).toHaveText("Before  After");
+  await page.getByRole("button", { name: "Copy LaTeX" }).click();
+  await expect(page.getByText("Copied")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Before  After");
+  await expect(typst).toHaveText(source);
+  await toggle.click();
+  await expect(page.getByText("Outdated")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy LaTeX" })).toBeDisabled();
+});
+
 test("diagnostics select Unicode source ranges and stale results are clearly marked", async ({
   page,
 }) => {
@@ -70,4 +99,9 @@ test("small screens stack both editors and retain the controls", async ({ page }
   const second = await page.getByRole("region", { name: "LaTeX" }).boundingBox();
   expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByLabel("Fraction style").selectOption("frac");
+  const formula = editors(page)
+    .typst.locator(".cm-line")
+    .filter({ hasText: "$frac(sqrt((x-y)^2), 5)$" });
+  await expect(formula).toBeInViewport();
 });
