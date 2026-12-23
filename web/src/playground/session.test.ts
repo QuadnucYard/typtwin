@@ -1,6 +1,11 @@
+import { readFileSync } from "node:fs";
+
+import init, { convert } from "typtwin-wasm";
 import { expect, test } from "vitest";
 
 import { peerLocked, preview, textOf, update } from "./session";
+import { article, opening, written } from "./typewriter";
+
 function verify(state: ReturnType<typeof preview>, text: string) {
   return update(state, {
     type: "result",
@@ -9,12 +14,74 @@ function verify(state: ReturnType<typeof preview>, text: string) {
   });
 }
 
+function playCycle() {
+  const start = update(preview(), { type: "play" });
+  let state = start;
+  const authors = [];
+  const frames = [];
+  for (let i = 0; i < 500; i++) {
+    const { input, frame } = state;
+    if (!frame) throw new Error("missing preview frame");
+    if (!state.result) {
+      authors.push(input.from);
+      const result = convert(input.from, input.source, input.fractionStyle, input.dropUnsupported);
+      if (!result.ok || result.warnings.length) throw new Error(JSON.stringify(result));
+      state = update(state, { type: "result", input, result });
+    }
+    const current = written(frame, input.source, state.peer);
+    const shown = current.text.slice(0, current.caret) + current.text.slice(current.end);
+    const typst = input.from === "typst" ? shown : current.peer;
+    const latex = input.from === "latex" ? shown : current.peer;
+    frames.push({ typst, latex });
+
+    state = update(state, { type: "advance" });
+    if (state.frame?.index === 0 && frame.index !== 0)
+      return { authors, frames, start, next: state };
+  }
+  throw new Error("the article did not loop");
+}
+
+test("the article switches authors, revises earlier lines and loops through verified pairs", async () => {
+  const wasm = new URL("./typtwin_wasm_bg.wasm", import.meta.resolve("typtwin-wasm"));
+  await init({ module_or_path: readFileSync(wasm) });
+  const { authors, frames, start, next } = playCycle();
+  expect(update(start, { type: "advance" })).toBe(start);
+  expect(next).toEqual(start);
+  expect(authors.slice(0, 5)).toEqual(["typst", "typst", "latex", "latex", "latex"]);
+  expect(authors.slice(-3)).toEqual(["typst", "latex", "typst"]);
+  for (const { typst, latex } of frames) {
+    expect(typst.split("\n")).toHaveLength(latex.split("\n").length);
+  }
+  expect(frames).toContainEqual(article);
+  expect(frames.some(({ typst }) => typst.includes("== The way dow\n"))).toBe(true);
+  const final = frames.at(-1)!;
+  expect(final.typst).toContain("= Climbing the tower\nA staircase.");
+  expect(final.latex).toContain("\\section{Climbing the tower}");
+  expect(final.latex).toContain("A staircase.");
+  expect(final.latex).toContain("\\subsection{The descent}");
+});
+
+test("pause freezes a keystroke and takeover leaves complete editable text", () => {
+  const start = update(preview(), { type: "play" });
+  const ready = verify(start, opening.latex + "\nWe start at height $x$.\n");
+  const typed = update(ready, { type: "advance" });
+  expect(typed.input).toBe(ready.input);
+  const { text, caret } = written(typed.frame!, typed.input.source, typed.peer);
+  expect(text.slice(0, caret)).toBe(opening.typst + "\nW");
+  const paused = update(typed, { type: "pause" });
+  expect(update(paused, { type: "advance" })).toBe(paused);
+  expect(update(paused, { type: "play" })).toEqual(typed);
+  const taken = update(paused, { type: "takeover" });
+  expect(taken.frame).toBeUndefined();
+  expect(textOf(taken, "typst")).toContain("We start at height $x$.");
+});
+
 test("typing cancels playback and late replies cannot overwrite a newer edit", () => {
   const initial = preview();
   const first = update(initial, { type: "edit", from: "latex", source: "$x$" });
   const current = update(first, { type: "edit", from: "latex", source: "$y$" });
   const valid = verify(current, "$y$");
-
+  expect(update(valid, { type: "advance" })).toBe(valid);
   const stale = update(valid, {
     type: "result",
     input: first.input,

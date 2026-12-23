@@ -66,6 +66,15 @@
   font: inherit;
 }
 
+.preview button {
+  min-height: 2.4rem;
+  gap: 0.9em;
+}
+
+.preview button:hover {
+  color: var(--typst);
+}
+
 .editors {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -217,6 +226,50 @@
 
 .operator {
   color: #d9b3ff;
+}
+
+.unwritten {
+  opacity: 0;
+}
+
+.firstLetter,
+.firstLetter * {
+  color: transparent;
+}
+
+.firstLetter,
+.caret {
+  position: relative;
+}
+
+.firstLetter::before,
+.caret::after {
+  position: absolute;
+  top: 0.05em;
+  content: "";
+  height: 1.18em;
+  width: max(2px, 0.095em);
+  border-radius: 1px;
+  background: var(--accent);
+  box-shadow: 0 0 0.4em color-mix(in srgb, var(--accent) 55%, transparent);
+  pointer-events: none;
+}
+
+.caret::after {
+  left: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel[data-playing="true"] .caret::after,
+  .panel[data-playing="true"] .firstLetter::before {
+    animation: blink 950ms steps(1) 320ms infinite;
+  }
+}
+
+@keyframes blink {
+  55% {
+    opacity: 0;
+  }
 }
 
 .issues {

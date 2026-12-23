@@ -17,3 +17,7 @@ Use **Fraction style** to choose the generated Typst notation.
 warning and keep the original. The reduced result is read-only.
 You can copy it, but cannot edit it back over the complete source.
 Turn the switch off to restore strict checking.
+
+Pause the preview to inspect an edit. Focus either pane to take over.
+Replay asks before replacing your draft. With reduced motion enabled,
+the complete sample appears immediately.

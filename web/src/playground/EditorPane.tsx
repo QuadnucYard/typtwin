@@ -2,7 +2,7 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { diagnosticCount, setDiagnostics, type Diagnostic as Marker } from "@codemirror/lint";
 import { Annotation, Compartment, EditorState, Text, Transaction } from "@codemirror/state";
-import { EditorView, keymap, lineNumbers } from "@codemirror/view";
+import { Decoration, EditorView, keymap, lineNumbers } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { Check, Copy, TriangleAlert } from "lucide-react";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
@@ -15,6 +15,12 @@ import css from "./Playground.module.css";
 
 const external = Annotation.define<boolean>();
 const presentation = new Compartment();
+const caretMark = Decoration.mark({ class: css.caret });
+const unwritten = Decoration.mark({ class: css.unwritten, attributes: { "aria-hidden": "true" } });
+const firstLetter = Decoration.mark({
+  class: css.firstLetter,
+  attributes: { "aria-hidden": "true" },
+});
 const syntax = syntaxHighlighting(
   HighlightStyle.define([
     { tag: [tags.keyword, tags.heading], class: css.token },
@@ -68,6 +74,8 @@ interface Props {
   side: Language;
   text: string;
   copyText: string;
+  typing?: { caret: number; end: number };
+  followLine?: number;
   lossy: boolean;
   locked: boolean;
   failed: boolean;
@@ -111,6 +119,8 @@ export default function EditorPane({
   side,
   text,
   copyText,
+  typing,
+  followLine,
   locked,
   lossy,
   failed,
@@ -154,6 +164,17 @@ export default function EditorPane({
     const view = editor.current;
     if (!view) return;
     const changed = view.state.doc.toString() !== text;
+    const marks = [];
+    if (typing) {
+      let { caret } = typing;
+      if (caret === 0 || text[caret - 1] === "\n") {
+        marks.push(firstLetter.range(caret, caret + 1));
+        caret++;
+      } else {
+        marks.push(caretMark.range(caret - 1, caret));
+      }
+      if (caret < typing.end) marks.push(unwritten.range(caret, typing.end));
+    }
     view.dispatch({
       changes: changed ? { from: 0, to: view.state.doc.length, insert: text } : [],
       annotations: [external.of(true), Transaction.addToHistory.of(false)],
@@ -163,12 +184,25 @@ export default function EditorPane({
           "aria-readonly": String(locked),
         }),
         EditorState.readOnly.of(locked),
+        EditorView.decorations.of(Decoration.set(marks)),
       ]),
     });
     if (issues?.length || diagnosticCount(view.state)) {
       view.dispatch(setDiagnostics(view.state, markers(issues ?? [], failed)));
     }
-  }, [text, locked, label, issues, failed]);
+    if (followLine === undefined) return;
+    // Wait for CodeMirror to measure wrapping and restore its scroll anchor.
+    // Keep the caret in view without scrolling the page or moving focus.
+    const scroll = requestAnimationFrame(() => {
+      const row = view.state.doc.line(Math.min(followLine, view.state.doc.lines));
+      const block = view.lineBlockAt(row.from);
+      const height = view.defaultLineHeight;
+      const padding = view.documentPadding.top + view.documentPadding.bottom;
+      const offset = block.bottom + padding - view.scrollDOM.clientHeight;
+      view.scrollDOM.scrollTop = Math.max(0, Math.ceil(offset / height) * height);
+    });
+    return () => cancelAnimationFrame(scroll);
+  }, [text, typing, followLine, locked, label, issues, failed]);
 
   function select({ from, to }: Diagnostic) {
     const view = editor.current;

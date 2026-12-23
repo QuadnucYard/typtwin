@@ -54,7 +54,7 @@ test("first conversion survives a slow WASM download and both editors work offli
   });
   await page.goto("./");
   await expect(page.getByText("Verified", { exact: true })).toBeVisible();
-
+  await expect(page.getByRole("button", { name: "Play live preview" })).toBeVisible();
   await context.setOffline(true);
   const { typst, latex } = editors(page);
   await replace(page, typst, "$x / y$");
@@ -117,6 +117,49 @@ test("a failed download can be retried", async ({ page, context }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByText("Verified", { exact: true })).toBeVisible();
+});
+
+test("the typewriter starts at the header, pauses and hands off to LaTeX", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./");
+  const { typst, latex } = editors(page);
+  await expect(typst).toContainText("= Counting steps");
+  await expect(typst).toContainText("A flight of steps.");
+  await expect(latex).toContainText("A flight of steps.");
+  const hidden = typst.locator('.cm-line [aria-hidden="true"]');
+  await expect(hidden.first()).toBeAttached();
+  await page.getByRole("button", { name: "Pause live preview" }).click();
+  const paused = await hidden.allTextContents();
+  await page.waitForTimeout(350);
+  expect(await hidden.allTextContents()).toEqual(paused);
+  await page.getByRole("button", { name: "Play live preview" }).click();
+  await expect(latex).toContainText("We climb five steps to $y$.", { timeout: 7500 });
+  await expect(latex).toContainText("\\subsection{Mean change}");
+  await expect(typst).toContainText("== Mean change");
+  // A height estimate that changes on every character used to send the
+  // fraction several rows out of view and back within a single keystroke.
+  const fraction = latex.locator(".cm-line").filter({ hasText: "\\frac{" });
+  await expect(fraction).toBeInViewport();
+  const trace = await fraction.evaluate(async (line) => {
+    const positions = new Set<number>();
+    const prefixes = new Set<string>();
+    const stop = performance.now() + 3000;
+    while (performance.now() < stop) {
+      await new Promise(requestAnimationFrame);
+      const rest = line.querySelector('[aria-hidden="true"]');
+      if (!rest) break;
+      prefixes.add(rest.textContent ?? "");
+      positions.add(Math.round(line.getBoundingClientRect().top));
+    }
+    return { frames: prefixes.size, positions: positions.size };
+  });
+  expect(trace.frames).toBeGreaterThan(2);
+  expect(trace.positions).toBe(1);
+  await expect(typst).toContainText("$sqrt((x-y)^2) / 5$.");
+  await latex.focus();
+  await expect(page.getByRole("button", { name: "Play live preview" })).toBeVisible();
+  await replace(page, latex, "\\section{My own draft}");
+  await expect(typst).toHaveText("= My own draft");
 });
 
 test("small screens stack both editors and retain the controls", async ({ page }) => {
