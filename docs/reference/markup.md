@@ -9,3 +9,6 @@ A percent sign in Typst prose becomes `\%`. The nonbreaking space
 A Typst backslash before whitespace maps to a LaTeX double backslash.
 Keep the following whitespace. Optional spacing arguments are outside
 this mapping.
+
+Whole-line `//` comments become `%` comments. Their payload stays
+opaque. An extra `!` escapes an initial `!` or `|` in the payload.

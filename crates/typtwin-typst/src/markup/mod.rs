@@ -12,7 +12,7 @@ pub(super) fn read(
     source: &Span,
     policy: UnsupportedPolicy,
     parent: &Node<'_>,
-    _top: bool,
+    top: bool,
 ) -> Result<Markup, Diagnostic> {
     let mut body = Markup::default();
     let mut nodes = parent.children();
@@ -40,6 +40,13 @@ pub(super) fn read(
             Syntax::Link if policy == UnsupportedPolicy::Drop => Kind::Omitted,
             Syntax::Shorthand if span.text() == "~" => Kind::NonbreakingSpace,
             Syntax::Linebreak => Kind::Linebreak,
+            Syntax::LineComment if top && span.starts_line() => {
+                let range = span.range();
+                Kind::Comment(
+                    span.slice(range.start + 2..range.end)
+                        .expect("line comment"),
+                )
+            }
 
             _ => return Err(span.unsupported()),
         };

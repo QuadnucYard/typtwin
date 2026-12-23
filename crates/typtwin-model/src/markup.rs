@@ -59,4 +59,6 @@ pub enum Kind {
     Percent,
     /// Explicit forced break, separate from physical line endings.
     Linebreak,
+    /// Standalone line comment payload, excluding marker and line ending.
+    Comment(Span),
 }

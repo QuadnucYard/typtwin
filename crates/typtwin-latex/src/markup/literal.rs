@@ -1,6 +1,6 @@
 //! Preserve literal text and decode whole-line comment markers.
 
-use typtwin_model::{Diagnostic, Markup, Span};
+use typtwin_model::{Diagnostic, Item, Kind, Markup, Span};
 
 use crate::syntax::{Element, Syntax, locate};
 
@@ -9,10 +9,25 @@ pub(super) fn read(
     source: &Span,
     node: &Element,
     body: &mut Markup,
-    _top: bool,
+    top: bool,
 ) -> Result<(), Diagnostic> {
     let span = locate(source, node);
     match node.kind() {
+        Syntax::TokenComment if top && span.starts_line() => {
+            // Only remove an escape marker when it protects one of the
+            // two reserved payload prefixes.
+            let width = match span.text().as_bytes() {
+                [b'%', b'!', b'!' | b'|', ..] => 2,
+                [b'%', b'!' | b'|', ..] => return Err(span.unsupported()),
+                _ => 1,
+            };
+            let range = span.range();
+            let payload = span.slice(range.start + width..range.end).expect("comment");
+            body.0.push(Item {
+                span,
+                kind: Kind::Comment(payload),
+            });
+        }
         Syntax::TokenWord
         | Syntax::TokenWhiteSpace
         | Syntax::TokenLineBreak

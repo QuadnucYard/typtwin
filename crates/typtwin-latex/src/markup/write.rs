@@ -18,6 +18,15 @@ fn emit(body: &Markup, out: &mut Emission) {
             Kind::NonbreakingSpace => out.push("~", &item.span),
             Kind::Percent => out.push(r"\%", &item.span),
             Kind::Linebreak => out.push(r"\\", &item.span),
+            Kind::Comment(payload) => {
+                let marker = if payload.text().starts_with(['!', '|']) {
+                    "%!"
+                } else {
+                    "%"
+                };
+                out.push(marker, &item.span);
+                out.copy(payload);
+            }
         }
     }
 }

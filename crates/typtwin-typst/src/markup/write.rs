@@ -18,6 +18,10 @@ fn emit(body: &Markup, out: &mut Emission) {
             Kind::NonbreakingSpace => out.push("~", &item.span),
             Kind::Percent => out.push("%", &item.span),
             Kind::Linebreak => out.push(r"\", &item.span),
+            Kind::Comment(payload) => {
+                out.push("//", &item.span);
+                out.copy(payload);
+            }
         }
     }
 }

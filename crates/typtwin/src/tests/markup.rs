@@ -29,6 +29,17 @@ fn forced_breaks_are_distinct_from_line_endings() {
     }
     assert!(translate_fragment(Latex, r"A\\[1pt] B").is_err());
 }
+
+#[test]
+fn comment_payloads_are_opaque() {
+    for (from, src, out) in [
+        (Typst, "// #for\nBody", "% #for\nBody"),
+        (Latex, "% #for\nBody", "// #for\nBody"),
+    ] {
+        assert_eq!(translate_fragment(from, src).unwrap().text(), out);
+    }
+    assert!(translate_fragment(Typst, "Body // hidden").is_err());
+}
 #[test]
 fn nonbreaking_spaces_keep_their_neighbors() {
     for from in [Typst, Latex] {

@@ -64,6 +64,7 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
             (Kind::NonbreakingSpace, Kind::NonbreakingSpace) => {}
             (Kind::Percent, Kind::Percent) => {}
             (Kind::Linebreak, Kind::Linebreak) => {}
+            (Kind::Comment(left), Kind::Comment(right)) if left.text() == right.text() => {}
             _ => return Err(changed(&a.span)),
         }
     }
