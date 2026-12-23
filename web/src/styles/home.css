@@ -1,0 +1,186 @@
+:root {
+  --typst: #27d3cc;
+  --latex: #77e66b;
+  --text: #f6f8fc;
+  --muted: #b4bdcb;
+  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --sans: "Inter Variable", system-ui, sans-serif;
+  color-scheme: dark;
+  font-family: var(--sans);
+  background: #070a10;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse at 12% 47%, #072c301f, transparent 48%),
+    radial-gradient(ellipse at 94% 45%, #1636211c, transparent 50%),
+    linear-gradient(#06080e, #090d14 65%, #070a10);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+select {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--typst);
+  outline-offset: 4px;
+}
+.shell {
+  width: min(92%, 1400px);
+  margin-inline: auto;
+}
+
+.masthead,
+nav,
+nav a {
+  display: flex;
+  align-items: center;
+}
+.masthead {
+  --brand-size: clamp(1.7rem, 3vw, 2.9rem);
+  justify-content: space-between;
+  padding-top: clamp(22px, 2vw, 34px);
+}
+nav {
+  gap: clamp(1.5rem, 3.2vw, 3.4rem);
+  font-size: clamp(1rem, 1.45vw, 1.32rem);
+  letter-spacing: -0.028em;
+  color: #e0e3ed;
+}
+nav a {
+  padding-block: 0.5rem;
+  gap: 0.32em;
+  transition: color 160ms;
+}
+nav a:hover {
+  color: var(--typst);
+}
+nav a svg {
+  width: 0.82em;
+  height: 0.82em;
+}
+.hero {
+  text-align: center;
+  padding-top: clamp(52px, 4.7vw, 86px);
+  padding-bottom: clamp(44px, 4.1vw, 72px);
+}
+.title {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  position: relative;
+  pointer-events: none;
+  user-select: none;
+}
+h1 {
+  --cycle: 7.5s;
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: min(9.2vw, 144px);
+  font-weight: 760;
+  line-height: 1.12;
+  letter-spacing: -0.042em;
+  gap: 0.25em;
+  padding-right: 0.06em;
+}
+h1 span {
+  padding-inline: 0.08em;
+  margin-inline: -0.08em;
+  background-image: var(--ink);
+  background-clip: text;
+  filter: drop-shadow(0 0 0.18em var(--glow));
+  color: transparent;
+}
+.typst {
+  --ink: linear-gradient(168deg, #a4fff8 9%, #0cf4e5 34%, #06bdc3 61%, #4bfff1 82%);
+  --glow: #0ceada2b;
+  --outside: 100%;
+  --inside: 0%;
+}
+.latex {
+  --ink: linear-gradient(168deg, #ddffb0 9%, #87f86d 34%, #36c467 61%, #a0ff76 82%);
+  --glow: #63f25b2b;
+  --outside: 0%;
+  --inside: 100%;
+}
+.hero p {
+  margin: clamp(1rem, 1.45vw, 1.6rem) auto 0;
+  max-width: 91%;
+  font-size: clamp(1.05rem, 1.79vw, 1.73rem);
+  letter-spacing: -0.019em;
+  color: #ccd0dc;
+  text-wrap: balance;
+  line-height: 1.47;
+}
+#playground {
+  scroll-margin-top: 1.5rem;
+}
+.hint {
+  text-align: center;
+  color: #9eaabb;
+  margin: 0;
+  padding: 1.55rem 0.5rem 2rem;
+  font-size: clamp(0.84rem, 1.06vw, 1rem);
+  line-height: 1.6;
+  text-wrap: balance;
+}
+@media (max-width: 760px) {
+  .shell {
+    width: 93%;
+  }
+  .hero {
+    padding-block: clamp(44px, 9vw, 68px) clamp(30px, 6vw, 44px);
+  }
+  h1 {
+    font-size: 11.4vw;
+    gap: 0.21em;
+  }
+  .hero p {
+    max-width: min(93%, 28rem);
+    font-size: clamp(0.94rem, 3vw, 1.12rem);
+  }
+  .masthead {
+    --brand-size: clamp(1.26rem, 5.35vw, 1.75rem);
+  }
+  nav {
+    gap: clamp(0.7rem, 3.4vw, 1.5rem);
+    font-size: clamp(0.8rem, 3.1vw, 1rem);
+  }
+}
+@media (max-width: 375px) {
+  nav {
+    gap: 0.55rem;
+    font-size: 0.75rem;
+  }
+  .masthead {
+    --brand-size: 1.1rem;
+  }
+}
+@media (forced-colors: active) {
+  h1 span {
+    filter: none;
+    background: none;
+    color: CanvasText;
+  }
+}

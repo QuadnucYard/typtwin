@@ -37,4 +37,3 @@
 !/tests/suite/files/**/*.tex
 
 /crates/typtwin-wasm/pkg/
-!/web/scripts/*.mjs

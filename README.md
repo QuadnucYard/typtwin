@@ -10,3 +10,8 @@ round trip. Run `cargo run --locked -- convert --help` to see the
 See the [license](LICENSE) for terms of use.
 
 See the [documentation](docs/README.md) for supported syntax and verification.
+
+## Website
+
+Use pnpm 12 in `web`. Run `pnpm install --frozen-lockfile` followed by
+`pnpm dev`. The build uses the local [WASM package](docs/development/api/wasm.md).

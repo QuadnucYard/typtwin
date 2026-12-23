@@ -1,0 +1,75 @@
+<svg viewBox="0 0 160 80" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="conversion" gradientUnits="userSpaceOnUse" x1="4" x2="156">
+      <stop stop-color="#08eee5" />
+      <stop offset=".32" stop-color="#51ffeb" />
+      <stop offset=".5" stop-color="#cdfff0" />
+      <stop offset=".72" stop-color="#96ff96" />
+      <stop offset="1" stop-color="#65e86e" />
+    </linearGradient>
+    <linearGradient id="underpass" href="#conversion">
+      <stop stop-color="#09c9ce" />
+      <stop offset=".32" stop-color="#1eebcf" />
+      <stop offset=".5" stop-color="#126860" />
+      <stop offset=".7" stop-color="#52e786" />
+      <stop offset="1" stop-color="#66ed69" />
+    </linearGradient>
+    <!-- Opposite path directions let one animation carry light both ways. -->
+    <path id="to-latex" d="M12 40C40 40 45 10 80 40S120 40 148 40" pathLength="100" />
+    <path id="to-typst" d="M148 40C120 40 115 10 80 40S40 40 12 40" pathLength="100" />
+  </defs>
+
+  <path
+    class="filaments"
+    stroke="url(#conversion)"
+    d="M12 40C40 40 45 -5 80 40S120 40 148 40M148 40C120 40 115 -5 80 40S40 40 12 40"
+  />
+  <g stroke-width="8">
+    <use href="#to-typst" stroke="url(#underpass)" />
+    <use href="#to-latex" stroke="url(#conversion)" />
+  </g>
+  <g class="light" stroke="white" stroke-width="4" stroke-linecap="round">
+    <use href="#to-typst" />
+    <use href="#to-latex" />
+  </g>
+  <path
+    fill="url(#conversion)"
+    d="M3 40 34 9H49L18 40 49 71H34Z M157 40 126 9H111L142 40 111 71H126Z"
+  />
+</svg>
+
+<style>
+  svg {
+    width: 1.12em;
+    position: relative;
+    top: 0.04em;
+    overflow: visible;
+    filter: drop-shadow(0 0 0.105em #49fbd845);
+  }
+
+  .filaments {
+    stroke-width: 1.5;
+    opacity: 0.8;
+  }
+  .light {
+    opacity: 0;
+    stroke-dasharray: 11 110;
+    filter: drop-shadow(0 0 4px #defffb);
+  }
+
+  @media (forced-colors: active) {
+    svg {
+      filter: none;
+    }
+    .filaments,
+    .light {
+      display: none;
+    }
+    svg > path {
+      fill: CanvasText;
+    }
+    use {
+      stroke: CanvasText;
+    }
+  }
+</style>

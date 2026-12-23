@@ -1,0 +1,17 @@
+# Homepage sources and local build output
+!/.tool-versions
+!/*.json
+/package-lock.json
+!/pnpm-lock.yaml
+!/pnpm-workspace.yaml
+!/*.ts
+!/*.mjs
+!/public/*.svg
+!/src/**/*
+!/tests/*.ts
+!/scripts/*.mjs
+/node_modules/
+/.astro/
+/dist/
+/test-results/
+/playwright-report/

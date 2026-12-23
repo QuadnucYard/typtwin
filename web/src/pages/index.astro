@@ -1,0 +1,60 @@
+---
+import "@fontsource-variable/inter";
+import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/jetbrains-mono";
+import "../styles/home.css";
+import Brand from "../components/Brand.astro";
+import ConversionArrow from "../components/ConversionArrow.astro";
+import { github } from "../repository";
+
+const home = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const intro = "Convert document fragments in either direction. Keep both versions editable.";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#070a10" />
+    <meta
+      name="description"
+      content={`typtwin converts Typst and LaTeX in your browser. ${intro}`}
+    />
+    <link rel="icon" type="image/svg+xml" href={`${home}mark.svg`} />
+    <title>typtwin — Typst ↔ LaTeX</title>
+  </head>
+  <body>
+    <header class="masthead shell">
+      <Brand />
+      <nav aria-label="Main">
+        {github && (
+          <a href={github}>
+            GitHub
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M3 13 13 3M3 3h10v10"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </a>
+        )}
+      </nav>
+    </header>
+    <main>
+      <div class="hero">
+        <div class="title">
+          <h1 aria-label="Typst to LaTeX and back">
+            <span class="typst">Typst</span>
+            <ConversionArrow />
+            <span class="latex">LaTeX</span>
+          </h1>
+        </div>
+        <p>{intro}</p>
+      </div>
+    </main>
+  </body>
+</html>

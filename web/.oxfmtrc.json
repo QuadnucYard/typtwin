@@ -1,0 +1,4 @@
+{
+  "ignorePatterns": [".astro", "dist", "playwright-report", "test-results", "pnpm-lock.yaml"],
+  "sortImports": true
+}
