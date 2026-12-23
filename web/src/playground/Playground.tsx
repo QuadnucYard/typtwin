@@ -37,13 +37,16 @@ export default function Playground() {
               key={side}
               side={side}
               text={textOf(state, side)}
+              copyText={textOf(state, side)}
               locked={side !== input.from && peerLocked(state)}
+              failed={failed}
+              issues={side === input.from ? issues : undefined}
               onEdit={(source) => dispatch({ type: "edit", from: side, source })}
             />
           ))}
         </div>
         <div className={css.toolbar}>
-          <output className={css.status} aria-live="polite">
+          <output className={css.status} data-failed={failed} aria-live="polite">
             {pending ? (
               "Checking…"
             ) : result === "unavailable" ? (

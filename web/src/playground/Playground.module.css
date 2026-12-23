@@ -95,6 +95,31 @@
   color: var(--accent);
 }
 
+.outdated {
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+.panel .copy {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  margin-inline: auto -0.4em;
+  padding-inline: 0.4em;
+}
+
+.copy output {
+  font-size: 0.8em;
+}
+
+.copy output:empty {
+  display: none;
+}
+
+.panel .copy:hover:enabled {
+  color: var(--accent);
+  background: #ffffff0b;
+}
+
 .host,
 .fallback {
   font: 400 clamp(0.92rem, 1.77cqi, 1.55rem) / 1.85 var(--mono);
@@ -161,6 +186,33 @@
 .host :global(.cm-line) ::selection,
 .host :global(.cm-line)::selection {
   background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.issues {
+  list-style: none;
+  margin: 0;
+  padding: 0.5em var(--padding);
+  background: #ffb56708;
+  border-top: 1px solid var(--line);
+  font-size: 0.84em;
+  max-height: 10rem;
+  overflow: auto;
+}
+
+.issues button {
+  align-items: baseline;
+  padding: 0.25em 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.issues svg,
+.issues strong {
+  color: #ffcf8a;
+}
+
+.issues button:hover {
+  text-decoration: underline;
 }
 
 .toolbar {

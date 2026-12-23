@@ -7,3 +7,7 @@ module have loaded, editing works offline.
 
 If a conversion fails, correct the source. The other pane retains
 the last result. Retry a failed module download without reloading.
+
+Select a diagnostic to jump to its source. Copy a current result
+with the button above its pane. Copying an outdated translation
+is disabled until the input passes verification.

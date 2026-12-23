@@ -1,23 +1,105 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { Annotation, Compartment, EditorState, Transaction } from "@codemirror/state";
+import { diagnosticCount, setDiagnostics, type Diagnostic as Marker } from "@codemirror/lint";
+import { Annotation, Compartment, EditorState, Text, Transaction } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers } from "@codemirror/view";
-import { useEffectEvent, useLayoutEffect, useRef } from "react";
+import { Check, Copy, TriangleAlert } from "lucide-react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
-import type { Language } from "../converter/client";
+import type { Diagnostic, Language } from "../converter/client";
 import { languages } from "./session";
 
 import css from "./Playground.module.css";
 
 const external = Annotation.define<boolean>();
 const presentation = new Compartment();
+function markers(diagnostics: Diagnostic[], failed: boolean): Marker[] {
+  const result: Marker[] = [];
+  for (const item of diagnostics) {
+    result.push({
+      from: item.from,
+      to: item.to,
+      severity: failed ? "error" : "warning",
+      message: `${item.code} · ${item.message}. ${item.help}`,
+    });
+    if (item.related)
+      result.push({
+        ...item.related,
+        severity: "info",
+        message: "First declared here",
+      });
+  }
+  return result;
+}
+
+function located(issues: Diagnostic[], text: string) {
+  const doc = Text.of(text.split("\n"));
+  let cursor = 0;
+  let column = 1;
+  return issues.map((issue) => {
+    const line = doc.lineAt(issue.from);
+    // Rust reports warnings in source order. Count Unicode scalars only in
+    // the new part of the line, even when several ranges overlap.
+    if (cursor < line.from) {
+      cursor = line.from;
+      column = 1;
+    }
+    column += Array.from(text.slice(cursor, issue.from)).length;
+    cursor = issue.from;
+    return { issue, location: `${line.number}:${column}` };
+  });
+}
+
 interface Props {
   side: Language;
   text: string;
+  copyText: string;
   locked: boolean;
+  failed: boolean;
+  issues?: Diagnostic[];
   onEdit: (source: string) => void;
 }
 
-export default function EditorPane({ side, text, locked, onEdit }: Props) {
+function CopySource({ text, label, locked }: { text: string; label: string; locked: boolean }) {
+  const [feedback, setFeedback] = useState("");
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(""), 1800);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setFeedback("Copied");
+    } catch {
+      setFeedback("Copy failed");
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className={css.copy}
+      aria-label={`Copy ${label}`}
+      title={`Copy ${label}`}
+      disabled={locked}
+      onClick={() => void copy()}
+    >
+      <output>{feedback}</output>
+      {feedback === "Copied" ? <Check /> : <Copy />}
+    </button>
+  );
+}
+
+export default function EditorPane({
+  side,
+  text,
+  copyText,
+  locked,
+  failed,
+  issues,
+  onEdit,
+}: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
   const emit = useEffectEvent(onEdit);
@@ -66,17 +148,46 @@ export default function EditorPane({ side, text, locked, onEdit }: Props) {
         EditorState.readOnly.of(locked),
       ]),
     });
-  }, [text, locked, label]);
+    if (issues?.length || diagnosticCount(view.state)) {
+      view.dispatch(setDiagnostics(view.state, markers(issues ?? [], failed)));
+    }
+  }, [text, locked, label, issues, failed]);
+
+  function select({ from, to }: Diagnostic) {
+    const view = editor.current;
+    if (!view) return;
+    view.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true });
+    view.focus();
+  }
 
   return (
     <section className={css.pane} data-language={side} aria-label={label}>
       <div className={css.heading}>
         <h3>{label}</h3>
+        {locked && failed && <span className={css.outdated}>Outdated</span>}
+        <CopySource text={copyText} label={label} locked={locked} />
       </div>
       <div className={css.host} ref={host} />
       <pre aria-hidden="true" className={css.fallback}>
         {text}
       </pre>
+      {issues?.length ? (
+        <ul className={css.issues} aria-live="polite">
+          {located(issues, text).map(({ issue, location }) => (
+            <li key={`${issue.code}-${issue.from}-${issue.to}`}>
+              <button type="button" onClick={() => select(issue)}>
+                <TriangleAlert />
+                <span>
+                  <strong>
+                    {location} · {issue.code}
+                  </strong>{" "}
+                  {issue.message}. {issue.help}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

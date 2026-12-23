@@ -11,7 +11,7 @@
     "lint": "oxlint --type-aware --type-check --deny-warnings",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "test": "pnpm run wasm && vitest run --passWithNoTests",
+    "test": "pnpm run wasm && vitest run",
     "test:e2e": "playwright test",
     "typecheck": "astro sync && tsc -p tsconfig.astro.json --noEmit --runExternalCode",
     "check": "pnpm test && pnpm run typecheck && pnpm run lint && pnpm run fmt:check"

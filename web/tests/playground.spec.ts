@@ -33,6 +33,27 @@ test("first conversion survives a slow WASM download and both editors work offli
   await replace(page, latex, "$\\frac{a+b}{c}$");
   await expect(typst).toHaveText("$frac(a+b, c)$");
 });
+test("diagnostics select Unicode source ranges and stale results are clearly marked", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const { typst, latex } = editors(page);
+  await replace(page, typst, "$x$");
+  await expect(latex).toHaveText("$x$");
+  await replace(page, typst, "π 🌱 #for i in (1, 2) [Hello]");
+  await page.getByRole("button", { name: /1:5 · E_UNSUPPORTED/ }).click();
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("#for");
+  await expect(page.getByText("Outdated")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy LaTeX" })).toBeDisabled();
+  await expect(latex).toHaveAttribute("aria-readonly", "true");
+  await expect(latex).toHaveText("$x$");
+  await replace(page, typst, "$x/y$");
+  await expect(page.getByText("Verified with warnings")).toBeVisible();
+  await expect(page.getByText(/W_CANONICAL/)).toBeVisible();
+  await expect(latex).toHaveText("$\\frac{x}{y}$");
+  await expect(latex).toHaveAttribute("aria-readonly", "false");
+});
+
 test("a failed download can be retried", async ({ page, context }) => {
   await context.route("**/*.wasm", (route) => route.abort(), { times: 1 });
   await page.goto("./");
