@@ -1,6 +1,7 @@
 //! Read and write Typst without evaluation.
 
 mod markup;
+mod math;
 mod syntax;
 
 pub use markup::write;

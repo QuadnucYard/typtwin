@@ -1,6 +1,7 @@
 //! Read and write LaTeX without macro expansion.
 
 mod markup;
+mod math;
 mod syntax;
 
 pub use markup::write;

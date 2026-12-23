@@ -1,0 +1,113 @@
+//! Interpret concrete formula siblings without expanding TeX commands.
+
+mod write;
+
+use typtwin_model::{Diagnostic, Kind, Math, Span};
+pub(super) use write::emit;
+
+use crate::syntax::{Element, Syntax, locate, tokens};
+
+/// Match the concrete delimiter pair. MiTeX uses the same token kinds
+/// for several spellings, including unsupported double dollars.
+pub(super) fn equation(source: &Span, node: &Element, _top: bool) -> Result<Kind, Diagnostic> {
+    let children: Vec<_> = node
+        .as_node()
+        .expect("formula node")
+        .children_with_tokens()
+        .collect();
+    let Some((open, rest)) = children.split_first() else {
+        return Err(locate(source, node).unsupported());
+    };
+    let (display, end, spelling) = match (open.kind(), locate(source, open).text()) {
+        (Syntax::TokenDollar, "$") => (false, Syntax::TokenDollar, "$"),
+        _ => return Err(locate(source, open).unsupported()),
+    };
+    // Read the arguments first so an incomplete fraction still identifies
+    // its missing group even if the closing delimiter is missing too.
+    let closed = rest
+        .last()
+        .is_some_and(|n| n.kind() == end && locate(source, n).text() == spelling);
+    let contents = if closed {
+        &rest[..rest.len() - 1]
+    } else {
+        rest
+    };
+    let start = locate(source, open).range().end;
+    let body = sequence(source, contents, start, 0)?;
+    if !closed {
+        return Err(source.at(locate(source, node).range().end).unsupported());
+    }
+    Ok(Kind::Equation { display, body })
+}
+
+/// Each command consumes its own groups. A punctuation symbol never
+/// owns a sibling and never requires an operand on either side.
+pub(super) fn sequence(
+    source: &Span,
+    contents: &[Element],
+    offset: usize,
+    depth: usize,
+) -> Result<Math, Diagnostic> {
+    let nodes = tokens(contents);
+    let (Some(first), Some(last)) = (nodes.first(), nodes.last()) else {
+        return Err(source.at(offset).unsupported());
+    };
+    let span = locate(source, first).through(&locate(source, last));
+    Math::sequence(span, read_parts(source, &nodes, depth)?)
+}
+
+/// Read neighboring terms without crossing an argument boundary.
+fn read_parts(
+    source: &Span,
+    mut nodes: &[Element],
+    _depth: usize,
+) -> Result<Vec<Math>, Diagnostic> {
+    let mut parts = Vec::new();
+    while let Some((node, rest)) = nodes.split_first() {
+        nodes = rest;
+        let span = locate(source, node);
+        match node.kind() {
+            Syntax::TokenWhiteSpace if span.text().bytes().all(|b| matches!(b, b' ' | b'\t')) => {
+                parts.push(Math::Literal(span))
+            }
+            Syntax::TokenComma | Syntax::TokenSlash => parts.push(Math::Literal(span)),
+            Syntax::ItemCmd if span.text() == r"\%" => {
+                parts.push(Math::Literal(span.at(span.range().start + 1)))
+            }
+            Syntax::TokenWord => word(span, &mut parts)?,
+            _ => return Err(span.unsupported()),
+        }
+    }
+    Ok(parts)
+}
+
+/// TeX can group many neighboring atoms into one token. Scan digit
+/// runs and their optional decimal tail before splitting punctuation.
+fn word(word: Span, parts: &mut Vec<Math>) -> Result<(), Diagnostic> {
+    let bytes = word.text().as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let start = i;
+        let first = bytes[i];
+        if first.is_ascii_digit() {
+            while bytes.get(i).is_some_and(u8::is_ascii_digit) {
+                i += 1;
+            }
+            if bytes.get(i) == Some(&b'.') && bytes.get(i + 1).is_some_and(u8::is_ascii_digit) {
+                i += 1;
+                while bytes.get(i).is_some_and(u8::is_ascii_digit) {
+                    i += 1;
+                }
+            }
+        } else if first.is_ascii_alphabetic() || b"+-=.:?|<>".contains(&first) {
+            i += 1;
+        } else {
+            return Err(word.at(word.range().start + i).unsupported());
+        }
+        let offset = word.range().start;
+        parts.push(Math::Literal(
+            word.slice(offset + start..offset + i).expect("ASCII term"),
+        ));
+    }
+    Ok(())
+}

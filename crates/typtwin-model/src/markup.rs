@@ -1,6 +1,6 @@
 //! Document structure and the boundaries of editable markup.
 
-use crate::Span;
+use crate::{Math, Span};
 
 /// A complete document fragment, including its physical whitespace.
 #[derive(Debug)]
@@ -80,6 +80,14 @@ pub enum Style {
 /// Construct boundaries retained for independent verification.
 #[derive(Debug)]
 pub enum Kind {
+    /// A formula with its inline or display placement.
+    Equation {
+        /// True for a block formula.
+        display: bool,
+        /// Math terms without the surrounding delimiters.
+        body: Math,
+    },
+
     /// Literal prose or whitespace, preserved byte for byte.
     Text,
     /// A complete unsupported construct accepted only in explicit drop mode.

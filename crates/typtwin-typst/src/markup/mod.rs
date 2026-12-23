@@ -8,7 +8,10 @@ use typtwin_model::{
 };
 pub use write::write;
 
-use crate::syntax::{Node, Syntax, locate, statement_start};
+use crate::{
+    math,
+    syntax::{Node, Syntax, locate, statement_start},
+};
 
 /// Preserve spacing even across an intentionally omitted expression.
 pub(super) fn read(
@@ -26,6 +29,7 @@ pub(super) fn read(
                 prose(&mut body, span)?;
                 continue;
             }
+            Syntax::Equation => math::equation(source, &node, top)?,
             Syntax::Hash => {
                 let expr = nodes.next().ok_or_else(|| span.unsupported())?;
                 // The hash alone cannot delimit the expression. Refuse parser recovery

@@ -4,12 +4,14 @@ mod diagnostic;
 mod emission;
 mod literal;
 mod markup;
+mod math;
 mod rules;
 mod source;
 
 pub use diagnostic::{Diagnostic, Related, Severity};
 pub use emission::Emission;
-pub use literal::inline_code;
+pub use literal::{decimal, inline_code, is_integer, is_math_literal};
 pub use markup::{Fragment, Item, Kind, ListItem, ListKind, Markup, Style};
+pub use math::Math;
 pub use rules::{Language, TranslationOptions, UnsupportedPolicy};
 pub use source::Span;

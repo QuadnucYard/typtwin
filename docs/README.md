@@ -3,6 +3,7 @@
 ## Reference
 
 - [Markup](reference/markup.md)
+- [Mathematics](reference/math.md)
 - [Round trips](reference/round-trip.md)
 - [Diagnostics](reference/diagnostics.md)
 - [Command line](reference/cli.md)

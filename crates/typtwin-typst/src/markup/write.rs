@@ -2,6 +2,8 @@
 
 use typtwin_model::{Emission, Fragment, Kind, ListKind, Markup, Style};
 
+use crate::math;
+
 /// Emit the fragment with the original outer whitespace.
 pub fn write(fragment: &Fragment) -> Emission {
     let mut out = Emission::default();
@@ -13,6 +15,13 @@ pub fn write(fragment: &Fragment) -> Emission {
 fn emit(body: &Markup, out: &mut Emission) {
     for item in &body.0 {
         match &item.kind {
+            Kind::Equation { display, body } => {
+                let (open, close) = if *display { ("$ ", " $") } else { ("$", "$") };
+                out.push(open, &item.span);
+                math::emit(body, out);
+                out.push(close, &item.span);
+            }
+
             Kind::Text => out.copy(&item.span),
             Kind::Omitted => out.omit(&item.span),
             Kind::NonbreakingSpace => out.push("~", &item.span),

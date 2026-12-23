@@ -1,6 +1,6 @@
 //! Independent checks over analyzed inputs. No writer is used here.
 
-use typtwin_model::{Diagnostic, Fragment, Kind, Markup, Span};
+use typtwin_model::{Diagnostic, Fragment, Kind, Markup, Math, Span};
 
 /// Require tokens and gaps to partition exactly one snapshot.
 /// Contiguity plus snapshot identity proves that the slices reproduce it.
@@ -46,6 +46,13 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
     for b in &target.0 {
         let a = source.next().ok_or_else(|| changed(owner))?;
         match (&a.kind, &b.kind) {
+            (
+                Kind::Equation { display, body },
+                Kind::Equation {
+                    display: other,
+                    body: target,
+                },
+            ) if display == other => math(body, target, &a.span)?,
             (Kind::Text, Kind::Text) => {
                 let mut remaining = b
                     .span
@@ -103,6 +110,29 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
     }
     if source.next().is_some() {
         return Err(changed(owner));
+    }
+    Ok(())
+}
+
+/// Compare each body only after confirming that both wrappers agree.
+fn math(input: &Math, target: &Math, owner: &Span) -> Result<(), Diagnostic> {
+    match (input, target) {
+        (Math::Literal(left), Math::Literal(right)) if left.text() == right.text() => {}
+        (Math::Sequence { parts, .. }, Math::Sequence { parts: other, .. }) => {
+            terms(parts, other, owner)?
+        }
+        _ => return Err(changed(owner)),
+    }
+    Ok(())
+}
+
+/// Preserve sibling count and order, including the boundaries between arguments.
+fn terms(left: &[Math], right: &[Math], owner: &Span) -> Result<(), Diagnostic> {
+    if left.len() != right.len() {
+        return Err(changed(owner));
+    }
+    for (a, b) in left.iter().zip(right) {
+        math(a, b, a.span())?;
     }
     Ok(())
 }

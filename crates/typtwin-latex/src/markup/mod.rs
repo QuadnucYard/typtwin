@@ -7,7 +7,10 @@ mod write;
 use typtwin_model::{Diagnostic, Item, Kind, Markup, Span, Style, UnsupportedPolicy, inline_code};
 pub use write::write;
 
-use crate::syntax::{Element, Syntax, argument, locate, tokens};
+use crate::{
+    math,
+    syntax::{Element, Syntax, argument, locate, tokens},
+};
 
 /// LaTeX names indexed by heading depth minus one.
 const HEADINGS: [&str; 3] = [r"\section", r"\subsection", r"\subsubsection"];
@@ -44,6 +47,10 @@ pub(super) fn read(
                     kind: Kind::Omitted,
                 });
             }
+            Syntax::ItemFormula => body.0.push(Item {
+                kind: math::equation(source, node, top)?,
+                span,
+            }),
             Syntax::TokenTilde => body.0.push(Item {
                 span,
                 kind: Kind::NonbreakingSpace,

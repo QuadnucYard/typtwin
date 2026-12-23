@@ -59,6 +59,24 @@ pub fn inline_code(text: &str) -> bool {
             .all(|c| (b' '..=b'~').contains(&c) && !b"\\^~{}#$%&`".contains(&c))
 }
 
+/// Check a nonempty run of ASCII digits without converting its value.
+pub fn is_integer(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// Recognize one ASCII letter or an unsigned number in either
+/// language. Keep the text in its span so leading zeros and long runs survive.
+pub fn is_math_literal(text: &str) -> bool {
+    matches!(text.as_bytes(), [b'a'..=b'z' | b'A'..=b'Z']) || is_integer(text) || decimal(text)
+}
+
+/// Recognize a complete measurement without interpreting the number.
+/// Keep both digit runs exactly as written.
+pub fn decimal(text: &str) -> bool {
+    text.split_once('.')
+        .is_some_and(|(whole, fraction)| is_integer(whole) && is_integer(fraction))
+}
+
 #[cfg(test)]
 mod tests {
     use crate::Span;
