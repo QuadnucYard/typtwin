@@ -9,12 +9,20 @@ pub(super) use write::emit;
 use crate::syntax::{Node, Syntax, locate};
 
 /// Read the complete dollar pair and retain the equation placement.
-pub(super) fn equation(source: &Span, node: &Node<'_>, _top: bool) -> Result<Kind, Diagnostic> {
+pub(super) fn equation(source: &Span, node: &Node<'_>, top: bool) -> Result<Kind, Diagnostic> {
     let unsupported = || locate(source, node).unsupported();
     let equation = node.get().cast::<Equation>().ok_or_else(unsupported)?;
     let children: Vec<_> = node.children().collect();
     let (open, body, close, display) = match children.as_slice() {
         [open, body, close] if !equation.block() => (open, body, close, false),
+        [open, left, body, right, close]
+            if top
+                && equation.block()
+                && locate(source, left).text() == " "
+                && locate(source, right).text() == " " =>
+        {
+            (open, body, close, true)
+        }
         _ => return Err(unsupported()),
     };
     if open.kind() != Syntax::Dollar

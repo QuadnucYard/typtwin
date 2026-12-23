@@ -10,3 +10,8 @@ A spelling can be valid in its own language and still need a new
 mapping. For instance, adjacent LaTeX letters can become a single
 Typst name. If the target would change their identity, the converter
 withholds the result.
+
+## Display placement
+
+One space inside each dollar delimiter selects a Typst display.
+Its LaTeX counterpart uses `\[` and `\]`. Headings use inline math.

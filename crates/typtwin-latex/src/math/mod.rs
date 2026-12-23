@@ -9,7 +9,7 @@ use crate::syntax::{Element, Syntax, locate, tokens};
 
 /// Match the concrete delimiter pair. MiTeX uses the same token kinds
 /// for several spellings, including unsupported double dollars.
-pub(super) fn equation(source: &Span, node: &Element, _top: bool) -> Result<Kind, Diagnostic> {
+pub(super) fn equation(source: &Span, node: &Element, top: bool) -> Result<Kind, Diagnostic> {
     let children: Vec<_> = node
         .as_node()
         .expect("formula node")
@@ -20,6 +20,7 @@ pub(super) fn equation(source: &Span, node: &Element, _top: bool) -> Result<Kind
     };
     let (display, end, spelling) = match (open.kind(), locate(source, open).text()) {
         (Syntax::TokenDollar, "$") => (false, Syntax::TokenDollar, "$"),
+        (Syntax::TokenBeginMath, r"\[") if top => (true, Syntax::TokenEndMath, r"\]"),
         _ => return Err(locate(source, open).unsupported()),
     };
     // Read the arguments first so an incomplete fraction still identifies
