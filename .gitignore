@@ -35,3 +35,6 @@
 !/tests/src/**/*.rs
 !/tests/suite/files/**/*.typ
 !/tests/suite/files/**/*.tex
+
+/crates/typtwin-wasm/pkg/
+!/web/scripts/*.mjs
