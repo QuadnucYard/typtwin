@@ -188,6 +188,7 @@ impl Case {
                 text,
                 TranslationOptions {
                     unsupported: UnsupportedPolicy::Drop,
+                    ..TranslationOptions::default()
                 },
             )
         } else {

@@ -19,6 +19,7 @@ pub(super) fn call(
     let (group, first) = operand(source, nodes, name.range().end, depth + 1)?;
     let (last, denominator) = operand(source, nodes, group.range().end, depth + 1)?;
     Ok(Math::Fraction(Box::new(Fraction {
+        notation: None,
         span: name.through(&last),
         numerator: first,
         denominator,

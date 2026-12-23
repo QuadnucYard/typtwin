@@ -34,4 +34,18 @@ pub enum UnsupportedPolicy {
 pub struct TranslationOptions {
     /// Whether an identifiable unsupported construct may be omitted.
     pub unsupported: UnsupportedPolicy,
+    /// Preferred notation in generated Typst.
+    pub typst_fraction_style: TypstFractionStyle,
+}
+
+/// Select the return spelling of each fraction independently.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum TypstFractionStyle {
+    /// Use a slash for two single terms, and a call for sequences or nested fractions.
+    #[default]
+    Auto,
+    /// Use a two-argument function call.
+    Frac,
+    /// Use a slash, grouping only where needed to preserve operand boundaries.
+    Slash,
 }

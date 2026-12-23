@@ -2,9 +2,11 @@
 
 mod markup;
 mod math;
+mod normalization;
 mod syntax;
 
 pub use markup::write;
+pub use normalization::normalizations;
 use syntax::{Node, collect_leaves};
 use typst_syntax::parse;
 use typtwin_model::{Diagnostic, Fragment, Span, UnsupportedPolicy};

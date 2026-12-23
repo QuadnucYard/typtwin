@@ -97,6 +97,21 @@ fn fractions_keep_their_boundaries() {
 }
 
 #[test]
+fn slash_keep_their_boundaries() {
+    let typ = "$1.25 / 2.5$";
+    let tex = "$\\frac{1.25}{2.5}$";
+    for (from, source, target, broken) in [
+        (Typst, typ, tex, "$1 /$"),
+        (Latex, tex, typ, "$\\frac{}{1}$"),
+    ] {
+        let output = translate_fragment(from, source).unwrap();
+        assert_eq!(output.text(), target);
+        assert!(output.warnings().is_empty());
+        assert!(translate_fragment(from, broken).is_err(), "{broken}");
+    }
+}
+
+#[test]
 fn alternate_delimiters_warn_at_the_authored_formula() {
     let output = translate_fragment(Latex, r"π \(x\)").unwrap();
     assert_eq!(output.text(), "π $x$");
@@ -109,6 +124,25 @@ fn reversing_fraction_slots_changes_the_equation() {
     let source = typst::read("$frac(1, 2)$").unwrap();
     let swapped = latex::read(r"$\frac{2}{1}$").unwrap();
     assert!(compare(&source, &swapped).is_err());
+}
+
+#[test]
+fn style_is_selected_per_fraction() {
+    use crate::{TranslationOptions, TypstFractionStyle, translate_fragment_with_options};
+    for (style, expected) in [
+        (TypstFractionStyle::Auto, "$frac(x + y, z)$"),
+        (TypstFractionStyle::Slash, "$(x + y) / z$"),
+        (TypstFractionStyle::Frac, "$frac(x + y, z)$"),
+    ] {
+        let options = TranslationOptions {
+            typst_fraction_style: style,
+            ..TranslationOptions::default()
+        };
+        let out = translate_fragment_with_options(Latex, r"$\frac{x + y}{z}$", options).unwrap();
+        assert_eq!(out.text(), expected);
+        let back = translate_fragment_with_options(Typst, expected, options).unwrap();
+        assert!(back.warnings().is_empty());
+    }
 }
 
 #[test]

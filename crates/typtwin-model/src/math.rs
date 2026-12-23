@@ -6,9 +6,26 @@ use crate::{Diagnostic, Language, Span, Symbol};
 /// be resolved, emitted, compared and dropped on the caller's stack.
 pub const MAX_MATH_DEPTH: usize = 64;
 
+/// Concrete Typst notation, independent of the policy that selected it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FractionNotation {
+    /// A two-argument function call.
+    Call,
+    /// A slash with a single space on each side.
+    Slash {
+        /// Parentheses consumed by the parser around the numerator.
+        left: bool,
+        /// Parentheses consumed by the parser around the denominator.
+        right: bool,
+    },
+}
+
 /// Two ordered operands with their enclosing fraction.
 #[derive(Debug)]
 pub struct Fraction {
+    /// Original spelling. Irregular slash spacing and LaTeX input
+    /// cannot match any canonical Typst notation.
+    pub notation: Option<FractionNotation>,
     /// The full fraction, including its argument delimiters.
     pub span: Span,
     /// First argument, without grouping syntax.

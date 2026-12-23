@@ -1,18 +1,20 @@
 //! Emit editable Typst markup.
 
-use typtwin_model::{Diagnostic, Emission, Fragment, Kind, ListKind, Markup, Severity, Style};
+use typtwin_model::{
+    Diagnostic, Emission, Fragment, Kind, ListKind, Markup, Severity, Style, TypstFractionStyle,
+};
 
 use crate::math;
 
 /// Emit the fragment with the original outer whitespace.
-pub fn write(fragment: &Fragment) -> Emission {
+pub fn write(fragment: &Fragment, style: TypstFractionStyle) -> Emission {
     let mut out = Emission::default();
-    emit(&fragment.body, &mut out);
+    emit(&fragment.body, &mut out, style);
     out
 }
 
 /// Emit sibling constructs without inserting separators.
-fn emit(body: &Markup, out: &mut Emission) {
+fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
     for item in &body.0 {
         match &item.kind {
             Kind::Equation { display, body } => {
@@ -29,7 +31,7 @@ fn emit(body: &Markup, out: &mut Emission) {
                     });
                 }
                 out.push(open, &item.span);
-                math::emit(body, out);
+                math::emit(body, out, style);
                 out.push(close, &item.span);
             }
 
@@ -48,7 +50,7 @@ fn emit(body: &Markup, out: &mut Emission) {
                 label,
             } => {
                 out.push(["= ", "== ", "=== "][level - 1], &item.span);
-                emit(title, out);
+                emit(title, out, style);
                 if let Some(key) = label {
                     out.push(" <", key);
                     out.copy(key);
@@ -58,7 +60,7 @@ fn emit(body: &Markup, out: &mut Emission) {
             Kind::Styled(format, inner) => {
                 let mark = if *format == Style::Strong { "*" } else { "_" };
                 out.push(mark, &item.span);
-                emit(inner, out);
+                emit(inner, out, style);
                 out.push(mark, &item.span);
             }
             Kind::Code(code) => {
@@ -80,7 +82,7 @@ fn emit(body: &Markup, out: &mut Emission) {
                             out.push(": ", &item.span);
                         }
                     }
-                    emit(&entry.body, out);
+                    emit(&entry.body, out, style);
                 }
             }
             Kind::Reference(key) => {

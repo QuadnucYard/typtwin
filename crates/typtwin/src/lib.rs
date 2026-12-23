@@ -5,7 +5,8 @@ mod tests;
 
 use typtwin_latex as latex;
 pub use typtwin_model::{
-    Diagnostic, Language, Related, Severity, Span, TranslationOptions, UnsupportedPolicy,
+    Diagnostic, Language, Related, Severity, Span, TranslationOptions, TypstFractionStyle,
+    UnsupportedPolicy,
 };
 use typtwin_model::{Emission, Fragment};
 use typtwin_typst as typst;
@@ -65,13 +66,23 @@ fn translate(
     options: TranslationOptions,
 ) -> Result<FragmentOutput, Diagnostic> {
     let input = read(from, source, options.unsupported)?;
-    let emitted = match from {
+    let mut emitted = match from {
         Language::Typst => latex::write(&input),
-        Language::Latex => typst::write(&input),
+        Language::Latex => typst::write(&input, options.typst_fraction_style),
     };
     let target = read(from.other(), &emitted.text, UnsupportedPolicy::Error)
         .map_err(|e| readback_error(&input, &emitted, &e))?;
     compare(&input, &target)?;
+    if from == Language::Typst {
+        emitted.warnings.extend(typst::normalizations(
+            &input.body,
+            options.typst_fraction_style,
+        ));
+        emitted
+            .warnings
+            .sort_by_key(|warning| warning.primary.range().start);
+    }
+
     Ok(FragmentOutput {
         text: emitted.text,
         warnings: emitted.warnings,

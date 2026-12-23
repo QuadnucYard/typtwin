@@ -1,7 +1,7 @@
 //! Read named calls and keep each argument within its own delimiters.
 
 use typst_syntax::ast::MathCall;
-use typtwin_model::{Diagnostic, Fence, Fraction, Language, Math, Span, Symbol};
+use typtwin_model::{Diagnostic, Fence, Fraction, FractionNotation, Language, Math, Span, Symbol};
 
 use super::{implicit_call, sequence};
 use crate::syntax::{Node, Syntax, locate};
@@ -76,6 +76,7 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
         return Err(unsupported());
     }
     Ok(Math::Fraction(Box::new(Fraction {
+        notation: Some(FractionNotation::Call),
         span,
         numerator: operand(source, first, depth)?,
         denominator: operand(source, second, depth)?,

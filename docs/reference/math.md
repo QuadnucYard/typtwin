@@ -35,3 +35,9 @@ space at each end. Set braces are escaped in LaTeX.
 The `frac` call has two ordered arguments separated by a comma
 and a space. Each corresponds to a separate braced argument in
 `\frac`. Nested calls retain their own delimiters.
+
+The Typst reader also accepts slash fractions. `Auto` uses a spaced
+slash for simple terms and a call for compound operands. `Frac` uses
+calls throughout. `Slash` uses parentheses where the operand would
+otherwise change scope. A change in return spelling produces a
+located warning for that fraction.

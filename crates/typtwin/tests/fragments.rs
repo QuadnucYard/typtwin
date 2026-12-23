@@ -33,6 +33,7 @@ fn preserve_empty_and_mixed_whitespace_inputs() {
 fn omissions_require_explicit_consent_and_an_exact_span() {
     let options = TranslationOptions {
         unsupported: UnsupportedPolicy::Drop,
+        ..TranslationOptions::default()
     };
     for (from, statement) in [
         (Typst, "#for i in (1, 2) [Hello]"),

@@ -1,9 +1,16 @@
 //! Emit notation from verified term boundaries.
 
-use typtwin_model::{Emission, Language, Math};
+use typtwin_model::{Emission, FractionNotation, Language, Math, TypstFractionStyle};
 
-/// Emit a complete term without consuming adjacent items.
-pub(crate) fn emit(body: &Math, out: &mut Emission) {
+use super::notation::{fraction, siblings};
+
+/// Emit an entire argument or formula with no following sibling.
+pub(crate) fn emit(body: &Math, out: &mut Emission, style: TypstFractionStyle) {
+    emit_term(body, out, style, None);
+}
+
+/// Pass the next token to the last script in a compact math sequence.
+fn emit_term(body: &Math, out: &mut Emission, style: TypstFractionStyle, next: Option<char>) {
     match body {
         Math::Literal(span) if span.text() == "/" => out.push(r"\/", span),
         Math::Literal(span) => out.copy(span),
@@ -17,29 +24,53 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
         } => {
             let (left, right) = fence.pair(Language::Typst);
             if let Some(head) = head {
-                emit(head, out);
+                emit(head, out, style);
             }
             out.push(left, span);
             if *padded {
                 out.push(" ", span);
             }
-            emit(body, out);
+            emit(body, out, style);
             if *padded {
                 out.push(" ", span);
             }
             out.push(right, span);
         }
-        Math::Fraction(frac) => {
-            out.push("frac(", &frac.span);
-            emit(&frac.numerator, out);
-            out.push(", ", &frac.span);
-            emit(&frac.denominator, out);
-            out.push(")", &frac.span);
-        }
+        Math::Fraction(frac) => match fraction(frac, style, next) {
+            FractionNotation::Call => {
+                out.push("frac(", &frac.span);
+                emit(&frac.numerator, out, style);
+                out.push(", ", &frac.span);
+                emit(&frac.denominator, out, style);
+                out.push(")", &frac.span);
+            }
+            FractionNotation::Slash { left, right } => {
+                emit_operand(&frac.numerator, left, None, out, style);
+                out.push(" / ", &frac.span);
+                emit_operand(&frac.denominator, right, next, out, style);
+            }
+        },
         Math::Sequence { parts, .. } => {
-            for part in parts {
-                emit(part, out);
+            for (part, next) in siblings(parts, style) {
+                emit_term(part, out, style, next);
             }
         }
+    }
+}
+
+/// Add only the parentheses required by the enclosing math construct.
+fn emit_operand(
+    value: &Math,
+    grouped: bool,
+    next: Option<char>,
+    out: &mut Emission,
+    style: TypstFractionStyle,
+) {
+    if grouped {
+        out.push("(", value.span());
+    }
+    emit_term(value, out, style, if grouped { None } else { next });
+    if grouped {
+        out.push(")", value.span());
     }
 }

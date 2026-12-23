@@ -10,3 +10,7 @@ Use `translate_fragment_with_options` to select a different policy in
 unsupported syntax. Only choose `UnsupportedPolicy::Drop` when the
 caller can surface every [warning](../../reference/diagnostics.md)
 and retain the original input.
+
+Set `TranslationOptions::typst_fraction_style` to select `Auto`, `Frac`
+or `Slash`. The same policy controls the [return spelling](../../reference/math.md#fractions)
+when translating an authored Typst formula.
