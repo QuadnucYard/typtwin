@@ -1,6 +1,9 @@
 //! Isolate parse failures and verify retained bytes independently.
 
-use crate::{Language::Typst, compare, latex, translate_fragment, typst};
+use crate::{
+    Language::{Latex, Typst},
+    compare, latex, translate_fragment, typst,
+};
 
 #[test]
 fn changing_a_single_gap_fails_verification() {
@@ -14,4 +17,17 @@ fn an_unsupported_statement_never_returns_the_prefix() {
     let error = &translate_fragment(Typst, "π\n#for i in (1, 2) [Hello]").unwrap_err()[0];
     assert_eq!(error.code, "E_UNSUPPORTED");
     assert_eq!(error.primary.text(), "#for");
+}
+#[test]
+fn nonbreaking_spaces_keep_their_neighbors() {
+    for from in [Typst, Latex] {
+        let src = "A~B x~42";
+        assert_eq!(translate_fragment(from, src).unwrap().text(), src);
+        assert_eq!(
+            translate_fragment(from, "a~&").unwrap_err()[0]
+                .primary
+                .text(),
+            "&"
+        );
+    }
 }

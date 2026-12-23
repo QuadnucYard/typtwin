@@ -53,4 +53,8 @@ pub enum Kind {
     Text,
     /// A complete unsupported construct accepted only in explicit drop mode.
     Omitted,
+    /// Prevent a break between adjacent inline items.
+    NonbreakingSpace,
+    /// A literal percent sign in markup, escaped in LaTeX.
+    Percent,
 }

@@ -40,6 +40,16 @@ pub(super) fn read(
                     kind: Kind::Omitted,
                 });
             }
+            Syntax::TokenTilde => body.0.push(Item {
+                span,
+                kind: Kind::NonbreakingSpace,
+            }),
+            Syntax::ItemCmd if span.text() == r"\%" => {
+                body.0.push(Item {
+                    span,
+                    kind: Kind::Percent,
+                });
+            }
             Syntax::ItemCmd => {
                 return Err(span.error(
                     "E_UNKNOWN_COMMAND",

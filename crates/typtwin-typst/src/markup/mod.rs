@@ -38,6 +38,7 @@ pub(super) fn read(
                 Kind::Omitted
             }
             Syntax::Link if policy == UnsupportedPolicy::Drop => Kind::Omitted,
+            Syntax::Shorthand if span.text() == "~" => Kind::NonbreakingSpace,
 
             _ => return Err(span.unsupported()),
         };
@@ -46,14 +47,30 @@ pub(super) fn read(
     Ok(body)
 }
 
-/// A plain Typst leaf may contain an active TeX character.
+/// Split only literal markup leaves at characters that require TeX
+/// escaping. A comment payload or math term must never enter this path.
 fn prose(body: &mut Markup, span: Span) -> Result<(), Diagnostic> {
-    if let Some(index) = span
+    let range = span.range();
+    let mut start = range.start;
+    for (offset, token) in span
         .text()
-        .find(['#', '$', '%', '&', '_', '{', '}', '~', '^', '\\'])
+        .match_indices(['#', '$', '%', '&', '_', '{', '}', '~', '^', '\\'])
     {
-        return Err(span.at(span.range().start + index).unsupported());
+        let at = range.start + offset;
+        if token != "%" {
+            return Err(span.at(at).unsupported());
+        }
+        if start < at {
+            body.text(span.slice(start..at).expect("text before escape"));
+        }
+        body.0.push(Item {
+            span: span.at(at),
+            kind: Kind::Percent,
+        });
+        start = at + token.len();
     }
-    body.text(span);
+    if start < range.end {
+        body.text(span.slice(start..range.end).expect("remaining text"));
+    }
     Ok(())
 }
