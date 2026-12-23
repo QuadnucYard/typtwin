@@ -61,4 +61,11 @@ pub enum Kind {
     Linebreak,
     /// Standalone line comment payload, excluding marker and line ending.
     Comment(Span),
+    /// A heading ending before its following paragraph or line terminator.
+    Heading {
+        /// Heading depth, one through three.
+        level: usize,
+        /// Inline title, without its line ending.
+        title: Markup,
+    },
 }

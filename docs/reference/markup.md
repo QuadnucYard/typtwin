@@ -12,3 +12,8 @@ this mapping.
 
 Whole-line `//` comments become `%` comments. Their payload stays
 opaque. An extra `!` escapes an initial `!` or `|` in the payload.
+
+## Headings
+
+One to three equals signs followed by one space map to `\section`,
+`\subsection` and `\subsubsection`. A title must contain inline text.

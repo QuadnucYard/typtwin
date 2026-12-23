@@ -61,3 +61,10 @@ fn omissions_require_explicit_consent_and_an_exact_span() {
         );
     }
 }
+#[test]
+fn document_markup_preserves_mixed_terminators_and_trailing_spaces() {
+    exact(
+        "Intro.\n\n= Résumé\r\n\tFirst paragraph.  \r\n\n== Two\n\nWe don't stop.\n=== 三\n",
+        "Intro.\n\n\\section{Résumé}\r\n\tFirst paragraph.  \r\n\n\\subsection{Two}\n\nWe don't stop.\n\\subsubsection{三}\n",
+    );
+}

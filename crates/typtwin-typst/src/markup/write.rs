@@ -22,6 +22,10 @@ fn emit(body: &Markup, out: &mut Emission) {
                 out.push("//", &item.span);
                 out.copy(payload);
             }
+            Kind::Heading { level, title } => {
+                out.push(["= ", "== ", "=== "][level - 1], &item.span);
+                emit(title, out);
+            }
         }
     }
 }

@@ -53,3 +53,37 @@ fn nonbreaking_spaces_keep_their_neighbors() {
         );
     }
 }
+
+#[test]
+fn translates_documents_in_both_directions() {
+    let typ = "= Title\r\n\r\nFirst paragraph.\n\n== Details\nLast.";
+    let tex = "\\section{Title}\r\n\r\nFirst paragraph.\n\n\\subsection{Details}\nLast.";
+    for (from, input, expected) in [(Typst, typ, tex), (Latex, tex, typ)] {
+        let output = translate_fragment(from, input).unwrap();
+        assert_eq!(output.text().as_bytes(), expected.as_bytes());
+        assert!(output.warnings().is_empty());
+    }
+}
+
+#[test]
+fn percent_signs_are_literal_only_in_prose() {
+    let typ = "== 50%\r\nπ 20%% and 5%.\n// 100%\n% done";
+    let tex = "\\subsection{50\\%}\r\nπ 20\\%\\% and 5\\%.\n% 100%\n\\% done";
+    for (from, input, expected) in [(Typst, typ, tex), (Latex, tex, typ)] {
+        let output = translate_fragment(from, input).unwrap();
+        assert_eq!(output.text(), expected);
+        assert!(output.warnings().is_empty());
+    }
+    let errors = translate_fragment(Latex, r"π 1\% % hidden").unwrap_err();
+    assert_eq!(errors[0].primary.text(), "% hidden");
+    let errors = translate_fragment(Typst, "π 1% &").unwrap_err();
+    assert_eq!(errors[0].primary.text(), "&");
+}
+
+#[test]
+fn rejects_incomplete_markup_without_returning_a_prefix() {
+    let errors = translate_fragment(Latex, "π\n\\section{open").unwrap_err();
+    assert_eq!(errors[0].code, "E_ARITY");
+    assert_eq!(errors[0].primary.range(), 16..16);
+    assert!(translate_fragment(Typst, "Intro\n= ").is_err());
+}

@@ -65,6 +65,15 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
             (Kind::Percent, Kind::Percent) => {}
             (Kind::Linebreak, Kind::Linebreak) => {}
             (Kind::Comment(left), Kind::Comment(right)) if left.text() == right.text() => {}
+            (
+                Kind::Heading { level, title },
+                Kind::Heading {
+                    level: other,
+                    title: read,
+                },
+            ) if level == other => {
+                markup(title, read, &a.span)?;
+            }
             _ => return Err(changed(&a.span)),
         }
     }

@@ -8,6 +8,9 @@ pub use write::write;
 
 use crate::syntax::{Element, Syntax, argument, locate, tokens};
 
+/// LaTeX names indexed by heading depth minus one.
+const HEADINGS: [&str; 3] = [r"\section", r"\subsection", r"\subsubsection"];
+
 /// Read siblings in order. Commands consume exactly their known arguments.
 pub(super) fn read(
     source: &Span,
@@ -64,11 +67,36 @@ pub(super) fn read(
                 });
             }
             Syntax::ItemCmd => {
-                return Err(span.error(
-                    "E_UNKNOWN_COMMAND",
-                    "unknown LaTeX command",
-                    "use a supported command",
-                ));
+                let Some(index) = HEADINGS.iter().position(|&command| command == span.text())
+                else {
+                    return Err(span.error(
+                        "E_UNKNOWN_COMMAND",
+                        "unknown LaTeX command",
+                        "use a supported command",
+                    ));
+                };
+                if !top {
+                    return Err(span.unsupported());
+                }
+                let (group, children) = argument(source, &mut nodes, span.range().end)?;
+                let full = span.through(&group);
+                // Typst headings own the rest of their line. Never absorb a
+                // sibling into the title or leave the marker in running text.
+                if !full.starts_line() || !full.ends_line() {
+                    return Err(full.error(
+                        "E_UNSUPPORTED",
+                        "section must occupy its own line",
+                        "place a line break before and after the section",
+                    ));
+                }
+                let title = read(source, &children, false, policy)?;
+                body.0.push(Item {
+                    span: full,
+                    kind: Kind::Heading {
+                        level: index + 1,
+                        title,
+                    },
+                });
             }
             _ => literal::read(source, node, &mut body, top)?,
         }

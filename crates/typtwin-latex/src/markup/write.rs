@@ -2,6 +2,8 @@
 
 use typtwin_model::{Emission, Fragment, Kind, Markup};
 
+use super::HEADINGS;
+
 /// Emit the fragment with the original outer whitespace.
 pub fn write(fragment: &Fragment) -> Emission {
     let mut out = Emission::default();
@@ -26,6 +28,12 @@ fn emit(body: &Markup, out: &mut Emission) {
                 };
                 out.push(marker, &item.span);
                 out.copy(payload);
+            }
+            Kind::Heading { level, title } => {
+                out.push(HEADINGS[level - 1], &item.span);
+                out.push("{", &item.span);
+                emit(title, out);
+                out.push("}", &item.span);
             }
         }
     }

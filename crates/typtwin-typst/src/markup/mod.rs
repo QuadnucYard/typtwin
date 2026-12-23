@@ -2,6 +2,7 @@
 
 mod write;
 
+use typst_syntax::ast::Heading;
 use typtwin_model::{Diagnostic, Item, Kind, Markup, Span, UnsupportedPolicy};
 pub use write::write;
 
@@ -47,6 +48,7 @@ pub(super) fn read(
                         .expect("line comment"),
                 )
             }
+            Syntax::Heading if top => heading(source, policy, &node)?,
 
             _ => return Err(span.unsupported()),
         };
@@ -81,4 +83,33 @@ fn prose(body: &mut Markup, span: Span) -> Result<(), Diagnostic> {
         body.text(span.slice(start..range.end).expect("remaining text"));
     }
     Ok(())
+}
+
+/// Require a nonempty title and one space after the marker so a return trip
+/// reproduces the exact heading. The parser keeps its terminator outside.
+fn heading(source: &Span, policy: UnsupportedPolicy, node: &Node<'_>) -> Result<Kind, Diagnostic> {
+    let span = locate(source, node);
+    let heading = node
+        .get()
+        .cast::<Heading>()
+        .ok_or_else(|| span.unsupported())?;
+    let children: Vec<_> = node.children().collect();
+    let [marker, padding, title] = children.as_slice() else {
+        return Err(span.error(
+            "E_ARITY",
+            "missing heading title",
+            "supply a nonempty title",
+        ));
+    };
+    let level = heading.depth().get();
+    if level > 3 || marker.kind() != Syntax::HeadingMarker {
+        return Err(locate(source, marker).unsupported());
+    }
+    if locate(source, padding).text() != " " || title.kind() != Syntax::Markup || title.is_empty() {
+        return Err(locate(source, padding).unsupported());
+    }
+    Ok(Kind::Heading {
+        level,
+        title: read(source, policy, title, false)?,
+    })
 }
