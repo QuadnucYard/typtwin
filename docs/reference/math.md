@@ -24,6 +24,9 @@ A `W_CANONICAL` warning points to the original formula.
 
 The [symbol table](symbols.md) matches complete names, including case.
 A function name used as a symbol can occur without an argument.
+When a LaTeX control word would absorb the next letter, an empty
+brace pair separates them. The return trip preserves the original
+adjacency, including before a scripted letter or function call.
 
 ## Visible grouping
 

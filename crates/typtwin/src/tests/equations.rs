@@ -27,6 +27,25 @@ fn literals_keep_their_boundaries() {
 }
 
 #[test]
+fn compact_symbols_cannot_capture_the_next_letter() {
+    for (typ, tex) in [
+        ("$a<=b_i$", r"$a\leq{}b_{i}$"),
+        ("$x!=f(y)$", r"$x\neq{}f(y)$"),
+        ("$a<=2$", r"$a\leq2$"),
+        ("$a<= b$", r"$a\leq b$"),
+    ] {
+        for (from, input, expected) in [(Typst, typ, tex), (Latex, tex, typ)] {
+            let output = translate_fragment(from, input).unwrap();
+            assert_eq!(output.text(), expected);
+            assert!(output.warnings().is_empty());
+        }
+    }
+    for input in [r"$a\leqb$", r"$a\leq{}2$", r"$a\leq{b}$", r"$a\leq{}$"] {
+        assert!(translate_fragment(Latex, input).is_err(), "{input}");
+    }
+}
+
+#[test]
 fn punctuation_needs_no_operands() {
     for source in ["$*$", "$!$", "$;$", "$x*y$", "$x!$", "$a;b$", "$+ = -$"] {
         for from in [Typst, Latex] {

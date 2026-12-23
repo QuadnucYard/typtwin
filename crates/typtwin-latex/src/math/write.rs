@@ -72,15 +72,33 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
         Math::Break(span) => out.push(r"\\", span),
         Math::Grid { span, parts } => {
             out.push(r"\begin{aligned}", span);
-            for part in parts {
-                emit(part, out);
-            }
+            siblings(parts, out);
             out.push(r"\end{aligned}", span);
         }
-        Math::Sequence { parts, .. } => {
-            for part in parts {
-                emit(part, out);
-            }
+        Math::Sequence { parts, .. } => siblings(parts, out),
+    }
+}
+
+/// End a control word before an adjacent letter without adding whitespace
+/// to the authored expression. Both readers must see two separate terms.
+fn siblings(parts: &[Math], out: &mut Emission) {
+    let mut terms = parts.iter().peekable();
+    while let Some(term) = terms.next() {
+        emit(term, out);
+        if let Math::Symbol { span, .. } = term
+            && terms.peek().is_some_and(|next| starts_with_letter(next))
+        {
+            out.push("{}", span);
         }
+    }
+}
+
+/// An attachment or implicit call inherits its first byte from the base.
+fn starts_with_letter(term: &Math) -> bool {
+    match term {
+        Math::Literal(span) => span.text().starts_with(|c: char| c.is_ascii_alphabetic()),
+        Math::Scripts { base, .. } => starts_with_letter(base),
+        Math::Delimited { head, .. } => head.as_deref().is_some_and(starts_with_letter),
+        _ => false,
     }
 }

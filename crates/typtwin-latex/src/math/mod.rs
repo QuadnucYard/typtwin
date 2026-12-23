@@ -128,18 +128,30 @@ fn read_parts(
                 };
                 parts.push(parenthesized(source, &span, head, &mut nodes, depth + 1)?);
             }
-            Syntax::ItemCmd
-                if span
+            Syntax::ItemCmd => {
+                if let Some(symbol) = span
                     .text()
                     .strip_prefix('\\')
                     .and_then(|name| Symbol::named(Language::Latex, name))
-                    .is_some() =>
-            {
-                let symbol =
-                    Symbol::named(Language::Latex, &span.text()[1..]).expect("matched name");
-                parts.push(Math::Symbol { span, symbol });
+                {
+                    // An empty group is a terminator only where the writer
+                    // would insert it. Never discard a real command argument.
+                    let mut span = span;
+                    if let [group, next, ..] = nodes
+                        && group.kind() == Syntax::ItemCurly
+                        && locate(source, group).text() == "{}"
+                        && locate(source, next)
+                            .text()
+                            .starts_with(|c: char| c.is_ascii_alphabetic())
+                    {
+                        span = span.through(&locate(source, group));
+                        nodes = &nodes[1..];
+                    }
+                    parts.push(Math::Symbol { span, symbol });
+                } else {
+                    parts.push(call(source, node, &mut nodes, depth)?);
+                }
             }
-            Syntax::ItemCmd => parts.push(call(source, node, &mut nodes, depth)?),
             _ => return Err(span.unsupported()),
         }
         // MiTeX can attach a script to a whole compact token. First
