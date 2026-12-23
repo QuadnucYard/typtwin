@@ -55,6 +55,21 @@ fn symbols_keep_their_boundaries() {
 }
 
 #[test]
+fn relations_keep_their_boundaries() {
+    let typ = "$arrow.r != subset.eq$";
+    let tex = "$\\rightarrow \\neq \\subseteq$";
+    for (from, source, target, broken) in [
+        (Typst, typ, tex, "$arrow.r.unknown$"),
+        (Latex, tex, typ, "$\\subseteqx$"),
+    ] {
+        let output = translate_fragment(from, source).unwrap();
+        assert_eq!(output.text(), target);
+        assert!(output.warnings().is_empty());
+        assert!(translate_fragment(from, broken).is_err(), "{broken}");
+    }
+}
+
+#[test]
 fn alternate_delimiters_warn_at_the_authored_formula() {
     let output = translate_fragment(Latex, r"π \(x\)").unwrap();
     assert_eq!(output.text(), "π $x$");

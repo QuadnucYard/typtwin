@@ -67,7 +67,7 @@ fn parts(source: &Span, nodes: &[Node<'_>], _depth: usize) -> Result<Vec<Math>, 
                 Math::Literal(span)
             }
             Syntax::MathShorthand if span.text() == "-" => Math::Literal(span),
-            Syntax::MathIdent => {
+            Syntax::MathIdent | Syntax::MathFieldAccess | Syntax::MathShorthand => {
                 let symbol = Symbol::named(Language::Typst, span.text())
                     .ok_or_else(|| span.unsupported())?;
                 Math::Symbol { span, symbol }
