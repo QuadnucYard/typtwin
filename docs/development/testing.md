@@ -1,5 +1,13 @@
 # Testing
 
+Run the library cases first. Exercise new command behavior manually and
+record the results before adding CLI harness coverage. Run
+`cargo test --locked -p typtwin-cli --test cli` to check the executable
+in temporary directories. Compare translated bytes directly and use
+inline snapshots for the terminal reports.
+
+## Library fixtures
+
 Run `cargo test --locked -p typtwin-tests` for library fixtures and
 runner checks. The `files` target discovers every `.typ` and `.tex`
 under `tests/suite/files` before filtering. Each comment header

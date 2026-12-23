@@ -111,3 +111,4 @@ normalizations and diagnostic anchors. For fixes, reproduce the failure
 before changing the implementation.
 
 Run `cargo test --locked -p typtwin-tests` for the library fixtures and runner checks.
+Run `cargo test --locked -p typtwin-cli --test cli` for command-line coverage.
