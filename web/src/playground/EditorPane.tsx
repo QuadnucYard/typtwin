@@ -1,17 +1,32 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { diagnosticCount, setDiagnostics, type Diagnostic as Marker } from "@codemirror/lint";
 import { Annotation, Compartment, EditorState, Text, Transaction } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers } from "@codemirror/view";
+import { tags } from "@lezer/highlight";
 import { Check, Copy, TriangleAlert } from "lucide-react";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import type { Diagnostic, Language } from "../converter/client";
+import { grammar } from "./grammar";
 import { languages } from "./session";
 
 import css from "./Playground.module.css";
 
 const external = Annotation.define<boolean>();
 const presentation = new Compartment();
+const syntax = syntaxHighlighting(
+  HighlightStyle.define([
+    { tag: [tags.keyword, tags.heading], class: css.token },
+    { tag: [tags.variableName, tags.link], class: css.name },
+    { tag: [tags.literal, tags.monospace], class: css.literal },
+    { tag: tags.operator, class: css.operator },
+    { tag: tags.strong, fontWeight: "bold" },
+    { tag: tags.emphasis, fontStyle: "italic" },
+    { tag: tags.comment, class: css.comment },
+  ]),
+);
+
 function markers(diagnostics: Diagnostic[], failed: boolean): Marker[] {
   const result: Marker[] = [];
   for (const item of diagnostics) {
@@ -114,11 +129,11 @@ export default function EditorPane({
       extensions: [
         lineNumbers(),
         history(),
-
+        grammar(side),
         keymap.of([...defaultKeymap, ...historyKeymap]),
         EditorView.lineWrapping,
         EditorView.theme({}, { dark: true }),
-
+        syntax,
         presentation.of([]),
         EditorView.updateListener.of((update) => {
           // Generated text must never trigger a conversion back to its source.

@@ -14,6 +14,35 @@ async function replace(page: Page, pane: Locator, text: string) {
   await page.keyboard.insertText(text);
 }
 
+for (const side of ["typst", "latex"] as const) {
+  test(side + " preserves peer colors during debounce and errors", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("./");
+    await expect(page.getByText("Verified", { exact: true })).toBeVisible();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2000);
+    const panes = editors(page);
+    const peer = side === "typst" ? panes.latex : panes.typst;
+    const token = peer.locator(".cm-line span").first();
+    const accent = await token.evaluate((element) => getComputedStyle(element).color);
+    expect(accent).not.toBe(await peer.evaluate((element) => getComputedStyle(element).color));
+    await replace(page, panes[side], "$x");
+    await page.clock.runFor(60);
+    await page.keyboard.insertText("+y");
+    await page.clock.runFor(99);
+    await expect(page.getByText("Checking…")).toBeVisible();
+    await expect(peer).toHaveAttribute("aria-readonly", "true");
+    await expect(token).toHaveCSS("color", accent);
+    await page.clock.runFor(1);
+    await expect(page.getByText("Outdated")).toBeVisible();
+    await expect(token).toHaveCSS("color", accent);
+    await page.keyboard.insertText("$");
+    await page.clock.runFor(100);
+    await expect(peer).toHaveText("$x+y$");
+    await expect(peer).toHaveAttribute("aria-readonly", "false");
+    await expect(token).toHaveCSS("color", accent);
+  });
+}
+
 test("first conversion survives a slow WASM download and both editors work offline", async ({
   page,
   context,

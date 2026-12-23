@@ -183,9 +183,29 @@
   padding-inline: 0 0.45em;
 }
 
+.comment {
+  color: var(--muted);
+}
+
 .host :global(.cm-line) ::selection,
 .host :global(.cm-line)::selection {
   background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.token {
+  color: var(--accent);
+}
+
+.name {
+  color: #a4ccff;
+}
+
+.literal {
+  color: #ffcd89;
+}
+
+.operator {
+  color: #d9b3ff;
 }
 
 .issues {
