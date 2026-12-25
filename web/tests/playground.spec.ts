@@ -177,3 +177,27 @@ test("small screens stack both editors and retain the controls", async ({ page }
     .filter({ hasText: "$frac(sqrt((x-y)^2), 5)$" });
   await expect(formula).toBeInViewport();
 });
+
+test("desktop editor stretches with the viewport without scaling its text", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.getByText("Verified", { exact: true })).toBeVisible();
+  const editor = editors(page).typst;
+  const measure = () =>
+    editor.evaluate((element) => {
+      const frame = element.closest(".cm-editor")!;
+      const rect = frame.getBoundingClientRect();
+      return {
+        fontSize: getComputedStyle(element).fontSize,
+        width: rect.width,
+        height: rect.height,
+      };
+    });
+
+  await page.setViewportSize({ width: 1024, height: 720 });
+  const compact = await measure();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const wide = await measure();
+  expect(wide.fontSize).toBe(compact.fontSize);
+  expect(wide.width).toBeGreaterThan(compact.width);
+  expect(wide.height).toBeGreaterThan(compact.height);
+});

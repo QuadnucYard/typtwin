@@ -131,9 +131,9 @@
 
 .host,
 .fallback {
-  font: 400 clamp(0.92rem, 1.77cqi, 1.55rem) / 1.85 var(--mono);
+  font: 400 0.875rem / 1.65 var(--mono);
   font-variant-ligatures: none;
-  height: clamp(11rem, 18.5cqi, 17rem);
+  height: clamp(13rem, 32svh, 24rem);
 }
 
 .host:empty,
@@ -180,7 +180,7 @@
   /* Reserve two digits so the code stays aligned when line 10 appears. */
   min-width: calc(3em + 2ch);
   font-size: 0.8em;
-  line-height: 2.31;
+  line-height: 2.0625;
 }
 
 .host :global(.cm-content) {
@@ -410,8 +410,8 @@
 
   .host,
   .fallback {
-    height: 10.5em;
-    font-size: clamp(0.83rem, 2.95cqi, 1rem);
+    height: clamp(10.5rem, 24svh, 16rem);
+    font-size: 0.8125rem;
   }
 }
 
@@ -432,6 +432,11 @@
 }
 
 @container (max-width: 24rem) {
+  .host,
+  .fallback {
+    font-size: 0.8rem;
+  }
+
   .host :global(.cm-lineNumbers .cm-gutterElement) {
     padding-inline: 1em;
     min-width: calc(2em + 2ch);
