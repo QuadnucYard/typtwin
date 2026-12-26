@@ -112,6 +112,13 @@ pub enum Math {
     },
     /// A structural row separator, distinct from punctuation in a cell.
     Break(Span),
+    /// One visible prime following a complete term.
+    Prime {
+        /// Base through the final apostrophe.
+        span: Span,
+        /// Only the immediately preceding atom.
+        base: Box<Math>,
+    },
     /// One subscript, one superscript or both on the same base.
     Scripts {
         /// Entire attachment including any braces.
@@ -223,9 +230,11 @@ impl Math {
     pub fn can_attach(&self) -> bool {
         match self {
             Self::Literal(span) => !span.text().trim().is_empty(),
-            Self::Sequence { .. } | Self::Scripts { .. } | Self::Grid { .. } | Self::Break(_) => {
-                false
-            }
+            Self::Prime { .. }
+            | Self::Sequence { .. }
+            | Self::Scripts { .. }
+            | Self::Grid { .. }
+            | Self::Break(_) => false,
             _ => true,
         }
     }
@@ -236,6 +245,7 @@ impl Math {
             | Self::Sequence { span, .. }
             | Self::Symbol { span, .. }
             | Self::Delimited { span, .. }
+            | Self::Prime { span, .. }
             | Self::Scripts { span, .. }
             | Self::Unary { span, .. }
             | Self::Quoted { span, .. }

@@ -53,6 +53,10 @@ The converter writes separate braced LaTeX arguments and groups
 compound Typst scripts with parentheses. The current LaTeX reader
 covers braced arguments. Other valid TeX script spellings are deferred.
 
+One apostrophe adds a prime to the preceding atom. Any subsequent
+parentheses stay visible. Repeated primes and combinations of primes
+with scripts are deferred.
+
 ## Square roots
 
 `sqrt` pairs with `\sqrt`. The radicand is a complete math argument

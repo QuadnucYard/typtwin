@@ -96,6 +96,19 @@ fn groupable(
 pub(super) fn scripts(source: &Span, node: &Node<'_>, depth: usize) -> Result<Math, Diagnostic> {
     let span = locate(source, node);
     let children: Vec<_> = node.children().collect();
+    if let [term, prime] = children.as_slice()
+        && prime.kind() == Syntax::MathPrimes
+        && locate(source, prime).text() == "'"
+    {
+        let base = sequence(source, std::slice::from_ref(term), depth)?;
+        if !base.can_attach() {
+            return Err(span.unsupported());
+        }
+        return Ok(Math::Prime {
+            span,
+            base: Box::new(base),
+        });
+    }
     let Some(split) = children
         .iter()
         .position(|n| matches!(n.kind(), Syntax::Hat | Syntax::Underscore))

@@ -108,6 +108,16 @@ fn read_parts(
             Syntax::ItemCmd if span.text() == r"\%" => {
                 parts.push(Math::Literal(span.at(span.range().start + 1)))
             }
+            Syntax::TokenApostrophe => {
+                let base = parts
+                    .pop()
+                    .filter(Math::can_attach)
+                    .ok_or_else(|| span.unsupported())?;
+                parts.push(Math::Prime {
+                    span: base.span().through(&span),
+                    base: Box::new(base),
+                });
+            }
             Syntax::TokenWord => word(span, &mut parts)?,
             Syntax::TokenLParen | Syntax::TokenLBracket | Syntax::ItemCmd
                 if matches!(span.text(), "(" | "[" | r"\{") && depth < MAX_MATH_DEPTH =>

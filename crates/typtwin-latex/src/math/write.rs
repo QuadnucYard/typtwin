@@ -39,6 +39,10 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
             emit(&frac.denominator, out);
             out.push("}", &frac.span);
         }
+        Math::Prime { base, span } => {
+            emit(base, out);
+            out.push("'", span);
+        }
         Math::Scripts { base, scripts, .. } => {
             emit(base, out);
             for script in scripts {
@@ -116,7 +120,7 @@ fn starts_with_letter(term: &Math) -> bool {
     match term {
         Math::Sequence { parts, .. } => parts.first().is_some_and(starts_with_letter),
         Math::Literal(span) => span.text().starts_with(|c: char| c.is_ascii_alphabetic()),
-        Math::Scripts { base, .. } => starts_with_letter(base),
+        Math::Prime { base, .. } | Math::Scripts { base, .. } => starts_with_letter(base),
         Math::Delimited { head, .. } => head.as_deref().is_some_and(starts_with_letter),
         _ => false,
     }

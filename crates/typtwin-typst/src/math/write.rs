@@ -50,6 +50,10 @@ fn emit_term(body: &Math, out: &mut Emission, style: TypstFractionStyle, next: O
                 emit_operand(&frac.denominator, right, next, out, style);
             }
         },
+        Math::Prime { base, span } => {
+            emit(base, out, style);
+            out.push("'", span);
+        }
         Math::Scripts { base, scripts, .. } => {
             emit_term(base, out, style, scripts[0].marker.text().chars().next());
             for (script, grouped) in script_groups(scripts, next, style) {
