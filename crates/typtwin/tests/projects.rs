@@ -434,3 +434,57 @@ fn only_configured_keys_round_trip_as_citations() {
         assert_eq!(errors[0].primary.text(), key);
     }
 }
+
+/// A later owner must be visible even when the use is nested in a list.
+#[test]
+fn resolve_keys_after_collecting_the_complete_selection() {
+    use typtwin::Target;
+    let project = Project::parse(&format!("{CONFIG}citation_keys=['paper']")).unwrap();
+    for (from, first, second) in [
+        (
+            Language::Typst,
+            "= Map <map>\n- π *@next* @map @paper @outside\n// @ignored",
+            "= Next <next>",
+        ),
+        (
+            Language::Latex,
+            "\\section{Map}\\label{map}\n\\begin{itemize}\\item π \\textbf{\\autoref{next}} \\autoref{map} \\cite{paper} \\autoref{outside}\\end{itemize}\n% @ignored",
+            r"\section{Next}\label{next}",
+        ),
+    ] {
+        let paths: Vec<_> = project.paths(from).collect();
+        let inputs = BTreeMap::from([(paths[0], first), (paths[1], second)]);
+        let batch = project.translate(from, &inputs).unwrap();
+        let uses = batch.references();
+        assert_eq!(uses.len(), 4);
+        for (use_site, owner) in uses.iter().zip([paths[1], paths[0]]) {
+            assert_eq!(use_site.path, paths[0]);
+            let Target::Label { path, range } = &use_site.target else {
+                panic!("missing label")
+            };
+            assert_eq!(path, owner);
+            assert_eq!(&inputs[owner][range.clone()], use_site.key);
+            assert_eq!(&first[use_site.range.clone()], use_site.key);
+        }
+        assert_eq!(uses[2].target, Target::Citation);
+        assert_eq!(uses[3].target, Target::External);
+    }
+}
+
+/// Independent files can share an unused key, but a use needs a unique owner.
+#[test]
+fn competing_targets_block_the_whole_batch() {
+    let project = Project::parse(CONFIG).unwrap();
+    let errors = project
+        .translate(
+            Language::Typst,
+            &BTreeMap::from([
+                ("parts/one.typ", "= One <key>\n@key"),
+                ("parts/two.typ", "= Two <key>"),
+            ]),
+        )
+        .unwrap_err();
+    assert_eq!(errors[0].path.as_deref(), Some("parts/one.typ"));
+    assert_eq!(errors[0].code, "E_AMBIGUOUS");
+    assert_eq!(errors[0].primary.range(), 13..16);
+}

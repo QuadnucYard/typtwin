@@ -34,3 +34,9 @@ the relative input paths. Extra entries stay outside the conversion.
 On success, `Batch::files` yields verified destination paths and
 fragment outputs. On failure, diagnostics identify the selected input
 or the missing manifest entry and the complete batch is withheld.
+
+`Batch::references` lists authored uses in manifest order. Each
+`Reference` gives the input path, key and half-open UTF-8 byte range.
+`Target::Label` points to a selected source path and key range.
+`Target::Citation` and `Target::External` leave ownership outside the
+selected documents.

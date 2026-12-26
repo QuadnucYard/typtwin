@@ -51,3 +51,10 @@ module identities. `Project::translate` gives each section a copy
 of the verified shared scopes. Sibling sections can reuse a local name
 because each LaTeX spelling includes its section stem. A declaration
 that hides an imported name identifies both files in the diagnostic.
+
+## Reference ownership
+
+The [project index](projects.md#reference-ownership) resolves uses
+after gathering all selected labels. This ordering permits a forward
+reference across sections. Name lookup still follows declaration
+order within each scope.

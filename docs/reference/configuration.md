@@ -55,3 +55,10 @@ Those keys pair Typst references with `\cite`. Other keys pair with
 `\autoref`. The LaTeX reader checks the command against the same list.
 A label cannot reuse a citation key. Keep the bibliography outside the
 selection.
+
+## Reference targets
+
+A label can appear earlier or later in the same file or in another
+selected file. A reference with two selected owners blocks the batch,
+even if one is in the referring file. Keys without a selected label or
+citation entry stay external. Conversion never searches unselected files.

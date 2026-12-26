@@ -1,10 +1,13 @@
 //! In-memory configured conversion with no partial output on failure.
 
+mod references;
 #[cfg(test)]
 mod tests;
 
 use std::{borrow::Borrow, collections::BTreeMap};
 
+use references::Index;
+pub use references::{Reference, Target};
 use typtwin_model::Rules;
 use typtwin_project::Manifest;
 use typtwin_resolve::Module;
@@ -49,6 +52,7 @@ impl Project {
         inputs: &BTreeMap<impl Ord + Borrow<str>, impl AsRef<str>>,
     ) -> Result<Batch, Diagnostics> {
         let mut files = Vec::new();
+        let mut index = Index::default();
         let mut errors = Vec::new();
         let mut shared = Scopes::default();
         let rules = Rules {
@@ -81,7 +85,8 @@ impl Project {
                 pair.import.as_deref(),
                 &mut scopes,
             ) {
-                Ok(mut output) => {
+                Ok((mut output, authored)) => {
+                    index.record(path, &authored.body);
                     for warning in &mut output.warnings {
                         warning.path = Some(path.into());
                     }
@@ -99,18 +104,28 @@ impl Project {
         if !errors.is_empty() {
             return Err(errors);
         }
-        Ok(Batch { files })
+        Ok(Batch {
+            files,
+            references: index.finish()?,
+        })
     }
 }
 
 /// Verified target files in manifest order, available only as a complete batch.
 #[derive(Debug)]
 pub struct Batch {
+    /// Resolved uses in source order, including forward and external keys.
+    references: Vec<Reference>,
     /// Relative paths and verified contents for preview or export.
     files: Vec<(String, FragmentOutput)>,
 }
 
 impl Batch {
+    /// Inspect reference targets without rereading inputs or scanning templates.
+    pub fn references(&self) -> &[Reference] {
+        &self.references
+    }
+
     /// Borrow target paths relative to the destination and their verified text.
     pub fn files(&self) -> impl ExactSizeIterator<Item = (&str, &FragmentOutput)> {
         self.files

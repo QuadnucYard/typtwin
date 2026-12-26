@@ -6,7 +6,7 @@ mod project;
 mod tests;
 
 #[cfg(feature = "project")]
-pub use project::{Batch, Project};
+pub use project::{Batch, Project, Reference, Target};
 use typtwin_latex as latex;
 pub use typtwin_model::{
     Diagnostic, Language, Related, Severity, Span, TranslationOptions, TypstFractionStyle,
@@ -74,6 +74,7 @@ pub fn translate_fragment_with_options(
         None,
         &mut Scopes::default(),
     )
+    .map(|(output, _)| output)
     .map_err(|error| vec![error])
 }
 
@@ -95,7 +96,7 @@ fn translate(
     module: Module<'_>,
     import: Option<&str>,
     scopes: &mut Scopes,
-) -> Result<FragmentOutput, Diagnostic> {
+) -> Result<(FragmentOutput, Fragment), Diagnostic> {
     let mut input = read(from, source, rules.options, import.is_some())?;
     #[cfg(feature = "project")]
     if matches!(module, Module::Shared(_)) {
@@ -160,10 +161,13 @@ fn translate(
             .sort_by_key(|warning| warning.primary.range().start);
     }
 
-    Ok(FragmentOutput {
-        text: emitted.text,
-        warnings: emitted.warnings,
-    })
+    Ok((
+        FragmentOutput {
+            text: emitted.text,
+            warnings: emitted.warnings,
+        },
+        input,
+    ))
 }
 
 /// Verify that the reader covered the complete snapshot on either pass.

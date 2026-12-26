@@ -25,3 +25,15 @@ own copy of the resulting [scopes](resolution.md#project-scope). A
 failure in one section cannot leak partial definitions into another.
 Source errors carry the path of the failing buffer. The API returns
 a complete ordered batch only if the entire selection succeeds.
+
+## Reference ownership
+
+Collect labels and uses from the authored structure while checking
+each file. Finish the index once every selected buffer has passed.
+A unique owner supplies a source path and the exact byte range of the
+label key. A use with two candidate owners blocks the batch, even if
+one owner is in the same section.
+
+`Batch::references` also reports declared citations and external
+keys. A key without an owner in the selection stays external. This
+keeps references to the main document editable without scanning it.
