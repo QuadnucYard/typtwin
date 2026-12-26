@@ -1,9 +1,13 @@
 # Browser API
 
 The `typtwin-wasm` package exposes `convert(from, source, fractionStyle,
-dropUnsupported)` after initialization. Pass `typst` or `latex` and a
+dropUnsupported, latexCompat?)` after initialization. Pass `typst` or `latex` and a
 fraction style of `auto`, `frac` or `slash`. Leave `dropUnsupported` false
 for strict checking. Invalid control values throw a JavaScript exception.
+
+Omit the fifth argument for paired LaTeX fences. Pass `true` to
+select [template macros](../../reference/math.md#delimiter-functions).
+This setting is independent of the loss policy.
 
 On success, `ok` is true and the response contains `text` and `warnings`.
 On failure, `ok` is false and only `errors` accompany it. The source

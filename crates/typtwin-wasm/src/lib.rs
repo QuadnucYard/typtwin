@@ -33,6 +33,8 @@ export type ConversionResult =
 "#;
 
 /// Convert one editor buffer with the selected fraction spelling and loss policy.
+/// The optional fifth argument selects LaTeX template macros. Omitting it
+/// preserves the paired delimiters used by existing four-argument callers.
 ///
 /// The returned object has `ok: true`, `text` and `warnings` on success or
 /// `ok: false` and `errors` if conversion failed. All locations are half-open
@@ -48,12 +50,14 @@ pub fn convert(
     source: &str,
     #[wasm_bindgen(unchecked_param_type = "FractionStyle")] fraction_style: &str,
     drop_unsupported: bool,
+    latex_compat: Option<bool>,
 ) -> Result<JsValue, JsValue> {
     Ok(reply(
         from,
         source,
         fraction_style,
         drop_unsupported,
+        latex_compat.unwrap_or_default(),
         &serde_wasm_bindgen::Serializer::new(),
     )?)
 }
@@ -65,6 +69,7 @@ fn reply<S: Serializer>(
     source: &str,
     fraction_style: &str,
     drop_unsupported: bool,
+    latex_compat: bool,
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
     let language = match from {
@@ -79,7 +84,7 @@ fn reply<S: Serializer>(
         _ => return Err(S::Error::custom("expected auto, frac or slash")),
     };
     let options = TranslationOptions {
-        latex_compat: false,
+        latex_compat,
         typst_fraction_style,
         unsupported: if drop_unsupported {
             UnsupportedPolicy::Drop
