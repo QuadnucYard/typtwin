@@ -2,7 +2,7 @@
 
 use typtwin_model::{
     Diagnostic, Emission, Fragment, Kind, ListKind, Markup, Math, Severity, Style,
-    TypstFractionStyle,
+    TypstFractionStyle, Value,
 };
 
 use crate::math;
@@ -18,6 +18,18 @@ pub fn write(fragment: &Fragment, style: TypstFractionStyle) -> Emission {
 fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
     for item in &body.0 {
         match &item.kind {
+            Kind::Use(name) => {
+                out.push("#", &item.span);
+                out.push(&name.resolved().typst, &name.span);
+            }
+            Kind::Define { name, value } => {
+                out.push("#let ", &item.span);
+                out.push(&name.resolved().typst, &name.span);
+                out.push(" = [", &item.span);
+                let Value::Content(content) = value;
+                emit(content, out, style);
+                out.push("]", &item.span);
+            }
             Kind::Equation { display, body } => {
                 let (open, close) = if *display && !matches!(body, Math::Grid { .. }) {
                     ("$ ", " $")

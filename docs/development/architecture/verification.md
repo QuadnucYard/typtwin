@@ -38,3 +38,7 @@ For a fraction, exchange distinct operands and check that comparison
 fails. Then change only the [fraction notation](../../reference/math.md#fractions)
 and check the expected warning. Slash and call syntax can encode the
 same numerator and denominator.
+
+For declarations, give two names identical bodies and redirect one
+use to the other name. [Identity](resolution.md) distinguishes the
+two bindings even when a reader would see the same rendered text.

@@ -1,6 +1,6 @@
 //! Independent checks over analyzed inputs. No writer is used here.
 
-use typtwin_model::{Diagnostic, Fragment, Kind, Markup, Math, Span};
+use typtwin_model::{Diagnostic, Fragment, Kind, Markup, Math, Span, Value};
 
 /// Require tokens and gaps to partition exactly one snapshot.
 /// Contiguity plus snapshot identity proves that the slices reproduce it.
@@ -55,6 +55,19 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
             ) if display == other => math(body, target, &a.span)?,
             (Kind::Image { path: x, width: a }, Kind::Image { path: y, width: b })
                 if x.text() == y.text() && a == b => {}
+            (Kind::Use(a), Kind::Use(b)) if a.resolved() == b.resolved() => {}
+            (
+                Kind::Define {
+                    name: x,
+                    value: Value::Content(left),
+                },
+                Kind::Define {
+                    name: y,
+                    value: Value::Content(right),
+                },
+            ) if x.resolved() == y.resolved() => {
+                markup(left, right, &a.span)?;
+            }
             (Kind::Text, Kind::Text) => {
                 let mut remaining = b
                     .span

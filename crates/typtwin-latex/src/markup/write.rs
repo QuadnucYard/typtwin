@@ -1,6 +1,6 @@
 //! Write LaTeX markup without expanding declarations or opening files.
 
-use typtwin_model::{Emission, Fragment, Kind, ListKind, Markup, Style};
+use typtwin_model::{Emission, Fragment, Kind, ListKind, Markup, Style, Value};
 
 use super::HEADINGS;
 use crate::math;
@@ -16,6 +16,19 @@ pub fn write(fragment: &Fragment) -> Emission {
 fn emit(body: &Markup, out: &mut Emission) {
     for item in &body.0 {
         match &item.kind {
+            Kind::Use(name) => {
+                out.push(r"\", &item.span);
+                out.push(&name.resolved().latex, &name.span);
+                out.push("{}", &item.span);
+            }
+            Kind::Define { name, value } => {
+                out.push(r"\newcommand{\", &item.span);
+                out.push(&name.resolved().latex, &name.span);
+                out.push("}{", &item.span);
+                let Value::Content(content) = value;
+                emit(content, out);
+                out.push("}", &item.span);
+            }
             Kind::Equation { display, body } => {
                 let (open, close) = if *display { (r"\[", r"\]") } else { ("$", "$") };
                 out.push(open, &item.span);

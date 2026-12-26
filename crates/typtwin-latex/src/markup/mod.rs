@@ -1,5 +1,6 @@
 //! Read commands only when their argument boundaries are known.
 
+mod definitions;
 mod images;
 mod lists;
 mod literal;
@@ -10,7 +11,7 @@ pub use write::write;
 
 use crate::{
     math,
-    syntax::{Element, Syntax, argument, locate, tokens},
+    syntax::{Element, Syntax, argument, command, locate, tokens},
 };
 
 /// LaTeX names indexed by heading depth minus one.
@@ -124,9 +125,26 @@ pub(super) fn read(
                     "use a cross-reference or supply the citation separately",
                 ));
             }
+            Syntax::ItemCmd if top && span.text() == r"\newcommand" => {
+                body.0
+                    .push(definitions::definition(source, &span, policy, &mut nodes)?);
+            }
             Syntax::ItemCmd => {
                 let Some(index) = HEADINGS.iter().position(|&command| command == span.text())
                 else {
+                    // An empty group terminates a prose control word. Its
+                    // declaration must already be visible at this position.
+                    if let Some((end, rest)) = nodes.split_first()
+                        && end.kind() == Syntax::ItemCurly
+                        && locate(source, end).text() == "{}"
+                    {
+                        body.0.push(Item {
+                            span: span.through(&locate(source, end)),
+                            kind: Kind::Use(command(source, node)?),
+                        });
+                        nodes = rest;
+                        continue;
+                    }
                     return Err(span.error(
                         "E_UNKNOWN_COMMAND",
                         "unknown LaTeX command",

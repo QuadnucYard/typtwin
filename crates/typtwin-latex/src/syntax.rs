@@ -2,7 +2,7 @@
 
 pub(crate) use mitex_parser::syntax::{SyntaxElement as Element, SyntaxKind as Syntax};
 use mitex_parser::{CommandSpec, parse_without_macro};
-use typtwin_model::{Diagnostic, Span};
+use typtwin_model::{Diagnostic, Name, Span};
 
 /// Return the root siblings and leaf partition only after checking every
 /// token against the buffer parsed by MiTeX. All spans use original bytes.
@@ -73,6 +73,25 @@ pub(crate) fn tokens(nodes: &[Element]) -> Vec<Element> {
         }
     }
     result
+}
+
+/// Retain only the control word for lookup. Never accept an escaped symbol.
+pub(crate) fn command(source: &Span, node: &Element) -> Result<Name, Diagnostic> {
+    let span = locate(source, node);
+    let Some(word) = span.text().strip_prefix('\\') else {
+        return Err(span.unsupported());
+    };
+    if node.kind() != Syntax::ItemCmd
+        || word.is_empty()
+        || !word.bytes().all(|c| c.is_ascii_alphabetic())
+    {
+        return Err(span.unsupported());
+    }
+    Ok(Name::new(
+        source
+            .slice(span.range().start + 1..span.range().end)
+            .expect("control word"),
+    ))
 }
 
 /// Consume a nonempty, balanced curly group. MiTeX can recover a missing

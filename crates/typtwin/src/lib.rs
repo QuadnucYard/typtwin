@@ -91,12 +91,13 @@ fn translate(
 
 /// Require a gapless partition of the original snapshot before using it.
 fn read(language: Language, text: &str, policy: UnsupportedPolicy) -> Result<Fragment, Diagnostic> {
-    let fragment = match language {
+    let mut fragment = match language {
         Language::Typst => typst::read_with_policy(text, policy)?,
         Language::Latex => latex::read_with_policy(text, policy)?,
     };
     coverage(&fragment)?;
     typtwin_resolve::check_labels(&fragment.body)?;
+    typtwin_resolve::resolve(&mut fragment.body)?;
     Ok(fragment)
 }
 

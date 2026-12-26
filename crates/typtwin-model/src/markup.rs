@@ -1,6 +1,6 @@
 //! Document structure and the boundaries of editable markup.
 
-use crate::{Math, Span};
+use crate::{Math, Name, Span};
 
 /// A complete document fragment, including its physical whitespace.
 #[derive(Debug)]
@@ -103,6 +103,15 @@ pub enum Kind {
     /// Whole-line block including indentation, both delimiters and internal
     /// line endings. Each span starts just after any LaTeX marker.
     Block(Vec<Span>),
+    /// A top-level declaration. Its initializer sees earlier names only.
+    Define {
+        /// Name introduced after the value.
+        name: Name,
+        /// Body without the declaration's outer delimiters.
+        value: Value,
+    },
+    /// A zero-argument reference in prose, including a heading or initializer.
+    Use(Name),
     /// A heading ending before its following paragraph or line terminator.
     Heading {
         /// Heading depth, one through three.
@@ -127,4 +136,11 @@ pub enum Kind {
     },
     /// Literal key, possibly owned by another document.
     Reference(Span),
+}
+
+/// A declaration owns its body. Uses refer to the name without expansion.
+#[derive(Debug)]
+pub enum Value {
+    /// Nonempty inline markup inside a content block.
+    Content(Markup),
 }

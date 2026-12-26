@@ -168,3 +168,50 @@ impl Symbol {
         })
     }
 }
+
+/// Protect syntax owned by the supported forms and common document commands.
+pub fn reserved_latex(name: &str) -> bool {
+    Symbol::named(Language::Latex, name).is_some()
+        || matches!(
+            name,
+            "newcommand"
+                | "ensuremath"
+                | "section"
+                | "subsection"
+                | "subsubsection"
+                | "begin"
+                | "end"
+                | "input"
+                | "include"
+                | "label"
+                | "ref"
+                | "autoref"
+                | "cite"
+                | "caption"
+                | "centering"
+                | "includegraphics"
+                | "item"
+                | "textit"
+                | "texttt"
+                | "textbf"
+                | "emph"
+                | "def"
+                | "count"
+                | "value"
+                | "number"
+                | "mathcal"
+                | "mathbb"
+                | "hat"
+                | "tilde"
+                | "sqrt"
+                | "left"
+                | "right"
+                | "operatorname"
+                | "text"
+                | "par"
+                | "let"
+                | "renewcommand"
+                | "documentclass"
+                | "usepackage"
+        )
+}

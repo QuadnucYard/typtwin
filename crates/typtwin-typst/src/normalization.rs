@@ -1,7 +1,7 @@
 //! Report changes to authored Typst notation in source order.
 
 use typtwin_model::{
-    Diagnostic, FractionNotation, Kind, Markup, Math, Severity, Span, TypstFractionStyle,
+    Diagnostic, FractionNotation, Kind, Markup, Math, Severity, Span, TypstFractionStyle, Value,
 };
 
 use crate::math::notation;
@@ -17,9 +17,12 @@ pub fn normalizations(body: &Markup, style: TypstFractionStyle) -> Vec<Diagnosti
                     warnings.extend(normalizations(&bullet.body, style));
                 }
             }
-            Kind::Styled(_, title) | Kind::Heading { title, .. } => {
-                warnings.extend(normalizations(title, style))
+            Kind::Define {
+                value: Value::Content(title),
+                ..
             }
+            | Kind::Styled(_, title)
+            | Kind::Heading { title, .. } => warnings.extend(normalizations(title, style)),
             Kind::Equation { body, .. } => math_warnings(body, style, None, &mut warnings),
             _ => {}
         }

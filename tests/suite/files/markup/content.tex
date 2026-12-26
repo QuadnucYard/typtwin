@@ -1,0 +1,17 @@
+% --- missing-terminator no-eol ---
+\newcommand{\ship}{Atlas}
+% Error: E_UNKNOWN_COMMAND @ "\ship"
+The \ship sails.
+% --- empty-content no-eol ---
+% Error: E_ARITY
+\newcommand{\ship}{}
+% --- normalized-formula no-eol ---
+% Warning: W_CANONICAL @ "\(x\)"
+\newcommand{\term}{See \(x\)}
+% Typst: #let term = [See $x$]
+% LaTeX: \newcommand{\term}{See $x$}
+
+% --- forward-use no-eol ---
+% Error: E_UNRESOLVED @ "ship"
+\ship{}
+\newcommand{\ship}{Atlas}

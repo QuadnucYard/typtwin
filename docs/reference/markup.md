@@ -61,3 +61,17 @@ or hyphens with a `.png`, `.jpg`, `.jpeg` or `.pdf` extension.
 
 An optional integer `width` from 1% to 100% maps to the corresponding
 fraction of `\linewidth`. Omit it on both sides for natural size.
+
+## Content declarations
+
+See [Definitions and scope](definitions.md) for the rules shared by declarations.
+
+A top-level `#let` can bind a nonempty bracketed inline value. Its
+LaTeX counterpart uses `\newcommand` with two braced arguments.
+Use a hash before the name in Typst prose and finish a LaTeX use
+with `{}` to preserve the next space.
+
+Declare names before use. A body can refer to earlier definitions.
+Equal bodies keep separate names, so editing one declaration leaves
+all uses intact. Use alphabetic names of at least two letters and
+avoid reserved commands.

@@ -69,3 +69,15 @@ fn loss_is_explicit_and_uses_the_original_utf16_interval() {
     assert_eq!(warning["from"], 3);
     assert_eq!(warning["to"], source.find("\nTail").unwrap() - 2);
 }
+
+/// Editors index by UTF-16 code units even after an astral character.
+#[test]
+fn local_collisions_keep_both_editor_ranges() {
+    let input = "🌱\n#let ship = [A]\n#let ship = [B]";
+    let result = reply("typst", input, "auto", false, Serializer).unwrap();
+    let error = &result["errors"][0];
+    assert_eq!(error["code"], "E_NAME_COLLISION");
+    assert_eq!(error["related"], json!({"from":8,"to":12}));
+    assert_eq!(error["from"], 24);
+    assert_eq!(error["to"], 28);
+}

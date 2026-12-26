@@ -5,3 +5,7 @@
 % --- path-traversal no-eol ---
 % Error: E_UNSUPPORTED @ "../sample.png"
 \includegraphics{../sample.png}
+% --- shadowed-image-tex no-eol ---
+\newcommand{\image}{Logo}
+% Error: E_NAME_COLLISION @ "\includegraphics{sample.png}"
+\newcommand{\badge}{\includegraphics{sample.png}}

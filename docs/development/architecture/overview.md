@@ -20,7 +20,10 @@ compares the retained input against a strict read of the generated
 text. Each emission records its origin so a readback failure points
 into the author's buffer.
 
-`typtwin-resolve` checks label uniqueness in each fragment.
+`typtwin-resolve` checks labels and resolves declarations in source order
+on both sides. Each use shares its declaration's identity. The resolver
+distinguishes declarations and uses and checks that a local name
+cannot silently change the meaning of a built-in operation.
 
 ## Dependency graph
 
@@ -34,7 +37,7 @@ flowchart LR
     API --> Typst[Typst reader and writer]
     API --> LaTeX[LaTeX reader and writer]
     API --> Verify[Verifier]
-    API --> Resolve[Label resolver]
+    API --> Resolve[Name and label resolver]
     Typst --> Model[Source model]
     LaTeX --> Model
     Verify --> Model

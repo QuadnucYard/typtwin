@@ -7,9 +7,11 @@ chooses the writer and the reader that checks its output.
 ```mermaid
 flowchart LR
     Input[Authored bytes] --> Read[Read and check coverage]
-    Read --> Emit[Emit target text]
+    Read --> Resolve[Resolve authored names]
+    Resolve --> Emit[Emit target text]
     Emit --> Parse[Read target strictly]
-    Parse --> Compare[Verify retained structure]
+    Parse --> Bind[Resolve generated names]
+    Bind --> Compare[Verify retained structure]
     Compare --> Output[Release text and warnings]
 ```
 
@@ -41,3 +43,11 @@ a construct. The adapter reports a [normalization](../../reference/diagnostics.m
 against the authored range when returning through the other language
 would change that spelling. The [fixture runner](../testing.md)
 checks the declared return text and whether another pass is stable.
+
+## Resolution on each side
+
+The library [resolves names](resolution.md) after reading each side.
+A writer uses the binding found by the first pass. The target reader
+must recover the same identity from the emitted spelling using its
+own scope. A successful parse alone cannot show that an edit to a
+declaration would still affect the same uses.

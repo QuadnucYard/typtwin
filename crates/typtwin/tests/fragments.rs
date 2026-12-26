@@ -88,3 +88,22 @@ fn precise_eof_and_repeated_delimiter_ranges() {
         assert_eq!(error.primary.text(), &text[range]);
     }
 }
+
+/// Equal bodies must stay independently editable in either language.
+#[test]
+fn editing_one_definition_keeps_both_uses_symbolic() {
+    use typtwin::{Language, translate_fragment};
+    for first in ["A", "B"] {
+        let typ = format!("#let leftName = [{first}]\n#let rightName = [A]\n#leftName #rightName");
+        let tex = format!(
+            "\\newcommand{{\\leftName}}{{{first}}}\n\\newcommand{{\\rightName}}{{A}}\n\\leftName{{}} \\rightName{{}}"
+        );
+        for (from, source, expected) in
+            [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)]
+        {
+            let out = translate_fragment(from, source).unwrap();
+            assert_eq!(out.text(), expected);
+            assert!(out.warnings().is_empty());
+        }
+    }
+}

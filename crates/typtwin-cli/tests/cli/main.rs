@@ -214,3 +214,26 @@ fn a_destination_symlink_cannot_redirect_output() {
         fs::remove_file(root.join("link")).unwrap();
     }
 }
+
+/// A duplicate name needs both the attempted binding and the original site.
+#[test]
+fn collision_reports_both_declarations() {
+    let dir = tempdir().unwrap();
+    let out = convert(
+        dir.path(),
+        &["--from", "typst"],
+        b"#let leftName = [A]\n#let leftName = [B]\n",
+        2,
+    );
+    assert_snapshot!(String::from_utf8(out.stderr).unwrap(), @r"
+    error[E_NAME_COLLISION]: name already bound in this scope
+      ┌─ <stdin>:2:6
+      │
+    1 │ #let leftName = [A]
+      │      -------- first declared here
+    2 │ #let leftName = [B]
+      │      ^^^^^^^^
+      │
+      = help: choose a distinct name
+    ");
+}

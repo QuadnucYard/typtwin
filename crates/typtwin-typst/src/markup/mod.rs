@@ -1,12 +1,14 @@
 //! Read inline and block markup at concrete source boundaries.
 
 mod comments;
+mod definitions;
 mod images;
 mod write;
 
 use typst_syntax::ast::Heading;
 use typtwin_model::{
-    Diagnostic, Item, Kind, ListItem, ListKind, Markup, Span, Style, UnsupportedPolicy, inline_code,
+    Diagnostic, Item, Kind, ListItem, ListKind, Markup, Name, Span, Style, UnsupportedPolicy,
+    inline_code,
 };
 pub use write::write;
 
@@ -42,13 +44,16 @@ pub(super) fn read(
                 // The hash alone cannot delimit the expression. Refuse parser recovery
                 // and keep the keyword location for the default blocking diagnostic.
                 if expr.is_empty()
-                    || !expr.get().errors_and_warnings().0.is_empty()
+                    || (expr.kind() != Syntax::LetBinding
+                        && !expr.get().errors_and_warnings().0.is_empty())
                     || expr.offset() != span.range().end
                 {
                     return Err(statement_start(source, &span, &expr).unsupported());
                 }
                 let token = locate(source, &expr);
                 let kind = match expr.kind() {
+                    Syntax::LetBinding if top => definitions::definition(source, policy, &expr)?,
+                    Syntax::Ident => Kind::Use(Name::new(token.clone())),
                     Syntax::FuncCall if token.text().starts_with("image(") => {
                         images::image(source, &expr)?
                     }
