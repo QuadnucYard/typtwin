@@ -66,6 +66,22 @@ test("first conversion survives a slow WASM download and both editors work offli
   await expect(latex).toHaveText("$\\frac{a+b}{c}$");
 });
 
+test("template macros, copy and reset protect the visitor's draft", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("./");
+  const { typst, latex } = editors(page);
+  await replace(page, typst, "$abs(x)$");
+  await expect(latex).toHaveText("$\\left|x\\right|$");
+  await page.getByRole("switch", { name: "Template macros" }).click();
+  await expect(latex).toHaveText("$\\abs{x}$");
+  await page.getByRole("button", { name: "Copy LaTeX" }).click();
+  await expect(page.getByText("Copied")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("$\\abs{x}$");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("button", { name: "Replay example" }).click();
+  await expect(typst).toHaveText("$abs(x)$");
+});
+
 test("copying an explicitly lossy result leaves the original editable", async ({
   page,
   context,

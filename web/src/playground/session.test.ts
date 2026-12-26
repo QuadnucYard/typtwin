@@ -24,7 +24,13 @@ function playCycle() {
     if (!frame) throw new Error("missing preview frame");
     if (!state.result) {
       authors.push(input.from);
-      const result = convert(input.from, input.source, input.fractionStyle, input.dropUnsupported);
+      const result = convert(
+        input.from,
+        input.source,
+        input.fractionStyle,
+        input.dropUnsupported,
+        input.latexCompat,
+      );
       if (!result.ok || result.warnings.length) throw new Error(JSON.stringify(result));
       state = update(state, { type: "result", input, result });
     }
@@ -103,6 +109,7 @@ test("options demonstrate the target style on the sample and preserve authored t
     source: "$frac(x, y)$",
     fractionStyle: "frac",
     dropUnsupported: true,
+    latexCompat: false,
   });
   const authored = update(drop, { type: "edit", from: "typst", source: "$x / y$" });
   const changed = update(authored, { type: "style", value: "auto" });
@@ -186,4 +193,16 @@ test("loss keeps the author in control even after the worker succeeds", () => {
   expect(peerLocked(result)).toBe(true);
   expect(update(result, { type: "edit", from: "latex", source: "lost" })).toBe(result);
   expect(update(result, { type: "drop", value: false }).input.source).toBe(draft.input.source);
+});
+
+test("macro syntax preserves the edited side and the independent loss option", () => {
+  const draft = update(preview(), { type: "edit", from: "latex", source: "$\\norm{x}$" });
+  const macros = update(draft, { type: "macros", value: true });
+  expect(macros.input).toEqual({ ...draft.input, latexCompat: true });
+  const drop = update(macros, { type: "drop", value: true });
+  expect(drop.input).toEqual({ ...macros.input, dropUnsupported: true });
+  expect(update(drop, { type: "macros", value: false }).input).toEqual({
+    ...draft.input,
+    dropUnsupported: true,
+  });
 });

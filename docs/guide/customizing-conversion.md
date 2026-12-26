@@ -27,3 +27,6 @@ values. Use `--latex-compat` only with a template that supplies the
 [five delimiter commands](../reference/templates.md#delimiter-macros).
 Set the same options when converting back. The [command reference](../reference/cli.md)
 also explains how to opt into omissions for a single input.
+
+In the browser, **Template macros** controls delimiter spelling
+independently of fraction style and the policy for omissions.

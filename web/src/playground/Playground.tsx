@@ -135,6 +135,19 @@ export default function Playground() {
           </label>
           <label
             className={css.option}
+            title="Use LaTeX template macros for absolute values, norms, floors, ceilings and rounding"
+          >
+            Template macros
+            <input
+              type="checkbox"
+              role="switch"
+              aria-checked={input.latexCompat}
+              checked={input.latexCompat}
+              onChange={(event) => dispatch({ type: "macros", value: event.currentTarget.checked })}
+            />
+          </label>
+          <label
+            className={css.option}
             title="Omit bounded unsupported content with a warning. Keep your original source."
           >
             Drop unsupported

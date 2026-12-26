@@ -6,6 +6,7 @@ export interface ConversionInput {
   source: string;
   fractionStyle: FractionStyle;
   dropUnsupported: boolean;
+  latexCompat: boolean;
 }
 
 export interface Request {

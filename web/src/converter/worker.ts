@@ -9,12 +9,18 @@ let ready: ReturnType<typeof init> | undefined;
 self.onmessage = async ({ data }: MessageEvent<Request>) => {
   const {
     id,
-    input: { from, source, fractionStyle, dropUnsupported },
+    input: { from, source, fractionStyle, dropUnsupported, latexCompat },
   } = data;
   try {
     ready ??= init({ module_or_path: wasmUrl });
     await ready;
-    const result = convert(from, source, fractionStyle, dropUnsupported) satisfies ConversionResult;
+    const result = convert(
+      from,
+      source,
+      fractionStyle,
+      dropUnsupported,
+      latexCompat,
+    ) satisfies ConversionResult;
     self.postMessage({ id, result } satisfies Reply);
   } catch {
     // Initialization failures and Wasm traps invalidate the whole instance.

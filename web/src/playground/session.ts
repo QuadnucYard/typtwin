@@ -20,13 +20,19 @@ type Event =
   | { type: "pause" | "play" | "advance" | "retry" | "takeover" }
   | { type: "edit"; from: Language; source: string }
   | { type: "style"; value: FractionStyle }
-  | { type: "drop"; value: boolean }
+  | { type: "drop" | "macros"; value: boolean }
   | { type: "result"; input: ConversionInput; result: NonNullable<Session["result"]> };
 
 /** The server and visitors who prefer reduced motion get the entire article. */
 export function preview(): Session {
   return {
-    input: { from: "typst", source: article.typst, fractionStyle: "auto", dropUnsupported: false },
+    input: {
+      from: "typst",
+      source: article.typst,
+      fractionStyle: "auto",
+      dropUnsupported: false,
+      latexCompat: false,
+    },
     peer: article.latex,
     result: null,
     mode: "paused",
@@ -58,7 +64,7 @@ function play(state: Session, index: number): Session {
     index === 0 ? opening : { typst: textOf(state, "typst"), latex: textOf(state, "latex") };
   const { from, source, frame } = startEdit(pair, index);
   return {
-    input: { from, source, fractionStyle: "auto", dropUnsupported: false },
+    input: { from, source, fractionStyle: "auto", dropUnsupported: false, latexCompat: false },
     peer: frame.priorPeer,
     result: null,
     mode: "playing",
@@ -87,6 +93,7 @@ export function update(state: Session, event: Event): Session {
       if (event.from !== input.from && peerLocked(state)) return state;
       return submit(state, { ...input, from: event.from, source: event.source }, "edited");
     case "style":
+    case "macros":
     case "drop": {
       // Make the fraction available even if playback hasn't reached it yet.
       // Never complete or overwrite a visitor's own text.
@@ -96,7 +103,11 @@ export function update(state: Session, event: Event): Session {
         (mode === "paused" || mode === "playing") && !textOf(state, "typst").includes("sqrt(");
       const source = early ? article[from] : textOf(state, from);
       const option =
-        event.type === "style" ? { fractionStyle: event.value } : { dropUnsupported: event.value };
+        event.type === "style"
+          ? { fractionStyle: event.value }
+          : event.type === "macros"
+            ? { latexCompat: event.value }
+            : { dropUnsupported: event.value };
       return submit(state, { ...input, ...option, from, source }, edited ? "edited" : "configured");
     }
     case "retry":
