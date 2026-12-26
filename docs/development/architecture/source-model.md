@@ -53,3 +53,11 @@ boundaries on both sides.
 
 An aligned display also records rows and cells. A cell boundary matters
 even when concatenating two cells would produce identical text.
+
+## Joined tokens
+
+Several copied terms can form a single token in the other language.
+`joined_origin` recovers the whole input range only when the token
+covers complete, adjacent copies from one snapshot. A generated
+delimiter or a gap invalidates that proof. This keeps an error on
+one name from absorbing unrelated source.

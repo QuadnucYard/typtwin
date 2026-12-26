@@ -2,6 +2,12 @@
 $frac(1.25 + x, frac(y, z + 2))$
 // LaTeX:
 // | $\frac{1.25 + x}{\frac{y}{z + 2}}$
+
+// --- decimal-operand no-eol ---
+// Warning: W_CANONICAL @ "frac(0.5, n)"
+$frac(0.5, n)$
+// LaTeX: $\frac{0.5}{n}$
+// Typst: $0.5 / n$
 // --- addition exact no-eol ---
 $x + y$
 // LaTeX: $x + y$

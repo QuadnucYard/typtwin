@@ -114,6 +114,18 @@ fn read(
 
 /// A generated delimiter can change offsets. Report its source owner instead.
 fn readback_error(input: &Fragment, emitted: &Emission, error: &Diagnostic) -> Diagnostic {
+    // A run of LaTeX letters can form one unsupported Typst identifier.
+    // Attribute the whole token only if all its bytes came from adjacent
+    // source spans. Generated syntax still needs the enclosing owner.
+    if error.code == "E_UNSUPPORTED"
+        && let Some(span) = emitted.joined_origin(&error.primary)
+    {
+        return span.error(
+            "E_UNSUPPORTED",
+            "adjacent terms form an unsupported token in the other language",
+            "separate the terms or choose a supported spelling",
+        );
+    }
     emitted
         .origin(error.primary.range().start)
         .unwrap_or(&input.source)

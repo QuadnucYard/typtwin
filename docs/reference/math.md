@@ -10,7 +10,8 @@ and semicolons retain their spelling in both directions.
 A spelling can be valid in its own language and still need a new
 mapping. For instance, adjacent LaTeX letters can become a single
 Typst name. If the target would change their identity, the converter
-withholds the result.
+withholds the result. When adjacent terms form one unsupported
+token, the diagnostic spans the complete run of copied terms.
 
 ## Display placement
 
