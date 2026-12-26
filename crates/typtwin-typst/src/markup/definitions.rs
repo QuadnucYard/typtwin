@@ -42,7 +42,7 @@ pub(super) fn definition(
         }
         return Ok(Kind::Define {
             name,
-            value: Value::Content(super::read(source, policy, contents, false)?),
+            value: Value::Content(super::read(source, policy, contents, false, 0)?),
         });
     }
     // Check the delimiters before using their widths as UTF-8 offsets.

@@ -13,9 +13,11 @@ pub use typtwin_model::{
     UnsupportedPolicy,
 };
 use typtwin_model::{Emission, Fragment};
+#[cfg(feature = "project")]
+use typtwin_project::validate_definitions;
 use typtwin_resolve::{Module, Scope};
 use typtwin_typst as typst;
-use typtwin_verify::{compare, coverage};
+use typtwin_verify::{compare, coverage, imports};
 
 /// Blocking diagnostics, without any partial translation.
 pub type Diagnostics = Vec<Diagnostic>;
@@ -61,36 +63,94 @@ pub fn translate_fragment_with_options(
     source: &str,
     options: TranslationOptions,
 ) -> Result<FragmentOutput, Diagnostics> {
-    translate(from, source, options, Module::Standalone).map_err(|error| vec![error])
+    translate(
+        from,
+        source,
+        options,
+        Module::Standalone,
+        None,
+        &mut Scopes::default(),
+    )
+    .map_err(|error| vec![error])
 }
 
-/// Read the target strictly so omissions cannot hide an emission defect.
+/// Independent visibility on the two sides of one verified translation.
+#[derive(Clone, Default)]
+struct Scopes {
+    /// Declarations read from authored buffers.
+    authored: Scope,
+    /// Declarations recovered only by reading generated buffers.
+    generated: Scope,
+}
+
+/// Parse and check the entire source before emission. The target reader gets
+/// only generated text, so it cannot inherit the writer's intended structure.
 fn translate(
     from: Language,
     source: &str,
-    options: TranslationOptions,
+    rules: TranslationOptions,
     module: Module<'_>,
+    import: Option<&str>,
+    scopes: &mut Scopes,
 ) -> Result<FragmentOutput, Diagnostic> {
-    let input = read(from, source, options, module)?;
-    let mut emitted = match from {
-        Language::Typst => latex::write(&input, options),
-        Language::Latex => typst::write(&input, options.typst_fraction_style),
+    let mut input = read(from, source, rules, import.is_some())?;
+    #[cfg(feature = "project")]
+    if matches!(module, Module::Shared(_)) {
+        validate_definitions(&input)?;
+    }
+    if from == Language::Typst {
+        let start = input.header.as_ref().map_or(0, |header| header.range().end);
+        let expected = import.map(|path| typst::prefix(path, &source[start..]));
+        imports(&input, expected.as_deref())?;
+    }
+    scopes
+        .authored
+        .resolve(&mut input.body, from, module, rules)?;
+    let (language, mut emitted) = match from {
+        Language::Typst => (Language::Latex, latex::write(&input, rules)),
+        Language::Latex => (
+            Language::Typst,
+            typst::write(&input, import, rules.typst_fraction_style),
+        ),
     };
-    let target = read(
-        from.other(),
+    let mut target = read(
+        language,
         &emitted.text,
         TranslationOptions {
             unsupported: UnsupportedPolicy::Error,
-            ..options
+            ..rules
         },
-        module,
+        import.is_some(),
     )
-    .map_err(|e| readback_error(&input, &emitted, &e))?;
+    .map_err(|error| readback_error(&input, &emitted, &error))?;
+    // Resolve afresh so copied binding identities cannot mask a changed use.
+    scopes
+        .generated
+        .resolve(&mut target.body, language, module, rules)
+        .map_err(|error| readback_error(&input, &emitted, &error))?;
+    // A dropped prefix is safe only if the actual LaTeX body determines
+    // exactly those bytes, including the header terminator.
+    let (typ, tex) = match from {
+        Language::Typst => (&input, &target),
+        Language::Latex => (&target, &input),
+    };
+    let expected = import.map(|path| typst::prefix(path, tex.source.text()));
+    imports(typ, expected.as_deref()).map_err(|error| {
+        if from == Language::Typst {
+            error
+        } else {
+            input.source.at(0).error(
+                "E_IMPORT",
+                "cannot recover import header",
+                "supply a nonempty fragment body",
+            )
+        }
+    })?;
     compare(&input, &target)?;
     if from == Language::Typst {
         emitted.warnings.extend(typst::normalizations(
             &input.body,
-            options.typst_fraction_style,
+            rules.typst_fraction_style,
         ));
         emitted
             .warnings
@@ -103,20 +163,19 @@ fn translate(
     })
 }
 
-/// Require a gapless partition of the original snapshot before using it.
+/// Verify that the reader covered the complete snapshot on either pass.
 fn read(
     language: Language,
     text: &str,
-    options: TranslationOptions,
-    module: Module<'_>,
+    rules: TranslationOptions,
+    shared: bool,
 ) -> Result<Fragment, Diagnostic> {
-    let mut fragment = match language {
-        Language::Typst => typst::read_with_policy(text, options.unsupported)?,
-        Language::Latex => latex::read_with_options(text, options)?,
+    let fragment = match language {
+        Language::Typst => typst::read_selected(text, rules.unsupported, shared)?,
+        Language::Latex => latex::read_with_options(text, rules)?,
     };
     coverage(&fragment)?;
     typtwin_resolve::check_labels(&fragment.body)?;
-    Scope::default().resolve(&mut fragment.body, language, module, options)?;
     Ok(fragment)
 }
 

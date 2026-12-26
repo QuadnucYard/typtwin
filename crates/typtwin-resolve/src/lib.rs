@@ -18,6 +18,8 @@ use typtwin_model::{
 pub enum Module<'a> {
     /// A single independent buffer uses the global spelling.
     Standalone,
+    /// A configured definitions file exports its names to later inputs.
+    Shared(&'a str),
     /// Content declarations are qualified by the current file.
     Local(&'a str),
 }
@@ -32,7 +34,7 @@ pub struct Scope {
     values: BTreeMap<String, Declaration>,
 }
 
-/// Keep declaration identity independent of its value.
+/// Keep lookup independent of the value, including for imported names.
 #[derive(Clone)]
 struct Declaration {
     /// Stable identity shared with every resolved use.
@@ -44,11 +46,18 @@ struct Declaration {
 }
 
 impl Declaration {
-    /// Point a collision report at the earlier declaration.
-    fn related(&self) -> Box<Related> {
+    /// Locate the earlier binding, including its file for an imported name.
+    fn related(&self, at: &Span, language: Language) -> Box<Related> {
+        let path = (!self.span.same_source(at)).then(|| {
+            let extension = match language {
+                Language::Typst => "typ",
+                Language::Latex => "tex",
+            };
+            format!("{}.{extension}", self.binding.module)
+        });
         Box::new(Related {
             span: self.span.clone(),
-            path: None,
+            path,
         })
     }
 }
@@ -94,7 +103,7 @@ impl Scope {
             match &mut item.kind {
                 Kind::Styled(_, title) => self.resolve(title, language, module, rules)?,
                 Kind::Heading { title, .. } => self.resolve(title, language, module, rules)?,
-                Kind::Image { .. } => self.require_builtin("image", &item.span)?,
+                Kind::Image { .. } => self.require_builtin("image", &item.span, language)?,
                 Kind::List(_, items) => {
                     for item in items {
                         self.resolve(&mut item.body, language, module, rules)?;
@@ -146,14 +155,14 @@ impl Scope {
 
     /// Check at the use site so an initializer can still use the earlier
     /// meaning of a name and explicit references can use the new one.
-    fn require_builtin(&self, name: &str, at: &Span) -> Result<(), Diagnostic> {
+    fn require_builtin(&self, name: &str, at: &Span, language: Language) -> Result<(), Diagnostic> {
         if let Some(previous) = self.typst_declaration(name) {
             let mut error = at.error(
                 "E_NAME_COLLISION",
                 "a value shadows a built-in Typst name",
                 "rename the value before using the built-in",
             );
-            error.related = Some(previous.related());
+            error.related = Some(previous.related(at, language));
             return Err(error);
         }
         Ok(())
@@ -173,7 +182,7 @@ impl Scope {
             _ => None,
         };
         let spelling = name.span.text();
-        let binding = binding(language, spelling, local, rules).ok_or_else(|| {
+        let mut binding = binding(language, spelling, local, rules).ok_or_else(|| {
             name.span.error(
                 "E_NAME",
                 match mode {
@@ -188,13 +197,22 @@ impl Scope {
         {
             return Err(name.span.unsupported());
         }
-        if let Some(previous) = self.values.get(spelling) {
+        if let Module::Shared(stem) = module {
+            binding.module = stem.into();
+        }
+        // A qualified local LaTeX command can still shadow a
+        // shared name once decoded back to Typst.
+        if let Some(previous) = self
+            .values
+            .get(spelling)
+            .or_else(|| self.typst_declaration(&binding.typst))
+        {
             let mut error = name.span.error(
                 "E_NAME_COLLISION",
                 "name already bound in this scope",
                 "choose a distinct name",
             );
-            error.related = Some(previous.related());
+            error.related = Some(previous.related(&name.span, language));
             return Err(error);
         }
         let symbol = Arc::new(binding);

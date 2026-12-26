@@ -42,3 +42,10 @@ same numerator and denominator.
 For declarations, give two names identical bodies and redirect one
 use to the other name. [Identity](resolution.md) distinguishes the
 two bindings even when a reader would see the same rendered text.
+
+## Imports
+
+A shared wildcard import has no line in the LaTeX fragment.
+The verifier checks that the configured module path and the body
+can reproduce the header, including its terminator. A missing or
+inconsistent header blocks the batch with `E_IMPORT`.

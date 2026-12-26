@@ -46,7 +46,8 @@ has yet to enter scope. Later uses resolve to the new binding.
 
 ## Project scope
 
-Standalone and section-local declarations have different module
-identities. A local LaTeX command encodes the section stem and the
-name. The reverse lookup checks the stem before accepting a local
-spelling, so a command cannot silently move into another section.
+Standalone, shared and section-local declarations have different
+module identities. `Project::translate` gives each section a copy
+of the verified shared scopes. Sibling sections can reuse a local name
+because each LaTeX spelling includes its section stem. A declaration
+that hides an imported name identifies both files in the diagnostic.

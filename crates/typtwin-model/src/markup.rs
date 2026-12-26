@@ -9,6 +9,8 @@ pub struct Fragment {
     pub source: Span,
     /// Tokens and gaps in source order, excluding parent ranges.
     pub leaves: Vec<Span>,
+    /// Exact leading Typst import and terminator, when selected by a project.
+    pub header: Option<Span>,
     /// Ordered top-level markup.
     pub body: Markup,
 }

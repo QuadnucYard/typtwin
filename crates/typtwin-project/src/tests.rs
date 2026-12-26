@@ -109,3 +109,12 @@ fn identifies_the_actual_setting_or_value() {
     let error = Manifest::parse(&CONFIG.replace("parts/one", "../x")).unwrap_err();
     assert_eq!(error.primary.text(), "\"../x\"");
 }
+
+#[test]
+fn shared_visibility_uses_the_selected_relative_module() {
+    let config = CONFIG.replace("[]", "[\"defs\"]");
+    let project = Manifest::parse(&config).unwrap();
+    assert!(project.files[0].definition);
+    assert_eq!(project.files[1].import.as_deref(), Some("../defs.typ"));
+    assert!(Manifest::parse(&config.replace("parts/one", "defs")).is_err());
+}

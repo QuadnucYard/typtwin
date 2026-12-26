@@ -18,6 +18,7 @@ pub fn read_with_options(text: &str, options: TranslationOptions) -> Result<Frag
     let (children, leaves) = syntax::parse(&source)?;
     let body = markup::read(&source, &children, true, options)?;
     Ok(Fragment {
+        header: None,
         source,
         leaves,
         body,

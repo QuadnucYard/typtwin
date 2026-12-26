@@ -28,6 +28,21 @@ fn incomplete(at: &Span) -> Diagnostic {
     )
 }
 
+/// Require the original import to be reconstructible byte for byte.
+/// A header alone would disappear into an empty LaTeX file.
+pub fn imports(input: &Fragment, expected: Option<&str>) -> Result<(), Diagnostic> {
+    let actual = input.header.as_ref().map(Span::text);
+    if actual != expected || (actual.is_some() && input.body.0.is_empty()) {
+        let at = input.header.clone().unwrap_or_else(|| input.source.at(0));
+        return Err(at.error(
+            "E_IMPORT",
+            "missing or non-reversible import",
+            "use the exact leading wildcard import and the body's line ending",
+        ));
+    }
+    Ok(())
+}
+
 /// Compare the reparsed target by meaning and sibling order. A stable but
 /// incorrectly widened heading must fail even if all text is still present.
 pub fn compare(input: &Fragment, target: &Fragment) -> Result<(), Diagnostic> {
@@ -285,6 +300,7 @@ mod tests {
     fn gaps_overlaps_and_foreign_offsets_are_rejected() {
         let source = Span::new("xy");
         let mut fragment = Fragment {
+            header: None,
             source: source.clone(),
             leaves: vec![source.at(0), source.at(1)],
             body: Markup::default(),

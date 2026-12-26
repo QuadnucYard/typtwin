@@ -47,3 +47,15 @@ hash in prose. LaTeX wraps both integer and formula bodies in
 
 An initializer can use a built-in symbol with the same spelling as
 the new formula. The new binding takes effect after the initializer.
+
+## Shared definitions
+
+A [configured project](configuration.md#shared-definitions) can
+supply one shared module. Shared declarations use global spellings.
+A local LaTeX command starts with `TsfL` and includes its section's
+stem. Moving a local declaration to another file changes its identity.
+A local name cannot hide a shared declaration.
+
+The Typst section imports the shared module. The LaTeX main document
+loads the corresponding definitions before the sections that use
+them. Generated sections keep their uses symbolic.

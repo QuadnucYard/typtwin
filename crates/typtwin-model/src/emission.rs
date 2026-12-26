@@ -40,6 +40,16 @@ impl Emission {
         });
     }
 
+    /// Insert a reconstructed prefix once the emitted body determines
+    /// its line ending. Shift only generated offsets, never input spans.
+    pub fn prepend(&mut self, prefix: &str, owner: &Span) {
+        self.text.insert_str(0, prefix);
+        for (end, _) in &mut self.origins {
+            *end += prefix.len();
+        }
+        self.origins.insert(0, (prefix.len(), owner.clone()));
+    }
+
     /// Recover the original extent when the target reader joins consecutive
     /// copies into one token. Reject partial writes, gaps and rewritten bytes
     /// so a generated delimiter cannot widen an authored diagnostic.

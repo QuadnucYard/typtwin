@@ -8,9 +8,12 @@ use typtwin_model::{
 use crate::math;
 
 /// Emit the fragment with the original outer whitespace.
-pub fn write(fragment: &Fragment, style: TypstFractionStyle) -> Emission {
+pub fn write(fragment: &Fragment, import: Option<&str>, style: TypstFractionStyle) -> Emission {
     let mut out = Emission::default();
     emit(&fragment.body, &mut out, style);
+    if let Some(path) = import {
+        out.prepend(&crate::prefix(path, &out.text), &fragment.source);
+    }
     out
 }
 

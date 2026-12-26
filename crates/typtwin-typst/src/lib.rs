@@ -1,10 +1,12 @@
 //! Read and write Typst without evaluation.
 
+mod imports;
 mod markup;
 mod math;
 mod normalization;
 mod syntax;
 
+pub use imports::prefix;
 pub use markup::write;
 pub use normalization::normalizations;
 use syntax::{Node, collect_leaves};
@@ -18,13 +20,30 @@ pub fn read(text: &str) -> Result<Fragment, Diagnostic> {
 
 /// Collect original leaves even for syntax omitted by explicit request.
 pub fn read_with_policy(text: &str, policy: UnsupportedPolicy) -> Result<Fragment, Diagnostic> {
+    read_selected(text, policy, false)
+}
+
+/// Only a selected fragment sharing definitions may have a header.
+/// Preserve the header separately for exact validation against the manifest.
+pub fn read_selected(
+    text: &str,
+    policy: UnsupportedPolicy,
+    shared: bool,
+) -> Result<Fragment, Diagnostic> {
     let source = Span::new(text);
     let root = parse(text);
     let tree = Node::new(&root);
-    let body = markup::read(&source, policy, &tree, true)?;
+    let header = if shared {
+        imports::read(&source, &tree)?
+    } else {
+        None
+    };
+    let start = header.as_ref().map_or(0, |span| span.range().end);
+    let body = markup::read(&source, policy, &tree, true, start)?;
     let mut leaves = Vec::new();
     collect_leaves(&source, &tree, &mut leaves);
     Ok(Fragment {
+        header,
         source,
         leaves,
         body,

@@ -76,6 +76,240 @@ fn project_locals_are_qualified_and_never_leak() {
     assert_eq!(back.files().next().unwrap().1.text(), inputs["one.typ"]);
 }
 
+/// A single definition exported to one nested document.
+const SHARED: &str = r#"version = 1
+typst_root = "typst"
+latex_root = "latex"
+definitions = ["defs"]
+fragments = ["parts/one"]
+"#;
+
+#[test]
+fn standalone_comments_in_shared_files_and_after_imports() {
+    let project = Project::parse(SHARED).unwrap();
+    let typ = BTreeMap::from([
+        (
+            "defs.typ",
+            "/* notes */\n// #let hidden = $1$\r\n#let k = $5$\n",
+        ),
+        (
+            "parts/one.typ",
+            "#import \"../defs.typ\": *\r\n  /* note\r\n  */\n  // note\r\n\n$#k$",
+        ),
+    ]);
+    let tex = BTreeMap::from([
+        (
+            "defs.tex",
+            "%|/* notes */\n% #let hidden = $1$\r\n\\newcommand{\\TsfGGL}{\\ensuremath{5}}\n",
+        ),
+        (
+            "parts/one.tex",
+            "%|  /* note\r\n%|  */\n  % note\r\n\n$\\TsfGGL$",
+        ),
+    ]);
+    for (from, inputs, expected) in [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)] {
+        let batch = project.translate(from, inputs).unwrap();
+        for (path, file) in batch.files() {
+            assert_eq!(file.text(), expected[path]);
+            assert!(file.warnings().is_empty());
+        }
+    }
+}
+
+#[test]
+fn translated_buffers_can_supply_the_reverse_batch() {
+    let project = Project::parse(SHARED).unwrap();
+    let inputs = BTreeMap::from([
+        ("defs.typ", "#let k = $5$\n"),
+        ("parts/one.typ", "#import \"../defs.typ\": *\n$#k$\n"),
+    ]);
+    let translated = project.translate(Language::Typst, &inputs).unwrap();
+    let buffers = translated
+        .files()
+        .map(|(path, file)| (path, file.text()))
+        .collect();
+    let back = project.translate(Language::Latex, &buffers).unwrap();
+    let returned = back
+        .files()
+        .map(|(path, file)| (path, file.text()))
+        .collect::<BTreeMap<_, _>>();
+    assert_eq!(returned, inputs);
+}
+
+#[test]
+fn irrecoverable_imports_block_the_whole_batch() {
+    let project = Project::parse(SHARED).unwrap();
+    for header in [
+        "#import \"../defs.typ\": *\r\n",
+        "#import \"../other.typ\": *\n",
+        "#import \"../defs.typ\": k\n",
+    ] {
+        let source = format!("{header}$#k$\n");
+        let inputs = BTreeMap::from([
+            ("defs.typ", "#let k = $5$\n"),
+            ("parts/one.typ", source.as_str()),
+        ]);
+        let errors = project.translate(Language::Typst, &inputs).unwrap_err();
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].code, "E_IMPORT");
+        assert_eq!(errors[0].path.as_deref(), Some("parts/one.typ"));
+        assert_eq!(errors[0].primary.range(), 0..header.len());
+    }
+}
+
+#[test]
+fn local_shadowing_identifies_the_shared_declaration() {
+    let project = Project::parse(SHARED).unwrap();
+    let source = "#import \"../defs.typ\": *\n#let k = $6$\n";
+    let inputs = BTreeMap::from([("defs.typ", "#let k = $5$\n"), ("parts/one.typ", source)]);
+    let errors = project.translate(Language::Typst, &inputs).unwrap_err();
+    assert_eq!(errors[0].code, "E_NAME_COLLISION");
+    let earlier = errors[0].related.as_ref().unwrap();
+    assert_eq!(earlier.path.as_deref(), Some("defs.typ"));
+    assert_eq!(earlier.span.range(), 5..6);
+}
+
+#[test]
+fn qualified_commands_cannot_hide_a_shared_typst_name() {
+    let project = Project::parse(&SHARED.replace("parts/one", "one")).unwrap();
+    // These distinct LaTeX commands both decode to `k`.
+    let inputs = BTreeMap::from([
+        ("defs.tex", r"\newcommand{\TsfGGL}{A}"),
+        ("one.tex", r"\newcommand{\TsfLGPGOGFZGL}{B}"),
+    ]);
+    let errors = project.translate(Language::Latex, &inputs).unwrap_err();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0].code, "E_NAME_COLLISION");
+    assert_eq!(errors[0].path.as_deref(), Some("one.tex"));
+    assert_eq!(errors[0].primary.text(), "TsfLGPGOGFZGL");
+    let earlier = errors[0].related.as_ref().unwrap();
+    assert_eq!(earlier.path.as_deref(), Some("defs.tex"));
+    assert_eq!(earlier.span.text(), "TsfGGL");
+}
+
+#[test]
+fn an_encoded_command_can_also_be_a_distinct_typst_name() {
+    let project = Project::parse(&SHARED.replace("parts/one", "one")).unwrap();
+    let typ = BTreeMap::from([
+        ("defs.typ", "#let k = [A]"),
+        (
+            "one.typ",
+            "#import \"defs.typ\": *\n#let TsfGGL = [B]\n#k #TsfGGL",
+        ),
+    ]);
+    let tex = BTreeMap::from([
+        ("defs.tex", r"\newcommand{\TsfGGL}{A}"),
+        (
+            "one.tex",
+            "\\newcommand{\\TsfLGPGOGFZFEHDGGEHEHEM}{B}\n\\TsfGGL{} \\TsfLGPGOGFZFEHDGGEHEHEM{}",
+        ),
+    ]);
+    for (from, inputs, expected) in [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)] {
+        let batch = project.translate(from, inputs).unwrap();
+        assert_eq!(batch.files().len(), 2);
+        for (path, file) in batch.files() {
+            assert_eq!(file.text(), expected[path]);
+            assert!(file.warnings().is_empty());
+        }
+    }
+}
+
+#[test]
+fn editing_shared_content_keeps_each_symbolic_use_in_place() {
+    let project = Project::parse(SHARED).unwrap();
+    for (definition, command) in [
+        ("#let port = [East]", r"\newcommand{\port}{East}"),
+        ("#let port = [West]", r"\newcommand{\port}{West}"),
+    ] {
+        let typ = BTreeMap::from([
+            ("defs.typ", definition),
+            (
+                "parts/one.typ",
+                "#import \"../defs.typ\": *\n= #port <end>\nAt #port, then #port again.",
+            ),
+        ]);
+        let tex = BTreeMap::from([
+            ("defs.tex", command),
+            (
+                "parts/one.tex",
+                "\\section{\\port{}}\\label{end}\nAt \\port{}, then \\port{} again.",
+            ),
+        ]);
+        for (from, inputs, expected) in
+            [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)]
+        {
+            let batch = project.translate(from, inputs).unwrap();
+            assert_eq!(batch.files().len(), 2);
+            for (path, file) in batch.files() {
+                assert_eq!(file.text(), expected[path]);
+                assert!(file.warnings().is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+fn editing_a_shared_integer_changes_only_the_declaration() {
+    let project = Project::parse(SHARED).unwrap();
+    for (definition, command) in [
+        ("#let days = $14$", r"\newcommand{\days}{\ensuremath{14}}"),
+        ("#let days = $21$", r"\newcommand{\days}{\ensuremath{21}}"),
+    ] {
+        let typ = [
+            ("defs.typ", definition),
+            (
+                "parts/one.typ",
+                "#import \"../defs.typ\": *\nReturn in $#days$ days.",
+            ),
+        ];
+        let tex = [
+            ("defs.tex", command),
+            ("parts/one.tex", r"Return in $\days$ days."),
+        ];
+        for (from, inputs, expected) in [(Language::Typst, typ, tex), (Language::Latex, tex, typ)] {
+            let batch = project.translate(from, &BTreeMap::from(inputs)).unwrap();
+            let output: Vec<_> = batch
+                .files()
+                .map(|(path, file)| (path, file.text()))
+                .collect();
+            assert_eq!(output, expected);
+        }
+    }
+}
+
+#[test]
+fn shared_counts_remain_symbolic_inside_an_average() {
+    let project = Project::parse(SHARED).unwrap();
+    let typ = [
+        ("defs.typ", "#let visits = $85$\n"),
+        (
+            "parts/one.typ",
+            "#import \"../defs.typ\": *\r\n= Week\r\n$ a = frac(#visits + x - y, 7) $",
+        ),
+    ];
+    let tex = [
+        ("defs.tex", "\\newcommand{\\visits}{\\ensuremath{85}}\n"),
+        (
+            "parts/one.tex",
+            "\\section{Week}\r\n\\[a = \\frac{\\visits + x - y}{7}\\]",
+        ),
+    ];
+    for (from, inputs, expected) in [(Language::Typst, typ, tex), (Language::Latex, tex, typ)] {
+        let mut buffers = BTreeMap::from(inputs);
+        let batch = project.translate(from, &buffers).unwrap();
+        let output: Vec<_> = batch
+            .files()
+            .map(|(path, file)| (path, file.text()))
+            .collect();
+        assert_eq!(output, expected);
+        buffers.insert(inputs[0].0, "");
+        let errors = project.translate(from, &buffers).unwrap_err();
+        assert_eq!(errors[0].code, "E_UNRESOLVED");
+        assert_eq!(errors[0].primary.text(), "visits");
+        assert_eq!(errors[0].path.as_deref(), Some(inputs[1].0));
+    }
+}
+
 #[test]
 fn compatibility_applies_to_the_whole_batch_without_reading_the_template() {
     let project = Project::parse(&format!("{CONFIG}latex_compat = true")).unwrap();
@@ -102,4 +336,42 @@ fn compatibility_applies_to_the_whole_batch_without_reading_the_template() {
     let errors = project.translate(Language::Latex, &inputs).unwrap_err();
     assert_eq!(errors[0].path.as_deref(), Some("parts/two.tex"));
     assert_eq!(errors[0].code, "E_ARITY");
+}
+
+#[test]
+fn project_fraction_policy_composes_with_template_macros() {
+    let project = Project::parse(&format!(
+        "{SHARED}latex_compat = true\ntypst_fraction_style = \"slash\""
+    ))
+    .unwrap();
+    let mut typ = BTreeMap::from([
+        ("defs.typ", "#let days = $14$\n"),
+        (
+            "parts/one.typ",
+            "#import \"../defs.typ\": *\n$abs((x + y) / #days)$",
+        ),
+    ]);
+    let tex = BTreeMap::from([
+        ("defs.tex", "\\newcommand{\\days}{\\ensuremath{14}}\n"),
+        ("parts/one.tex", r"$\abs{\frac{x + y}{\days}}$"),
+    ]);
+    for (from, inputs, expected) in [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)] {
+        let batch = project.translate(from, inputs).unwrap();
+        for (path, output) in batch.files() {
+            assert_eq!(output.text(), expected[path]);
+            assert!(output.warnings().is_empty());
+        }
+    }
+    typ.insert(
+        "parts/one.typ",
+        "#import \"../defs.typ\": *\n$abs(frac(x + y, #days))$",
+    );
+    let result = project.translate(Language::Typst, &typ).unwrap();
+    let (_, file) = result.files().last().unwrap();
+    let [warning] = file.warnings() else {
+        panic!("expected a fraction spelling change")
+    };
+    assert_eq!(warning.path.as_deref(), Some("parts/one.typ"));
+    assert_eq!(warning.primary.text(), "frac(x + y, #days)");
+    assert_eq!(file.text(), tex["parts/one.tex"]);
 }

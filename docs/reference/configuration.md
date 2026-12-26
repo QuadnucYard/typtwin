@@ -11,18 +11,19 @@ its language root. Parsing never opens a file.
 | `version` | Integer | `1` |
 | `typst_root` | String | Directory of Typst sources relative to the manifest |
 | `latex_root` | String | Separate LaTeX directory relative to the manifest |
-| `definitions` | String array | Empty array |
+| `definitions` | String array | Empty or one shared stem |
 | `fragments` | String array | At least one content stem |
 
 A stem pairs a `.typ` and a `.tex` file by relative path without the final
-extension. Process the fragments in array order.
+extension. typtwin processes the shared file first, then fragments in
+array order. Imports and images never expand this selection.
 
 Roots and stems use relative paths with nonempty, slash-separated
 components. Use only ASCII letters, digits, hyphens and underscores.
 Reserved device names such as `CON` and `LPT1` are invalid.
 
 Roots must be distinct and cannot contain each other. Stems must be
-unique. The root-level stems `main`, `layout` and
+unique across both arrays. The root-level stems `main`, `layout` and
 `template` are reserved. Comparisons ignore ASCII case.
 
 ## Conversion settings
@@ -33,8 +34,16 @@ The default is `false`. Set `typst_fraction_style` to `"auto"`,
 `"frac"` or `"slash"` to choose the
 [return spelling](math.md#fractions). The default is `"auto"`.
 
-## Section names
+## Shared definitions
 
-Local commands carry a `TsfL` prefix and encode the section stem and
-local name on opposite sides of a `Z` separator. Each section can use
-its own declarations without making them visible to other sections.
+The optional definitions file contains declarations, whitespace and
+whole-line comments. Each Typst section begins with a wildcard import
+of that module using its exact relative path and forward slashes.
+The import owns one line ending matching the first in the remaining
+body, or LF for a body without a line ending. The body must be nonempty.
+
+The LaTeX main document loads the shared definitions. Each fragment
+retains symbolic uses without copying the definitions. Local commands
+carry a `TsfL` prefix and encode the section stem and local name on
+opposite sides of a `Z` separator. Local names cannot shadow shared
+names or leak into a sibling section.

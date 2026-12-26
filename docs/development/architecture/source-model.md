@@ -61,3 +61,9 @@ Several copied terms can form a single token in the other language.
 covers complete, adjacent copies from one snapshot. A generated
 delimiter or a gap invalidates that proof. This keeps an error on
 one name from absorbing unrelated source.
+
+## Reconstructed imports
+
+The Typst writer finishes the body before choosing the import's line
+ending. `Emission::prepend` shifts existing output offsets and assigns
+the new header its own origin. The source locations remain unchanged.

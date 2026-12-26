@@ -8,7 +8,7 @@ use std::{borrow::Borrow, collections::BTreeMap};
 use typtwin_project::Manifest;
 use typtwin_resolve::Module;
 
-use crate::{Diagnostics, FragmentOutput, Language, translate};
+use crate::{Diagnostics, FragmentOutput, Language, Scopes, translate};
 
 /// Validated manifest selection. Paths always use forward slashes.
 #[derive(Debug)]
@@ -36,7 +36,7 @@ impl Project {
     }
 
     /// Translate only selected buffers, keyed by the paths from [Self::paths].
-    /// Each fragment has its own scope. Extra buffers are ignored.
+    /// Only the selected definitions enter each fragment scope. Extra buffers are ignored.
     ///
     /// # Errors
     ///
@@ -49,6 +49,7 @@ impl Project {
     ) -> Result<Batch, Diagnostics> {
         let mut files = Vec::new();
         let mut errors = Vec::new();
+        let mut shared = Scopes::default();
         let rules = self.0.options;
         for pair in &self.0.files {
             let path = pair.path(from);
@@ -60,12 +61,28 @@ impl Project {
                 ));
                 continue;
             };
-            // Each reader gets a fresh scope, even if a sibling used the same name.
-            let module = Module::Local(&pair.stem);
-            match translate(from, input.as_ref(), rules, module) {
+            let module = if pair.definition {
+                Module::Shared(&pair.stem)
+            } else {
+                Module::Local(&pair.stem)
+            };
+            // A failed module cannot leak declarations into later files.
+            // Each fragment starts from just the verified shared scope.
+            let mut scopes = shared.clone();
+            match translate(
+                from,
+                input.as_ref(),
+                rules,
+                module,
+                pair.import.as_deref(),
+                &mut scopes,
+            ) {
                 Ok(mut output) => {
                     for warning in &mut output.warnings {
                         warning.path = Some(path.into());
+                    }
+                    if pair.definition {
+                        shared = scopes;
                     }
                     files.push((pair.path(from.other()).to_owned(), output));
                 }

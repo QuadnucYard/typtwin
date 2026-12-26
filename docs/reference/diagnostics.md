@@ -36,4 +36,5 @@ the structure of the input.
 a selected stem without an input.
 
 In project mode the primary path is relative to the input root.
-Configuration errors point into the manifest.
+Configuration errors point into the manifest. A related range can
+belong to the shared definitions file.

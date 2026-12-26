@@ -64,3 +64,33 @@ fn missing_and_invalid_files_are_reported_together() {
     assert_eq!(errors[0].primary.text(), "\"parts/one\"");
     assert_eq!(errors[1].path.as_deref(), Some("parts/two.typ"));
 }
+
+#[test]
+fn shared_names_require_an_exact_header_and_rebuilt_scope() {
+    let config = CONFIG
+        .replace("[]", "[\"defs\"]")
+        .replace(", \"parts/two\"", "");
+    let project = Project::parse(&config).unwrap();
+    let typ = "#import \"../defs.typ\": *\r\n\r\n  $#k$\n";
+    let tex = "\r\n  $\\TsfGGL$\n";
+    let mut inputs = BTreeMap::from([("defs.typ", "#let k = $5$\n"), ("parts/one.typ", typ)]);
+    let result = project.translate(Language::Typst, &inputs).unwrap();
+    assert_eq!(result.files().last().unwrap().1.text(), tex);
+    let latex = BTreeMap::from([
+        ("defs.tex", "\\newcommand{\\TsfGGL}{\\ensuremath{5}}\n"),
+        ("parts/one.tex", tex),
+    ]);
+    let back = project.translate(Language::Latex, &latex).unwrap();
+    assert_eq!(back.files().last().unwrap().1.text(), typ);
+    inputs.insert("parts/one.typ", "$#k$\n");
+    assert_eq!(
+        project.translate(Language::Typst, &inputs).unwrap_err()[0].code,
+        "E_IMPORT"
+    );
+    inputs.insert("parts/one.typ", typ);
+    inputs.insert("defs.typ", "#let h = $5$\n");
+    assert_eq!(
+        project.translate(Language::Typst, &inputs).unwrap_err()[0].code,
+        "E_UNRESOLVED"
+    );
+}

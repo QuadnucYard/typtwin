@@ -8,8 +8,10 @@ use std::ops::Range;
 
 pub use selection::Pair;
 use selection::{overlaps, pairs, portable};
-use toml_edit::{Array, Document, Table};
-use typtwin_model::{Diagnostic, Language, Span, TranslationOptions, TypstFractionStyle};
+use toml_edit::{Document, Table};
+use typtwin_model::{
+    Diagnostic, Fragment, Kind, Language, Span, TranslationOptions, TypstFractionStyle,
+};
 
 /// A validated selection with one pair per managed stem, in manifest order.
 #[derive(Debug)]
@@ -91,12 +93,15 @@ impl Manifest {
             ));
         }
         let definitions = field("definitions")?;
-        if !definitions.as_array().is_some_and(Array::is_empty) {
-            return Err(invalid(
-                &locate(definitions.span()),
-                "expected an empty definitions array",
-            ));
-        }
+        let definitions = definitions
+            .as_array()
+            .filter(|a| a.len() <= 1)
+            .ok_or_else(|| {
+                invalid(
+                    &locate(definitions.span()),
+                    "expected at most one definitions file",
+                )
+            })?;
         let fragments = field("fragments")?;
         let entries = fragments
             .as_array()
@@ -107,7 +112,7 @@ impl Manifest {
                     "expected a nonempty fragments list",
                 )
             })?;
-        let files = pairs(entries, locate)?;
+        let files = pairs(definitions, entries, locate)?;
         Ok(Self {
             options,
             typst_root: typst_root.into(),
@@ -150,6 +155,24 @@ fn options(
         };
     }
     Ok(options)
+}
+
+/// Shared modules may export declarations, never document content.
+pub fn validate_definitions(fragment: &Fragment) -> Result<(), Diagnostic> {
+    for item in &fragment.body.0 {
+        match &item.kind {
+            Kind::Define { .. } | Kind::Comment(_) | Kind::Block(_) => {}
+            Kind::Text if item.span.text().trim().is_empty() => {}
+            _ => {
+                return Err(item.span.error(
+                    "E_UNSUPPORTED",
+                    "content in a definitions file",
+                    "move document content to a fragment",
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Keep configuration errors distinct from failures in selected source text.

@@ -23,11 +23,22 @@ pub(super) fn read(
     policy: UnsupportedPolicy,
     parent: &Node<'_>,
     top: bool,
+    start: usize,
 ) -> Result<Markup, Diagnostic> {
     let mut body = Markup::default();
     let mut nodes = parent.children();
     while let Some(node) = nodes.next() {
         let mut span = locate(source, &node);
+        if node.offset() < start && span.range().end <= start {
+            continue;
+        }
+        if node.offset() < start {
+            // Typst can combine the header terminator with a blank line
+            // or the next line's indentation in one whitespace token.
+            span = source
+                .slice(start..span.range().end)
+                .expect("header terminator");
+        }
         let kind = match node.kind() {
             Syntax::Text | Syntax::Space | Syntax::Parbreak | Syntax::SmartQuote => {
                 prose(&mut body, span)?;
@@ -98,7 +109,7 @@ pub(super) fn read(
                 } else {
                     Style::Emphasis
                 };
-                Kind::Styled(style, read(source, policy, inner, false)?)
+                Kind::Styled(style, read(source, policy, inner, false, 0)?)
             }
             Syntax::Raw => {
                 let text = span
@@ -138,7 +149,7 @@ pub(super) fn read(
                 let mut entry = ListItem {
                     gap: None,
                     term,
-                    body: read(source, policy, inner, false)?,
+                    body: read(source, policy, inner, false, 0)?,
                 };
                 // Only a physical separator may join adjacent items of the same kind.
                 if let [.., previous, gap] = body.0.as_mut_slice()
@@ -227,7 +238,7 @@ fn heading(source: &Span, policy: UnsupportedPolicy, node: &Node<'_>) -> Result<
     }
     Ok(Kind::Heading {
         level,
-        title: read(source, policy, title, false)?,
+        title: read(source, policy, title, false, 0)?,
         label: None,
     })
 }

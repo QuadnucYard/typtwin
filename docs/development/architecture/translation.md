@@ -51,3 +51,7 @@ A writer uses the binding found by the first pass. The target reader
 must recover the same identity from the emitted spelling using its
 own scope. A successful parse alone cannot show that an edit to a
 declaration would still affect the same uses.
+
+For a [configured batch](projects.md), both passes start each section
+with their respective verified shared definitions. A failed conversion
+cannot publish a partial scope to the next section.

@@ -37,6 +37,15 @@ the source language. For a deliberate omission, add `drop` and the
 expected warning, then specify the return or use `oneway`. Every
 subsequent pass uses strict input handling.
 
+## Declaration indexing
+
+Run `cargo bench --locked -p typtwin-resolve --bench declarations`.
+Each sample resolves unique Typst declarations in a fresh scope.
+The reported median excludes input construction, parsing and teardown.
+Compare successive doublings on the same machine. A full scan of the
+earlier declarations makes doubling the input cost roughly four times
+as much.
+
 ## Browser checks
 
 In `web` run `pnpm run check` and `pnpm run build`. Install the

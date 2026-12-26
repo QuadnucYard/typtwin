@@ -14,6 +14,10 @@ pub struct Pair {
     pub origin: Span,
     /// Module identity shared by both spellings of a local declaration.
     pub stem: String,
+    /// Shared declarations precede every content fragment.
+    pub definition: bool,
+    /// Canonical wildcard module relative to the content file, when selected.
+    pub import: Option<String>,
     /// Typst path with the source extension.
     typst: String,
     /// LaTeX path with the source extension.
@@ -30,14 +34,21 @@ impl Pair {
     }
 }
 
-/// Pair each selected stem once across the two language roots.
+/// Assign one identity to both paths. Process shared definitions first
+/// so every fragment gets its own relative import of the same module.
 pub(super) fn pairs(
+    definitions: &Array,
     entries: &Array,
     locate: impl Fn(Option<Range<usize>>) -> Span,
 ) -> Result<Vec<Pair>, Diagnostic> {
     let mut files = Vec::new();
     let mut seen = BTreeSet::new();
-    for value in entries {
+    let mut shared = None;
+    for (definition, value) in definitions
+        .iter()
+        .map(|v| (true, v))
+        .chain(entries.iter().map(|v| (false, v)))
+    {
         let origin = locate(value.span());
         let stem = value
             .as_str()
@@ -53,7 +64,13 @@ pub(super) fn pairs(
         if !seen.insert(key) {
             return Err(invalid(&origin, "duplicate or case-colliding stem"));
         }
+        let import = shared.map(|module| relative_import(stem, module));
+        if definition {
+            shared = Some(stem);
+        }
         files.push(Pair {
+            definition,
+            import,
             origin,
             stem: stem.into(),
             typst: format!("{stem}.typ"),
@@ -61,6 +78,24 @@ pub(super) fn pairs(
         });
     }
     Ok(files)
+}
+
+/// Find a literal relative module path without consulting the filesystem.
+/// Compare directories only so the definition basename remains a filename.
+fn relative_import(stem: &str, module: &str) -> String {
+    let mut directories: Vec<_> = stem.split('/').collect();
+    directories.pop();
+    let target: Vec<_> = module.split('/').collect();
+    let common = directories
+        .iter()
+        .zip(&target[..target.len() - 1])
+        .take_while(|(a, b)| a == b)
+        .count();
+    format!(
+        "{}{}.typ",
+        "../".repeat(directories.len() - common),
+        target[common..].join("/")
+    )
 }
 
 /// Restrict the first manifest profile to unambiguous components on both
@@ -90,4 +125,15 @@ pub(super) fn overlaps(a: &str, b: &str) -> bool {
     a.split('/')
         .zip(b.split('/'))
         .all(|(a, b)| a.eq_ignore_ascii_case(b))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::relative_import;
+
+    #[test]
+    fn imports_share_only_the_common_directory_prefix() {
+        assert_eq!(relative_import("chapters/one", "chapters/defs"), "defs.typ");
+        assert_eq!(relative_import("a/b/one", "a/c/defs"), "../c/defs.typ");
+    }
 }

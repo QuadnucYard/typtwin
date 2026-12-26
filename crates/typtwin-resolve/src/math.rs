@@ -13,10 +13,10 @@ impl Scope {
                 operator: true,
                 span,
                 ..
-            } => self.require_builtin("op", span)?,
+            } => self.require_builtin("op", span, language)?,
             Math::Quoted { .. } | Math::Literal(_) => {}
             Math::Symbol { symbol, span } => {
-                // A formula may deliberately rebind the built-in
+                // A shared wrapper may deliberately rebind the built-in
                 // in terms of its earlier meaning. TeX uses the encoded
                 // declaration name, leaving the original command distinct.
                 if language == Language::Typst
@@ -29,7 +29,7 @@ impl Scope {
                     return self.math(body, language);
                 }
                 let root = symbol.typst.split('.').next().expect("symbol root");
-                self.require_builtin(root, span)?;
+                self.require_builtin(root, span, language)?;
             }
             Math::Delimited { head, body, .. } => {
                 if let Some(head) = head {
@@ -65,7 +65,7 @@ impl Scope {
             Math::Break(_) => {}
             Math::Grid { cases, span, parts } => {
                 if *cases {
-                    self.require_builtin("cases", span)?;
+                    self.require_builtin("cases", span, language)?;
                 }
                 for part in parts {
                     self.math(part, language)?;
@@ -81,7 +81,7 @@ impl Scope {
                 function,
                 argument,
             } => {
-                self.require_builtin(function.name(), span)?;
+                self.require_builtin(function.name(), span, language)?;
                 self.math(argument, language)?;
             }
             Math::Fraction(frac) => {

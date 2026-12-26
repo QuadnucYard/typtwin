@@ -26,8 +26,8 @@ distinguishes content, integer and formula uses and checks that a local
 name cannot silently change the meaning of a built-in operation.
 
 The optional `project` feature uses `typtwin-project` to validate a
-manifest and pair relative paths in memory. Each section is verified
-independently before the batch can be released.
+manifest and pair relative paths in memory. The public crate verifies
+each translation with the shared definitions in scope.
 The browser binding uses only the single-fragment API.
 
 ## Dependency graph
