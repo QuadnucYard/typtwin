@@ -31,3 +31,11 @@ the name and keep the binding intact. On LaTeX input, decode the
 candidate, reapply the naming rule and check the result against the
 authored command. The [naming rules](../../reference/definitions.md#names)
 leave exactly one spelling for each declaration.
+
+## Math uses
+
+The resolver checks the usage context as well as the name. An explicit
+integer reference in math must name an integer. Referencing it as prose
+produces `E_MODE`. A bare letter in the same equation stays a variable.
+The scope also guards built-in names so a declaration cannot silently
+change the meaning of a call.

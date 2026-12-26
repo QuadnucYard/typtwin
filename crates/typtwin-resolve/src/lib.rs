@@ -45,10 +45,21 @@ struct Scope {
 
 /// Keep the declaration site alongside its identity for related diagnostics.
 struct Declaration {
+    /// Determines whether a use needs math or prose syntax.
+    mode: Mode,
     /// Shared by all uses, independent of the initializer.
     binding: Arc<Binding>,
     /// Source of the declared name.
     span: Span,
+}
+
+/// A name has a fixed use syntax regardless of the text of its value.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    /// Inline prose use.
+    Content,
+    /// Explicit integer inside math.
+    Math,
 }
 
 impl Scope {
@@ -65,11 +76,16 @@ impl Scope {
                     }
                 }
                 Kind::Define { name, value } => {
-                    let Value::Content(content) = value;
-                    self.resolve(content)?;
-                    self.declare(name)?;
+                    let mode = match value {
+                        Value::Content(content) => {
+                            self.resolve(content)?;
+                            Mode::Content
+                        }
+                        Value::Integer(_) => Mode::Math,
+                    };
+                    self.declare(name, mode)?;
                 }
-                Kind::Use(name) => self.reference(name)?,
+                Kind::Use(name) => self.reference(name, Mode::Content)?,
                 Kind::Image { .. } => self.require_builtin("image", &item.span)?,
                 Kind::Equation { body, .. } => self.math(body)?,
                 _ => {}
@@ -101,7 +117,7 @@ impl Scope {
     }
 
     /// Decode the canonical spelling before checking for a duplicate.
-    fn declare(&mut self, name: &mut Name) -> Result<(), Diagnostic> {
+    fn declare(&mut self, name: &mut Name, mode: Mode) -> Result<(), Diagnostic> {
         let binding = names::binding(self.language, name.span.text()).ok_or_else(|| {
             name.span.error(
                 "E_NAME",
@@ -114,6 +130,7 @@ impl Scope {
         self.values.insert(
             binding.typst.clone(),
             Declaration {
+                mode,
                 binding: binding.clone(),
                 span: name.span.clone(),
             },
@@ -122,8 +139,8 @@ impl Scope {
         Ok(())
     }
 
-    /// Only earlier declarations can supply a prose use.
-    fn reference(&self, name: &mut Name) -> Result<(), Diagnostic> {
+    /// Only earlier declarations in the expected mode can supply a use.
+    fn reference(&self, name: &mut Name, mode: Mode) -> Result<(), Diagnostic> {
         let identity = names::binding(self.language, name.span.text());
         let Some(decl) = identity.and_then(|b| self.values.get(&b.typst)) else {
             return Err(name.span.error(
@@ -132,6 +149,13 @@ impl Scope {
                 "declare the name before using it",
             ));
         };
+        if decl.mode != mode {
+            return Err(name.span.error(
+                "E_MODE",
+                "value used outside its declared mode",
+                "use content in prose and integers inside equations",
+            ));
+        }
         name.binding = Some(decl.binding.clone());
         Ok(())
     }

@@ -3,7 +3,7 @@
 use typtwin_model::{Diagnostic, Fraction, MAX_MATH_DEPTH, Math, Script, Span, Unary};
 
 use super::sequence;
-use crate::syntax::{Element, Syntax, argument, locate};
+use crate::syntax::{Element, Syntax, argument, command, locate};
 
 /// Check arity locally so a missing operand cannot consume a sibling.
 pub(super) fn call(
@@ -21,7 +21,13 @@ pub(super) fn call(
         .into_iter()
         .filter(|&f| super::delimiters::unary_pair(f).is_none())
         .find(|f| name.text().strip_prefix('\\') == Some(f.latex()));
-    if depth == MAX_MATH_DEPTH || (name.text() != r"\frac" && unary.is_none()) {
+    if name.text() != r"\frac" && unary.is_none() {
+        return Ok(Math::Use {
+            name: command(source, call)?,
+            group: None,
+        });
+    }
+    if depth == MAX_MATH_DEPTH {
         return Err(name.unsupported());
     }
     let (group, first) = operand(source, nodes, name.range().end, depth + 1)?;

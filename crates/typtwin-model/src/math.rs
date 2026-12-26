@@ -1,6 +1,6 @@
 //! Mathematical notation retained across both surface syntaxes.
 
-use crate::{Diagnostic, Language, Span, Symbol, Unary};
+use crate::{Diagnostic, Language, Name, Span, Symbol, Unary};
 
 /// Bound recursive argument parsing before building a tree that has to
 /// be resolved, emitted, compared and dropped on the caller's stack.
@@ -148,6 +148,13 @@ pub enum Math {
     },
     /// Fraction with two ordered operands.
     Fraction(Box<Fraction>),
+    /// Symbolic reference to a visible declaration.
+    Use {
+        /// The identifier, without its introducer and grouping.
+        name: Name,
+        /// Typst code parentheses around the identifier, if authored.
+        group: Option<Span>,
+    },
 }
 
 impl Math {
@@ -258,6 +265,7 @@ impl Math {
             | Self::Quoted { span, .. }
             | Self::Grid { span, .. }
             | Self::Break(span) => span,
+            Self::Use { name, .. } => &name.span,
             Self::Fraction(f) => &f.span,
         }
     }

@@ -115,6 +115,19 @@ fn math_warnings(
             }
         }
 
-        Math::Literal(_) | Math::Symbol { .. } | Math::Quoted { .. } | Math::Break(_) => {}
+        Math::Use {
+            group: Some(group), ..
+        } if !notation::group_reference(next) => {
+            warnings.push(canonical(
+                group,
+                "reference returns without redundant parentheses",
+                "use the bare identifier after the hash for an exact return",
+            ));
+        }
+        Math::Use { .. }
+        | Math::Literal(_)
+        | Math::Symbol { .. }
+        | Math::Quoted { .. }
+        | Math::Break(_) => {}
     }
 }

@@ -1,6 +1,6 @@
 //! Read declarations from concrete tokens without evaluating code.
 
-use typtwin_model::{Diagnostic, Kind, Name, Span, UnsupportedPolicy, Value};
+use typtwin_model::{Diagnostic, Kind, Name, Span, UnsupportedPolicy, Value, is_integer};
 
 use crate::syntax::{Node, Syntax, locate};
 
@@ -42,5 +42,26 @@ pub(super) fn definition(
             value: Value::Content(super::read(source, policy, contents, false)?),
         });
     }
-    Err(body.unsupported())
+    // Check the delimiters before using their widths as UTF-8 offsets.
+    let Some(integer) = body
+        .text()
+        .strip_prefix('$')
+        .and_then(|s| s.strip_suffix('$'))
+    else {
+        return Err(body.unsupported());
+    };
+    if value.kind() != Syntax::Equation {
+        return Err(body.unsupported());
+    }
+    if !is_integer(integer) {
+        return Err(body.unsupported());
+    }
+    Ok(Kind::Define {
+        name,
+        value: Value::Integer(
+            source
+                .slice(value.offset() + 1..body.range().end - 1)
+                .expect("integer between dollars"),
+        ),
+    })
 }

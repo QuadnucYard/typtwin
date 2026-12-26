@@ -19,3 +19,11 @@
 \[\begin{aligned}
   x & y
 \end{cases}\]
+% --- shadowed-cases-tex no-eol ---
+\newcommand{\cases}{\ensuremath{2}}
+\[\begin{aligned}
+% Error: E_NAME_COLLISION
+  y &= \begin{cases}
+    x & x > 0
+  \end{cases}
+\end{aligned}\]

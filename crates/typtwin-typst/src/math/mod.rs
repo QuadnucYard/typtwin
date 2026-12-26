@@ -9,7 +9,7 @@ use attachments::{scripts, slash};
 use calls::call;
 use typst_syntax::ast::Equation;
 use typtwin_model::{
-    Diagnostic, Fence, Kind, Language, MAX_MATH_DEPTH, Math, Span, Symbol, is_math_literal,
+    Diagnostic, Fence, Kind, Language, MAX_MATH_DEPTH, Math, Name, Span, Symbol, is_math_literal,
     math_punctuation,
 };
 pub(super) use write::emit;
@@ -82,12 +82,19 @@ fn parts(
     row_break: Option<Syntax>,
 ) -> Result<Vec<Math>, Diagnostic> {
     let mut terms = Vec::new();
-    for node in nodes {
+    let mut siblings = nodes.iter();
+    while let Some(node) = siblings.next() {
         let span = locate(source, node);
         let part = match node.kind() {
             Syntax::Str if span.text().ends_with('"') => Math::quoted(span.clone(), span, false)?,
             Syntax::Space | Syntax::MathAlignPoint if row_break.is_some() => Math::Literal(span),
             kind if Some(kind) == row_break => Math::Break(span),
+            Syntax::Hash => {
+                let Some(name) = siblings.next() else {
+                    return Err(span.unsupported());
+                };
+                reference(source, name)?
+            }
             Syntax::Escape if span.text() == r"\/" => {
                 Math::Literal(span.at(span.range().start + 1))
             }
@@ -202,5 +209,34 @@ fn parenthesized(
             .map_or_else(|| span.clone(), |h| h.span().through(&span)),
         head: head.map(Box::new),
         body: Box::new(body),
+    })
+}
+
+/// Accept exactly one bare identifier or one parenthesized identifier
+/// in code mode. Never interpret expressions inside a code group.
+fn reference(source: &Span, node: &Node<'_>) -> Result<Math, Diagnostic> {
+    let span = locate(source, node);
+    if node.kind() == Syntax::Ident {
+        return Ok(Math::Use {
+            name: Name::new(span),
+            group: None,
+        });
+    }
+    if node.kind() != Syntax::Parenthesized {
+        return Err(span.unsupported());
+    }
+    let children: Vec<_> = node.children().collect();
+    let [open, name, close] = children.as_slice() else {
+        return Err(span.unsupported());
+    };
+    if open.kind() != Syntax::LeftParen
+        || name.kind() != Syntax::Ident
+        || close.kind() != Syntax::RightParen
+    {
+        return Err(span.unsupported());
+    }
+    Ok(Math::Use {
+        name: Name::new(locate(source, name)),
+        group: Some(span),
     })
 }

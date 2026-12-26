@@ -61,6 +61,14 @@ fn emit_term(body: &Math, out: &mut Emission, style: TypstFractionStyle, next: O
                 emit_operand(&script.value, grouped, None, out, style);
             }
         }
+        Math::Use { name, .. } => {
+            let grouped = super::notation::group_reference(next);
+            out.push(if grouped { "#(" } else { "#" }, &name.span);
+            out.push(&name.resolved().typst, &name.span);
+            if grouped {
+                out.push(")", &name.span);
+            }
+        }
         Math::Unary {
             function,
             span,

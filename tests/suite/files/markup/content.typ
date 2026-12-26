@@ -12,6 +12,10 @@
 // --- missing-name no-eol ---
 // Error: E_UNRESOLVED @ "ship"
 π #ship.
+// --- content-in-math no-eol ---
+#let ship = [Atlas]
+// Error: E_MODE @ "ship"
+$#ship$
 // --- unclosed-content no-eol ---
 // Error: E_UNSUPPORTED @ "[open"
 #let ship = [open

@@ -25,10 +25,18 @@ fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
             Kind::Define { name, value } => {
                 out.push("#let ", &item.span);
                 out.push(&name.resolved().typst, &name.span);
-                out.push(" = [", &item.span);
-                let Value::Content(content) = value;
-                emit(content, out, style);
-                out.push("]", &item.span);
+                match value {
+                    Value::Content(content) => {
+                        out.push(" = [", &item.span);
+                        emit(content, out, style);
+                        out.push("]", &item.span);
+                    }
+                    Value::Integer(digits) => {
+                        out.push(" = $", &item.span);
+                        out.copy(digits);
+                        out.push("$", &item.span);
+                    }
+                }
             }
             Kind::Equation { display, body } => {
                 let (open, close) = if *display && !matches!(body, Math::Grid { .. }) {

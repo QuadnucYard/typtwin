@@ -170,28 +170,28 @@ fn read_parts(
                 parts.push(delimiters::delimited(source, node, depth + 1)?)
             }
             Syntax::ItemCmd => {
-                if let Some(symbol) = span
+                let term = if let Some(symbol) = span
                     .text()
                     .strip_prefix('\\')
                     .and_then(|name| Symbol::named(Language::Latex, name))
                 {
-                    // An empty group is a terminator only where the writer
-                    // would insert it. Never discard a real command argument.
-                    let mut span = span;
-                    if let [group, next, ..] = nodes
-                        && group.kind() == Syntax::ItemCurly
-                        && locate(source, group).text() == "{}"
-                        && locate(source, next)
-                            .text()
-                            .starts_with(|c: char| c.is_ascii_alphabetic())
-                    {
-                        span = span.through(&locate(source, group));
-                        nodes = &nodes[1..];
-                    }
-                    parts.push(Math::Symbol { span, symbol });
+                    Math::Symbol { span, symbol }
                 } else {
-                    parts.push(call(source, node, &mut nodes, depth)?);
+                    call(source, node, &mut nodes, depth)?
+                };
+                // Only bare control words need a terminator. Do not consume
+                // empty arguments belonging to other kinds of command.
+                if matches!(term, Math::Symbol { .. } | Math::Use { .. })
+                    && let [group, next, ..] = nodes
+                    && group.kind() == Syntax::ItemCurly
+                    && locate(source, group).text() == "{}"
+                    && locate(source, next)
+                        .text()
+                        .starts_with(|c: char| c.is_ascii_alphabetic())
+                {
+                    nodes = &nodes[1..];
                 }
+                parts.push(term);
             }
             _ => return Err(span.unsupported()),
         }

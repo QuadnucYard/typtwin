@@ -47,3 +47,16 @@ $ 5 / y $
 // --- asymmetric-display no-eol ---
 // Error: E_UNSUPPORTED @ "$ x / y$"
 $ x / y$
+// --- nested-counts exact ---
+#let visits = $80$
+#let days = $10$
+= Average $#visits / #days$
+$ frac(#visits / #days, 2) $
+// LaTeX:
+// | \newcommand{\visits}{\ensuremath{80}}
+// | \newcommand{\days}{\ensuremath{10}}
+// | \section{Average $\frac{\visits}{\days}$}
+// | \[\frac{\frac{\visits}{\days}}{2}\]
+// --- unknown-denominator no-eol ---
+// Error: E_UNRESOLVED @ "missing"
+$frac(1, frac(x, #missing))$

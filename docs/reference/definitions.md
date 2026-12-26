@@ -28,3 +28,11 @@ Keep the encoded command consistent throughout the file. The LaTeX
 reader checks that converting the decoded name again gives the same
 spelling. This prevents two different commands from silently becoming
 the same Typst name.
+
+## Integer values
+
+An inline equation containing only ASCII digits declares an
+[integer](math.md#integer-declarations). Leading zeros are significant.
+Use the name after a hash in math. A bare letter remains a letter.
+Parenthesize the name after the hash when an adjacent character
+would otherwise extend the identifier.

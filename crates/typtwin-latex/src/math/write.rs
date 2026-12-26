@@ -7,6 +7,10 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
     match body {
         Math::Literal(span) if span.text() == "%" => out.push(r"\%", span),
         Math::Literal(span) => out.copy(span),
+        Math::Use { name, .. } => {
+            out.push(r"\", &name.span);
+            out.push(&name.resolved().latex, &name.span);
+        }
         Math::Symbol { symbol, span } => {
             out.push(r"\", span);
             out.push(symbol.latex, span);
@@ -112,10 +116,10 @@ fn siblings(parts: &[Math], out: &mut Emission) {
     let mut terms = parts.iter().peekable();
     while let Some(term) = terms.next() {
         emit(term, out);
-        if let Math::Symbol { span, .. } = term
+        if matches!(term, Math::Symbol { .. } | Math::Use { .. })
             && terms.peek().is_some_and(|next| starts_with_letter(next))
         {
-            out.push("{}", span);
+            out.push("{}", term.span());
         }
     }
 }

@@ -32,3 +32,11 @@ $sin(theta)^2 + cos(theta)^2 = 1$ and $tan(x)$
 // --- case-sensitive-atoms exact no-eol ---
 $tau_i / nu + rho^kappa$ and $Pi times Theta = pi times theta$
 // LaTeX: $\frac{\tau_{i}}{\nu} + \rho^{\kappa}$ and $\Pi \times \Theta = \pi \times \theta$
+// --- shadowed-greek-letter no-eol ---
+#let tau = $4$
+// Error: E_NAME_COLLISION @ "tau"
+$tau_i$
+// --- shadowed-symbol no-eol ---
+#let sum = $2$
+// Error: E_NAME_COLLISION @ "sum"
+$sum_i$

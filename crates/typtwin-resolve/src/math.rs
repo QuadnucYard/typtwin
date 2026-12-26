@@ -2,7 +2,7 @@
 
 use typtwin_model::{Diagnostic, Math};
 
-use crate::Scope;
+use crate::{Mode, Scope};
 
 impl Scope {
     /// Look up each explicit use in the scope at its enclosing equation.
@@ -32,6 +32,7 @@ impl Scope {
                     self.math(&mut script.value)?;
                 }
             }
+            Math::Use { name, .. } => self.reference(name, Mode::Math)?,
             Math::Break(_) => {}
             Math::Grid { cases, span, parts } => {
                 if *cases {

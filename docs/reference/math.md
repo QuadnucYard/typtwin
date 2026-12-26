@@ -93,3 +93,15 @@ A multiline `cases` call pairs with a LaTeX `cases` environment.
 Separate the value and condition on each row with one `&`. Typst
 uses commas between rows and LaTeX uses double backslashes. A final
 row separator stays present on both sides.
+
+## Integer declarations
+
+A top-level `#let` with an inline equation containing only digits
+pairs with `\newcommand` and a body wrapped in `\ensuremath`. Leading
+zeros survive. Refer to the name with `#` in Typst math and with its
+control word in LaTeX. The [naming rules](markup.md#content-declarations)
+also apply to integers.
+
+Parenthesize the identifier after the hash where a subscript, digit
+or minus sign would extend the name. A redundant pair returns without
+the parentheses and produces a warning at the original group.

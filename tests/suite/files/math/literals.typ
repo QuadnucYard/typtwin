@@ -17,3 +17,9 @@ $ 40 $
 // | \section{Sample size $n$}
 // | We counted $120$ items. Each group held $\frac{n}{3}$.
 // | \[40\]
+// --- variable-and-value exact no-eol ---
+#let k = $5$
+Compare $k$ with $#k$.
+// LaTeX:
+// | \newcommand{\TsfGGL}{\ensuremath{5}}
+// | Compare $k$ with $\TsfGGL$.

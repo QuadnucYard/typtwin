@@ -55,6 +55,16 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
             ) if display == other => math(body, target, &a.span)?,
             (Kind::Image { path: x, width: a }, Kind::Image { path: y, width: b })
                 if x.text() == y.text() && a == b => {}
+            (
+                Kind::Define {
+                    name: x,
+                    value: Value::Integer(left),
+                },
+                Kind::Define {
+                    name: y,
+                    value: Value::Integer(right),
+                },
+            ) if x.resolved() == y.resolved() && left.text() == right.text() => {}
             (Kind::Use(a), Kind::Use(b)) if a.resolved() == b.resolved() => {}
             (
                 Kind::Define {
@@ -148,6 +158,7 @@ fn math(input: &Math, target: &Math, owner: &Span) -> Result<(), Diagnostic> {
                 ..
             },
         ) if a == b && left.text() == right.text() => {}
+        (Math::Use { name: x, .. }, Math::Use { name: y, .. }) if x.resolved() == y.resolved() => {}
         (Math::Prime { base: left, .. }, Math::Prime { base: right, .. }) => {
             math(left, right, owner)?
         }

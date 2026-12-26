@@ -19,3 +19,11 @@ $
 // Error: E_UNSUPPORTED @ "&"
   y &
 $
+// --- shadowed-cases no-eol ---
+#let cases = $2$
+$
+// Error: E_NAME_COLLISION
+  y &= cases(
+    x & x > 0
+  )
+$

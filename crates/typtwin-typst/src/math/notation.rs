@@ -49,7 +49,7 @@ fn leading(term: &Math, style: TypstFractionStyle) -> Option<char> {
             FractionNotation::Slash { left: true, .. } => Some('('),
             FractionNotation::Slash { .. } => leading(&frac.numerator, style),
         },
-        Math::Grid { .. } | Math::Break(_) | Math::Sequence { .. } => None,
+        Math::Use { .. } | Math::Grid { .. } | Math::Break(_) | Math::Sequence { .. } => None,
     }
 }
 
@@ -75,9 +75,16 @@ fn absorbs(term: &Math, next: Option<char>) -> bool {
         Math::Literal(span) => {
             is_math_literal(span.text()) && (c.is_ascii_alphanumeric() || c == '(')
         }
+        Math::Use { .. } => c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '('),
         Math::Symbol { .. } => c.is_ascii_alphanumeric() || c == '(',
         _ => false,
     }
+}
+
+/// In code mode a following token can extend the name or start a call.
+/// Group just the identifier to end code mode before this character.
+pub(crate) fn group_reference(next: Option<char>) -> bool {
+    next.is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '('))
 }
 
 /// A script must consume exactly its own argument. In particular, a

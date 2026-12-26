@@ -146,7 +146,8 @@ pub(super) fn scripts(source: &Span, node: &Node<'_>, depth: usize) -> Result<Ma
         if first.kind() == Syntax::MathAttach {
             return Err(locate(source, first).unsupported());
         }
-        let count = 1;
+        // Code references own both the hash and its identifier.
+        let count = if first.kind() == Syntax::Hash { 2 } else { 1 };
         let Some((nodes, remaining)) = tail.split_at_checked(count) else {
             return Err(missing(locate(source, first)));
         };

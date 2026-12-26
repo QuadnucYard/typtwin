@@ -20,9 +20,8 @@ the entire result.
 `E_NAME` identifies an invalid or noncanonical declaration name.
 `E_UNRESOLVED` marks a use without a visible declaration. For
 `E_NAME_COLLISION`, the primary range points to the conflict and the
-related range identifies the earlier declaration.
-
-`E_MODE` reports a citation in a standalone fragment.
+related range identifies the earlier declaration. `E_MODE` reports a
+value used in the wrong context or a citation in a standalone fragment.
 
 `W_CANONICAL` locates a spelling that changes on return while preserving
 the structure of the input.

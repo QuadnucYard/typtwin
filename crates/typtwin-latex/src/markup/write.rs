@@ -25,8 +25,14 @@ fn emit(body: &Markup, out: &mut Emission) {
                 out.push(r"\newcommand{\", &item.span);
                 out.push(&name.resolved().latex, &name.span);
                 out.push("}{", &item.span);
-                let Value::Content(content) = value;
-                emit(content, out);
+                match value {
+                    Value::Content(content) => emit(content, out),
+                    Value::Integer(digits) => {
+                        out.push(r"\ensuremath{", &item.span);
+                        out.copy(digits);
+                        out.push("}", &item.span);
+                    }
+                }
                 out.push("}", &item.span);
             }
             Kind::Equation { display, body } => {

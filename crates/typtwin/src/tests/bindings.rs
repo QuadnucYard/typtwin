@@ -21,6 +21,24 @@ fn digits_and_hyphens_distinguish_aliases() {
 }
 
 #[test]
+fn explicit_values_stay_distinct_from_builtin_symbols() {
+    let typ = "#let sum = $3$\n$#sum$";
+    let tex = "\\newcommand{\\TsfGHDHFGN}{\\ensuremath{3}}\n$\\TsfGHDHFGN$";
+    let bot = "#let bot = $1$\n$#bot$";
+    let escaped = "\\newcommand{\\TsfGGCGPHE}{\\ensuremath{1}}\n$\\TsfGGCGPHE$";
+    for (from, input, expected, shadowed) in [
+        (Language::Typst, typ, tex, "$sum_i$"),
+        (Language::Latex, tex, typ, r"$\sum_{i}$"),
+        (Language::Typst, bot, escaped, "$bot$"),
+        (Language::Latex, escaped, bot, r"$\bot$"),
+    ] {
+        assert_eq!(translate_fragment(from, input).unwrap().text(), expected);
+        let err = translate_fragment(from, &format!("{input}\n{shadowed}")).unwrap_err();
+        assert_eq!(err[0].code, "E_NAME_COLLISION");
+    }
+}
+
+#[test]
 fn images_respect_visible_declarations_in_both_directions() {
     let typ = "#let image = [Logo]\n";
     let tex = "\\newcommand{\\image}{Logo}\n";
@@ -42,4 +60,53 @@ fn images_respect_visible_declarations_in_both_directions() {
     for (from, src, out) in [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)] {
         assert_eq!(translate_fragment(from, src).unwrap().text(), out);
     }
+}
+
+#[test]
+fn cases_report_the_shadowed_call_and_keep_aligned_displays_valid() {
+    for (from, declaration, call, aligned) in [
+        (
+            Language::Typst,
+            "#let cases = $2$",
+            "cases(\n  a & b\n)",
+            "$\n  x &= #cases\n$",
+        ),
+        (
+            Language::Latex,
+            r"\newcommand{\cases}{\ensuremath{2}}",
+            "\\begin{cases}\n  a & b\n\\end{cases}",
+            "\\[\\begin{aligned}\n  x &= \\cases\n\\end{aligned}\\]",
+        ),
+    ] {
+        let src = format!("{declaration}\n{aligned}");
+        translate_fragment(from, &src).unwrap();
+        let errors = translate_fragment(from, &format!("{src}\n$z = {call}$")).unwrap_err();
+        assert_eq!(errors[0].code, "E_NAME_COLLISION");
+        assert_eq!(errors[0].primary.text(), call);
+        assert_eq!(errors[0].related.as_ref().unwrap().span.text(), "cases");
+    }
+}
+
+#[test]
+fn a_named_value_stops_before_a_compact_minus_or_subscript() {
+    let typ = "#let days = $14$\n$#(days)-1 = #(days)_i + #days^2$";
+    let tex = "\\newcommand{\\days}{\\ensuremath{14}}\n$\\days-1 = \\days_{i} + \\days^{2}$";
+    for (from, input, expected) in [(Language::Typst, typ, tex), (Language::Latex, tex, typ)] {
+        let output = translate_fragment(from, input).unwrap();
+        assert_eq!(output.text(), expected);
+        assert!(output.warnings().is_empty());
+    }
+    let extra = translate_fragment(Language::Typst, "#let days = $14$\n$#(days)^2$").unwrap();
+    assert_eq!(extra.warnings().len(), 1);
+    assert_eq!(extra.warnings()[0].primary.text(), "(days)");
+    for (from, source, name) in [
+        (Language::Typst, "$#(missing)_i$", "missing"),
+        (Language::Latex, r"$\missing_{i}$", "missing"),
+        (Language::Typst, "$#days-1$", "days-1"),
+    ] {
+        let err = translate_fragment(from, source).unwrap_err();
+        assert_eq!(err[0].code, "E_UNRESOLVED");
+        assert_eq!(err[0].primary.text(), name);
+    }
+    assert!(translate_fragment(Language::Typst, "#let days = $14$\n$#(days+1)$").is_err());
 }
