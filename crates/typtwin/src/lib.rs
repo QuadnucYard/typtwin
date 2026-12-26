@@ -97,7 +97,7 @@ fn read(language: Language, text: &str, policy: UnsupportedPolicy) -> Result<Fra
     };
     coverage(&fragment)?;
     typtwin_resolve::check_labels(&fragment.body)?;
-    typtwin_resolve::resolve(&mut fragment.body)?;
+    typtwin_resolve::resolve(&mut fragment.body, language)?;
     Ok(fragment)
 }
 

@@ -1,15 +1,14 @@
 //! Declaration and label identity within one editable fragment.
 
 mod math;
+mod names;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
 };
 
-use typtwin_model::{
-    Binding, Diagnostic, Kind, Markup, Name, Related, Span, Value, reserved_latex,
-};
+use typtwin_model::{Binding, Diagnostic, Kind, Language, Markup, Name, Related, Span, Value};
 
 /// Reject duplicate heading labels at the second key. Forward and
 /// external targets do not need to be present in a standalone buffer.
@@ -28,14 +27,19 @@ pub fn check_labels(body: &Markup) -> Result<(), Diagnostic> {
 }
 
 /// Resolve each side independently, starting with an empty document scope.
-pub fn resolve(body: &mut Markup) -> Result<(), Diagnostic> {
-    Scope::default().resolve(body)
+pub fn resolve(body: &mut Markup, language: Language) -> Result<(), Diagnostic> {
+    Scope {
+        language,
+        values: BTreeMap::new(),
+    }
+    .resolve(body)
 }
 
 /// A fragment has one ordered scope. Nested markup can use earlier values.
-#[derive(Default)]
 struct Scope {
-    /// Authored spelling maps to a unique declaration.
+    /// Language of the declarations and references being checked.
+    language: Language,
+    /// Index by Typst name so an encoded command still shadows the built-in.
     values: BTreeMap<String, Declaration>,
 }
 
@@ -96,27 +100,19 @@ impl Scope {
         Ok(())
     }
 
-    /// Accept plain, non-reserved names shared by the two grammars.
+    /// Decode the canonical spelling before checking for a duplicate.
     fn declare(&mut self, name: &mut Name) -> Result<(), Diagnostic> {
-        let spelling = name.span.text();
-        if spelling.len() < 2
-            || !spelling.bytes().all(|b| b.is_ascii_alphabetic())
-            || spelling.starts_with("Tsf")
-            || reserved_latex(spelling)
-        {
-            return Err(name.span.error(
+        let binding = names::binding(self.language, name.span.text()).ok_or_else(|| {
+            name.span.error(
                 "E_NAME",
-                "invalid declaration name",
-                "use a distinct alphabetic control word",
-            ));
-        }
-        self.require_builtin(spelling, &name.span)?;
-        let binding = Arc::new(Binding {
-            typst: spelling.into(),
-            latex: spelling.into(),
-        });
+                "invalid or noncanonical declaration name",
+                "use a reversible name",
+            )
+        })?;
+        self.require_builtin(&binding.typst, &name.span)?;
+        let binding = Arc::new(binding);
         self.values.insert(
-            spelling.into(),
+            binding.typst.clone(),
             Declaration {
                 binding: binding.clone(),
                 span: name.span.clone(),
@@ -128,7 +124,8 @@ impl Scope {
 
     /// Only earlier declarations can supply a prose use.
     fn reference(&self, name: &mut Name) -> Result<(), Diagnostic> {
-        let Some(decl) = self.values.get(name.span.text()) else {
+        let identity = names::binding(self.language, name.span.text());
+        let Some(decl) = identity.and_then(|b| self.values.get(&b.typst)) else {
             return Err(name.span.error(
                 "E_UNRESOLVED",
                 "undeclared value",

@@ -23,3 +23,11 @@ being read. A declaration keeps its span for collision reports and
 a binding shared by its uses. Reading the translation builds a second
 scope. The [verifier](verification.md) checks which binding a use
 denotes even if two initializers have identical contents.
+
+## Reversible names
+
+When a Typst spelling cannot serve directly as a control word, encode
+the name and keep the binding intact. On LaTeX input, decode the
+candidate, reapply the naming rule and check the result against the
+authored command. The [naming rules](../../reference/definitions.md#names)
+leave exactly one spelling for each declaration.

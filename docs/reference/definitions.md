@@ -16,3 +16,15 @@ next space independent of the control word.
 Two names can have the same body. Each use keeps its own declaration
 so a change to one body leaves the other uses alone. A duplicate
 declaration produces a [diagnostic](diagnostics.md) with both sites.
+
+## Names
+
+Start a name with an ASCII letter. Continue with ASCII letters,
+digits or hyphens. The name `frac` is reserved. Names that would
+collide with a LaTeX command, start with `Tsf`, contain a digit or
+hyphen, or consist of one letter receive a reversible `TsfG` spelling.
+
+Keep the encoded command consistent throughout the file. The LaTeX
+reader checks that converting the decoded name again gives the same
+spelling. This prevents two different commands from silently becoming
+the same Typst name.

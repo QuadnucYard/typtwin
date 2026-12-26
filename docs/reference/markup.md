@@ -73,5 +73,11 @@ with `{}` to preserve the next space.
 
 Declare names before use. A body can refer to earlier definitions.
 Equal bodies keep separate names, so editing one declaration leaves
-all uses intact. Use alphabetic names of at least two letters and
-avoid reserved commands.
+all uses intact. Start a name with an ASCII letter and continue
+with ASCII letters, digits or hyphens. The built-in `frac` is reserved.
+
+Short names, reserved LaTeX commands, names beginning with `Tsf` and
+names containing digits or hyphens use an encoded control word. Its
+`TsfG` prefix is followed by two letters per byte, each from A to P.
+Other names keep their spelling. The reverse direction checks that the
+encoding is canonical.
