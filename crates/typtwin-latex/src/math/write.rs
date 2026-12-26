@@ -53,11 +53,23 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
             span,
             argument,
         } => {
-            out.push(r"\", span);
-            out.push(function.latex(), span);
-            out.push("{", span);
-            emit(argument, out);
-            out.push("}", span);
+            if let Some((open, close)) = super::delimiters::unary_pair(*function) {
+                out.push(open, span);
+                // The closing letter of a control word must stay separate
+                // from a leading variable inside the fence.
+                if open.ends_with(|c: char| c.is_ascii_alphabetic()) && starts_with_letter(argument)
+                {
+                    out.push(" ", span);
+                }
+                emit(argument, out);
+                out.push(close, span);
+            } else {
+                out.push(r"\", span);
+                out.push(function.latex(), span);
+                out.push("{", span);
+                emit(argument, out);
+                out.push("}", span);
+            }
         }
         Math::Quoted {
             operator,
@@ -102,6 +114,7 @@ fn siblings(parts: &[Math], out: &mut Emission) {
 /// An attachment or implicit call inherits its first byte from the base.
 fn starts_with_letter(term: &Math) -> bool {
     match term {
+        Math::Sequence { parts, .. } => parts.first().is_some_and(starts_with_letter),
         Math::Literal(span) => span.text().starts_with(|c: char| c.is_ascii_alphabetic()),
         Math::Scripts { base, .. } => starts_with_letter(base),
         Math::Delimited { head, .. } => head.as_deref().is_some_and(starts_with_letter),

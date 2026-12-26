@@ -19,6 +19,7 @@ pub(super) fn call(
     }
     let unary = Unary::ALL
         .into_iter()
+        .filter(|&f| super::delimiters::unary_pair(f).is_none())
         .find(|f| name.text().strip_prefix('\\') == Some(f.latex()));
     if depth == MAX_MATH_DEPTH || (name.text() != r"\frac" && unary.is_none()) {
         return Err(name.unsupported());

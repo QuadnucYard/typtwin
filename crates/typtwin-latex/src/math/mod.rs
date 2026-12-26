@@ -128,6 +128,9 @@ fn read_parts(
                 };
                 parts.push(parenthesized(source, &span, head, &mut nodes, depth + 1)?);
             }
+            Syntax::ItemLR if depth < MAX_MATH_DEPTH => {
+                parts.push(delimiters::delimited(source, node, depth + 1)?)
+            }
             Syntax::ItemCmd => {
                 if let Some(symbol) = span
                     .text()

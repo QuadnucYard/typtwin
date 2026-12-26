@@ -64,6 +64,14 @@ and can contain scripts and fractions.
 `tilde` use the same names in LaTeX. Each takes a single complete
 argument. Nesting order survives conversion.
 
+## Delimiter functions
+
+The functions `abs`, `norm`, `floor`, `ceil` and `round` use paired
+`\left` and `\right` delimiters. Absolute value uses single bars and
+norm uses double bars. Rounding pairs a left floor with a right
+ceiling. Keep a space between a delimiter control word and a following
+letter.
+
 ## Text inside a formula
 
 A quoted literal and `op` with a quoted argument map to `\text`

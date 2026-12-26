@@ -16,16 +16,31 @@ pub enum Unary {
     Tilde,
     /// Principal square root.
     Sqrt,
+    /// Absolute value.
+    Abs,
+    /// Double vertical bars.
+    Norm,
+    /// Floor brackets.
+    Floor,
+    /// Ceiling brackets.
+    Ceil,
+    /// Left floor with right ceiling.
+    Round,
 }
 
 impl Unary {
     /// Supported names, used in both directions.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 10] = [
         Self::Cal,
         Self::Blackboard,
         Self::Hat,
         Self::Tilde,
         Self::Sqrt,
+        Self::Abs,
+        Self::Norm,
+        Self::Floor,
+        Self::Ceil,
+        Self::Round,
     ];
 
     /// The built-in spelling, with no call delimiters.
@@ -36,6 +51,11 @@ impl Unary {
             Self::Hat => "hat",
             Self::Tilde => "tilde",
             Self::Sqrt => "sqrt",
+            Self::Abs => "abs",
+            Self::Norm => "norm",
+            Self::Floor => "floor",
+            Self::Ceil => "ceil",
+            Self::Round => "round",
         }
     }
 
