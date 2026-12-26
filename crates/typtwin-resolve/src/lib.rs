@@ -190,6 +190,17 @@ impl Scope {
         {
             return Err(name.span.unsupported());
         }
+        if rules
+            .functions
+            .iter()
+            .any(|f| f.typst == binding.typst || f.latex == binding.latex)
+        {
+            return Err(name.span.error(
+                "E_NAME_COLLISION",
+                "declaration conflicts with a registered math function",
+                "choose a distinct declaration or function name",
+            ));
+        }
         if let Module::Shared(stem) = module {
             binding.module = stem.into();
         }

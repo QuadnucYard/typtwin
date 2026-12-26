@@ -1,6 +1,6 @@
 //! Read value declarations without expanding their bodies.
 
-use typtwin_model::{Diagnostic, Item, Kind, Span, TranslationOptions, Value, is_integer};
+use typtwin_model::{Diagnostic, Item, Kind, Rules, Span, Value, is_integer};
 
 use super::read;
 use crate::{
@@ -13,7 +13,7 @@ use crate::{
 pub(super) fn definition(
     source: &Span,
     start: &Span,
-    options: TranslationOptions,
+    rules: Rules<'_>,
     nodes: &mut &[Element],
 ) -> Result<Item, Diagnostic> {
     let (head, names) = argument(source, nodes, start.range().end)?;
@@ -31,7 +31,7 @@ pub(super) fn definition(
             span: start.through(&body),
             kind: Kind::Define {
                 name,
-                value: Value::Content(read(source, &contents, false, options)?),
+                value: Value::Content(read(source, &contents, false, rules)?),
             },
         });
     }
@@ -51,7 +51,7 @@ pub(super) fn definition(
             &value,
             inner.range().start,
             0,
-            options,
+            rules,
         )?))
     };
     Ok(Item {

@@ -7,7 +7,7 @@ mod literal;
 mod write;
 
 use typtwin_model::{
-    Diagnostic, Item, Kind, Markup, Span, Style, TranslationOptions, UnsupportedPolicy, inline_code,
+    Diagnostic, Item, Kind, Markup, Rules, Span, Style, UnsupportedPolicy, inline_code,
 };
 pub use write::write;
 
@@ -24,7 +24,7 @@ pub(super) fn read(
     source: &Span,
     nodes: &[Element],
     top: bool,
-    options: TranslationOptions,
+    rules: Rules<'_>,
 ) -> Result<Markup, Diagnostic> {
     let mut body = Markup::default();
     let flat = tokens(nodes);
@@ -36,7 +36,7 @@ pub(super) fn read(
             // The nonexpanding parser leaves arguments as siblings. Unknown
             // commands have no reliable extent, even in drop mode.
             Syntax::ItemCmd
-                if options.unsupported == UnsupportedPolicy::Drop
+                if rules.options.unsupported == UnsupportedPolicy::Drop
                     && matches!(span.text(), r"\documentclass" | r"\usepackage" | r"\textit") =>
             {
                 let (group, _) = argument(source, &mut nodes, span.range().end)?;
@@ -58,7 +58,7 @@ pub(super) fn read(
                 literal::block(source, span, &mut nodes, &mut body)?;
             }
             Syntax::ItemFormula => body.0.push(Item {
-                kind: math::equation(source, node, top, options)?,
+                kind: math::equation(source, node, top, rules)?,
                 span,
             }),
             Syntax::TokenTilde => body.0.push(Item {
@@ -91,7 +91,7 @@ pub(super) fn read(
                 } else {
                     Style::Emphasis
                 };
-                let inner = read(source, &contents, false, options)?;
+                let inner = read(source, &contents, false, rules)?;
                 body.0.push(Item {
                     span: span.through(&group),
                     kind: Kind::Styled(style, inner),
@@ -110,7 +110,7 @@ pub(super) fn read(
                 });
             }
             Syntax::ItemCmd if top && span.text() == r"\begin" && span.starts_line() => {
-                body.0.push(lists::list(source, span, &mut nodes, options)?);
+                body.0.push(lists::list(source, span, &mut nodes, rules)?);
             }
             Syntax::ItemCmd if matches!(span.text(), r"\autoref" | r"\cite") => {
                 let (group, _) = argument(source, &mut nodes, span.range().end)?;
@@ -124,7 +124,7 @@ pub(super) fn read(
             }
             Syntax::ItemCmd if top && span.text() == r"\newcommand" => {
                 body.0
-                    .push(definitions::definition(source, &span, options, &mut nodes)?);
+                    .push(definitions::definition(source, &span, rules, &mut nodes)?);
             }
             Syntax::ItemCmd => {
                 let Some(index) = HEADINGS.iter().position(|&command| command == span.text())
@@ -172,7 +172,7 @@ pub(super) fn read(
                         "place a line break before and after the section",
                     ));
                 }
-                let title = read(source, &children, false, options)?;
+                let title = read(source, &children, false, rules)?;
                 body.0.push(Item {
                     span: full,
                     kind: Kind::Heading {

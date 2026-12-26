@@ -7,8 +7,8 @@ mod write;
 
 use typst_syntax::ast::Heading;
 use typtwin_model::{
-    Diagnostic, Item, Kind, ListItem, ListKind, Markup, Name, Span, Style, UnsupportedPolicy,
-    inline_code,
+    Diagnostic, Item, Kind, ListItem, ListKind, Markup, Name, Rules, Span, Style,
+    UnsupportedPolicy, inline_code,
 };
 pub use write::write;
 
@@ -20,7 +20,7 @@ use crate::{
 /// Preserve spacing even across an intentionally omitted expression.
 pub(super) fn read(
     source: &Span,
-    policy: UnsupportedPolicy,
+    rules: Rules<'_>,
     parent: &Node<'_>,
     top: bool,
     start: usize,
@@ -44,7 +44,7 @@ pub(super) fn read(
                 prose(&mut body, span)?;
                 continue;
             }
-            Syntax::Equation => math::equation(source, &node, top)?,
+            Syntax::Equation => math::equation(source, rules.functions, &node, top)?,
             Syntax::BlockComment if top && span.starts_line() && span.ends_line() => {
                 let item = comments::block(source, &span, &mut body)?;
                 body.0.push(item);
@@ -73,18 +73,18 @@ pub(super) fn read(
                 }
                 let token = locate(source, &expr);
                 let kind = match expr.kind() {
-                    Syntax::LetBinding if top => definitions::definition(source, policy, &expr)?,
+                    Syntax::LetBinding if top => definitions::definition(source, rules, &expr)?,
                     Syntax::Ident => Kind::Use(Name::new(token.clone())),
                     Syntax::FuncCall if token.text().starts_with("image(") => {
                         images::image(source, &expr)?
                     }
-                    _ if policy == UnsupportedPolicy::Drop => Kind::Omitted,
+                    _ if rules.options.unsupported == UnsupportedPolicy::Drop => Kind::Omitted,
                     _ => return Err(statement_start(source, &span, &expr).unsupported()),
                 };
                 span = span.through(&token);
                 kind
             }
-            Syntax::Link if policy == UnsupportedPolicy::Drop => Kind::Omitted,
+            Syntax::Link if rules.options.unsupported == UnsupportedPolicy::Drop => Kind::Omitted,
             Syntax::Shorthand if span.text() == "~" => Kind::NonbreakingSpace,
             Syntax::Linebreak => Kind::Linebreak,
             Syntax::LineComment if top && span.starts_line() => {
@@ -94,7 +94,7 @@ pub(super) fn read(
                         .expect("line comment"),
                 )
             }
-            Syntax::Heading if top => heading(source, policy, &node)?,
+            Syntax::Heading if top => heading(source, rules, &node)?,
             Syntax::Strong | Syntax::Emph => {
                 let children: Vec<_> = node.children().collect();
                 let [open, inner, close] = children.as_slice() else {
@@ -109,7 +109,7 @@ pub(super) fn read(
                 } else {
                     Style::Emphasis
                 };
-                Kind::Styled(style, read(source, policy, inner, false, 0)?)
+                Kind::Styled(style, read(source, rules, inner, false, 0)?)
             }
             Syntax::Raw => {
                 let text = span
@@ -149,7 +149,7 @@ pub(super) fn read(
                 let mut entry = ListItem {
                     gap: None,
                     term,
-                    body: read(source, policy, inner, false, 0)?,
+                    body: read(source, rules, inner, false, 0)?,
                 };
                 // Only a physical separator may join adjacent items of the same kind.
                 if let [.., previous, gap] = body.0.as_mut_slice()
@@ -218,7 +218,7 @@ fn prose(body: &mut Markup, span: Span) -> Result<(), Diagnostic> {
 
 /// Require a nonempty title and one space after the marker so a return trip
 /// reproduces the exact heading. The parser keeps its terminator outside.
-fn heading(source: &Span, policy: UnsupportedPolicy, node: &Node<'_>) -> Result<Kind, Diagnostic> {
+fn heading(source: &Span, rules: Rules<'_>, node: &Node<'_>) -> Result<Kind, Diagnostic> {
     let span = locate(source, node);
     let heading = node
         .get()
@@ -241,7 +241,7 @@ fn heading(source: &Span, policy: UnsupportedPolicy, node: &Node<'_>) -> Result<
     }
     Ok(Kind::Heading {
         level,
-        title: read(source, policy, title, false, 0)?,
+        title: read(source, rules, title, false, 0)?,
         label: None,
     })
 }

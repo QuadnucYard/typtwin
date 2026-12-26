@@ -11,7 +11,8 @@ pub use selection::Pair;
 use selection::{overlaps, pairs, portable};
 use toml_edit::{Document, Table};
 use typtwin_model::{
-    Diagnostic, Fragment, Kind, Language, Span, TranslationOptions, TypstFractionStyle,
+    Diagnostic, Fragment, Kind, Language, MathFunction, Span, TranslationOptions,
+    TypstFractionStyle,
 };
 
 /// A validated selection with one pair per managed stem, in manifest order.
@@ -23,6 +24,8 @@ pub struct Manifest {
     latex_root: String,
     /// Translation settings shared by every selected file and its readback.
     pub options: TranslationOptions,
+    /// Unambiguous external math calls visible in every selected file.
+    pub functions: Vec<MathFunction>,
     /// Externally maintained bibliography identities, independent of labels.
     pub citations: BTreeSet<String>,
     /// Selected files, never inferred from surrounding documents.
@@ -62,6 +65,7 @@ impl Manifest {
                     | "definitions"
                     | "fragments"
                     | "latex_compat"
+                    | "math_function"
                     | "citation_keys"
                     | "typst_fraction_style"
             ) {
@@ -119,6 +123,7 @@ impl Manifest {
         let files = pairs(definitions, entries, locate)?;
         Ok(Self {
             options,
+            functions: registrations::functions(table.get("math_function"), locate)?,
             citations: registrations::citations(table.get("citation_keys"), locate)?,
             typst_root: typst_root.into(),
             latex_root: latex_root.into(),

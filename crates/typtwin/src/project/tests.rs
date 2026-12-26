@@ -2,7 +2,7 @@
 
 use std::{cell::Cell, collections::BTreeMap};
 
-use crate::{Language, Project};
+use crate::{Language, Project, compare, read};
 
 /// Two independent files in one scope-free project.
 const CONFIG: &str = r#"
@@ -93,4 +93,102 @@ fn shared_names_require_an_exact_header_and_rebuilt_scope() {
         project.translate(Language::Typst, &inputs).unwrap_err()[0].code,
         "E_UNRESOLVED"
     );
+}
+
+#[test]
+fn template_calls_own_their_registered_arguments() {
+    let config = format!(
+        r#"{CONFIG}
+[[math_function]]
+typst = "point"
+latex = "PointXY"
+arity = 2
+
+[[math_function]]
+typst = "point"
+latex = "PointXYZ"
+arity = 3
+"#
+    );
+    let project = Project::parse(&config).unwrap();
+    let rules = project.rules();
+    let source = read(Language::Typst, "$point(x, y)$", rules, false).unwrap();
+    let swapped = read(Language::Latex, r"$\PointXY{y}{x}$", rules, false).unwrap();
+    let error = compare(&source, &swapped).unwrap_err();
+    assert_eq!(error.primary.text(), "x");
+    let typ = BTreeMap::from([
+        ("parts/one.typ", "$point(x_i, tau)^2$"),
+        ("parts/two.typ", "$point(a, point(x, y), b / c)$"),
+    ]);
+    let tex = BTreeMap::from([
+        ("parts/one.tex", r"$\PointXY{x_{i}}{\tau}^{2}$"),
+        (
+            "parts/two.tex",
+            r"$\PointXYZ{a}{\PointXY{x}{y}}{\frac{b}{c}}$",
+        ),
+    ]);
+    for (from, inputs, expected) in [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)] {
+        let batch = project.translate(from, inputs).unwrap();
+        for (path, file) in batch.files() {
+            assert_eq!(file.text(), expected[path]);
+            assert!(file.warnings().is_empty());
+        }
+        assert!(
+            Project::parse(CONFIG)
+                .unwrap()
+                .translate(from, inputs)
+                .is_err()
+        );
+    }
+    for (from, mut inputs, at, broken, code, anchor) in [
+        (
+            Language::Typst,
+            typ.clone(),
+            "parts/one.typ",
+            "$point(x)$",
+            "E_ARITY",
+            ")",
+        ),
+        (
+            Language::Typst,
+            typ.clone(),
+            "parts/one.typ",
+            "$point(x, y,)$",
+            "E_ARITY",
+            ")",
+        ),
+        (
+            Language::Typst,
+            typ.clone(),
+            "parts/one.typ",
+            "#let point = $4$\n$point(x, y)$",
+            "E_NAME_COLLISION",
+            "point",
+        ),
+        (
+            Language::Latex,
+            tex.clone(),
+            "parts/two.tex",
+            r"$\PointXY{x}$",
+            "E_ARITY",
+            "$",
+        ),
+        (
+            Language::Latex,
+            tex.clone(),
+            "parts/two.tex",
+            r"$\PointXY{x}{y}{z}$",
+            "E_UNSUPPORTED",
+            "{z}",
+        ),
+    ] {
+        inputs.insert(at, broken);
+        let errors = project.translate(from, &inputs).unwrap_err();
+        assert_eq!(errors[0].path.as_deref(), Some(at));
+        assert_eq!(
+            (errors[0].code, errors[0].primary.text()),
+            (code, anchor),
+            "{broken}"
+        );
+    }
 }

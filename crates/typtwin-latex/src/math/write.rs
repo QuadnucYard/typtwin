@@ -36,6 +36,19 @@ pub(crate) fn emit(body: &Math, out: &mut Emission, options: TranslationOptions)
             }
             out.push(right, span);
         }
+        Math::Call {
+            span,
+            function,
+            arguments,
+        } => {
+            out.push(r"\", span);
+            out.push(&function.latex, span);
+            for argument in arguments {
+                out.push("{", span);
+                emit(argument, out, options);
+                out.push("}", span);
+            }
+        }
         Math::Fraction(frac) => {
             out.push(r"\frac{", &frac.span);
             emit(&frac.numerator, out, options);

@@ -62,3 +62,23 @@ A label can appear earlier or later in the same file or in another
 selected file. A reference with two selected owners blocks the batch,
 even if one is in the referring file. Keys without a selected label or
 citation entry stay external. Conversion never searches unselected files.
+
+## Registrations
+
+Repeat the table header for each entry you need.
+Use distinct LaTeX command names without the leading backslash.
+Avoid reserved commands and the `Tsf` prefix.
+
+### `[[math_function]]`
+
+| Required key | Value |
+|---|---|
+| `typst` | Function name of at least two ASCII letters |
+| `latex` | Unique command name of at least two ASCII letters |
+| `arity` | Integer from 1 through 3 |
+
+Register each Typst name and arity pair once, with its own LaTeX
+command. Built-in functions and symbols are reserved.
+Each LaTeX argument uses its own braced group. Separate Typst arguments
+with a comma and one space. Nested calls own their own separators.
+Definitions stay in the surrounding templates. No command is expanded.

@@ -26,3 +26,11 @@ paired fences. With template compatibility enabled, define `\abs`,
 `\norm`, `\floor`, `\ceil` and `\round` as single-argument commands.
 Keep the same setting when reading LaTeX. This option affects only
 these delimiters. Roots and fractions keep their standard syntax.
+
+## Math calls
+
+Each [math registration](configuration.md#registrations) pairs a Typst
+name and argument count with a LaTeX control word. Supply the actual
+operations in the two templates. Use a separate braced LaTeX group
+for every argument, including a nested call. The reverse translation
+uses the command to recover the expected number of arguments.

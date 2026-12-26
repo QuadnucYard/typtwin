@@ -1,15 +1,21 @@
-//! Read named calls and keep each argument within its own delimiters.
+//! Resolve the syntax and arity of built-in and registered math calls.
 
 use typst_syntax::ast::MathCall;
 use typtwin_model::{
-    Diagnostic, Fence, Fraction, FractionNotation, Language, Math, Name, Span, Symbol, Unary,
+    Diagnostic, Fence, Fraction, FractionNotation, Language, Math, MathFunction, Name, Span,
+    Symbol, Unary,
 };
 
-use super::{implicit_call, sequence};
+use super::{implicit_call, parts, sequence};
 use crate::syntax::{Node, Syntax, locate};
 
-/// Match an entire name before consuming call arguments.
-pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math, Diagnostic> {
+/// Match a built-in or registered signature before consuming arguments.
+pub(super) fn call(
+    source: &Span,
+    functions: &[MathFunction],
+    call: &Node<'_>,
+    depth: usize,
+) -> Result<Math, Diagnostic> {
     let span = locate(source, call);
     let Some(typed) = call.get().cast::<MathCall>() else {
         return Err(span.unsupported());
@@ -43,7 +49,7 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
                 tokens.push(token.clone());
             }
         }
-        let rows = super::parts(source, &tokens, depth, Some(Syntax::Comma))?;
+        let rows = parts(source, functions, &tokens, depth, Some(Syntax::Comma))?;
         return Math::grid(span, true, rows);
     }
     // A named symbol followed by visible parentheses is still a symbol.
@@ -51,7 +57,8 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
     let symbol = Symbol::named(Language::Typst, function.text());
     if symbol.is_some()
         || (!matches!(function.text(), "frac" | "op" | "cases")
-            && Unary::named(function.text()).is_none())
+            && Unary::named(function.text()).is_none()
+            && !functions.iter().any(|f| f.typst == function.text()))
     {
         if inner.is_empty() || inner.iter().any(|t| t.is_empty()) {
             return Err(unsupported());
@@ -67,7 +74,7 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
                 },
                 None => Math::Bare(Name::new(function)),
             })),
-            body: Box::new(operand(source, inner, depth)?),
+            body: Box::new(operand(source, functions, inner, depth)?),
         });
     }
     if function.text() == "op" {
@@ -81,6 +88,9 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
     }
     let unary = Unary::named(function.text());
     let count = typed.args().arg_items().count();
+    if functions.iter().any(|f| f.typst == function.text()) {
+        return template_call(source, functions, function, inner, close, count, depth);
+    }
     let (arity, message, help) = match function.text() {
         "sqrt" => (
             1,
@@ -111,7 +121,7 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
         return Ok(Math::Unary {
             function,
             span,
-            argument: Box::new(operand(source, inner, depth)?),
+            argument: Box::new(operand(source, functions, inner, depth)?),
         });
     }
 
@@ -133,18 +143,75 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
     Ok(Math::Fraction(Box::new(Fraction {
         notation: Some(FractionNotation::Call),
         span,
-        numerator: operand(source, first, depth)?,
-        denominator: operand(source, second, depth)?,
+        numerator: operand(source, functions, first, depth)?,
+        denominator: operand(source, functions, second, depth)?,
     })))
+}
+
+/// Resolve an overload by its typed arity. Check the concrete separators
+/// too, as the parser can recover missing or trailing arguments.
+fn template_call(
+    source: &Span,
+    functions: &[MathFunction],
+    name: Span,
+    inner: &[Node<'_>],
+    close: &Node<'_>,
+    count: usize,
+    depth: usize,
+) -> Result<Math, Diagnostic> {
+    let end = locate(source, close);
+    let missing = || {
+        let at = inner.iter().find(|n| n.is_empty()).unwrap_or(close);
+        source.at(at.offset()).error(
+            "E_ARITY",
+            "wrong number of template arguments",
+            "use a registered math function signature",
+        )
+    };
+    let function = functions
+        .iter()
+        .find(|f| f.typst == name.text() && f.arity == count)
+        .ok_or_else(missing)?;
+    let mut arguments = Vec::with_capacity(count);
+    // Nested commas belong to a child call and cannot split this list.
+    for (index, mut part) in inner.split(|n| n.kind() == Syntax::Comma).enumerate() {
+        if index > 0 {
+            let (gap, rest) = part.split_first().ok_or_else(missing)?;
+            if gap.kind() != Syntax::Space || locate(source, gap).text() != " " {
+                return Err(locate(source, gap).unsupported());
+            }
+            part = rest;
+        }
+        if part.is_empty() || part.iter().any(|n| n.is_empty()) || index >= count {
+            return Err(missing());
+        }
+        arguments.push(operand(source, functions, part, depth)?);
+    }
+    if arguments.len() != count {
+        return Err(missing());
+    }
+    Ok(Math::Call {
+        span: name.through(&end),
+        function: function.clone(),
+        arguments,
+    })
 }
 
 /// Typst wraps multiple siblings in an argument in a Math node.
 /// Only peel this wrapper, keeping nested calls and scripts intact.
-fn operand(source: &Span, nodes: &[Node<'_>], depth: usize) -> Result<Math, Diagnostic> {
+fn operand(
+    source: &Span,
+    functions: &[MathFunction],
+    nodes: &[Node<'_>],
+    depth: usize,
+) -> Result<Math, Diagnostic> {
     match nodes {
-        [node] if node.kind() == Syntax::Math && !implicit_call(node) => {
-            sequence(source, &node.children().collect::<Vec<_>>(), depth)
-        }
-        _ => sequence(source, nodes, depth),
+        [node] if node.kind() == Syntax::Math && !implicit_call(node) => sequence(
+            source,
+            functions,
+            &node.children().collect::<Vec<_>>(),
+            depth,
+        ),
+        _ => sequence(source, functions, nodes, depth),
     }
 }

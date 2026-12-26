@@ -71,7 +71,10 @@ impl Scope {
                     self.math(part, language)?;
                 }
             }
-            Math::Sequence { parts, .. } => {
+            Math::Call {
+                arguments: parts, ..
+            }
+            | Math::Sequence { parts, .. } => {
                 for part in parts {
                     self.math(part, language)?;
                 }

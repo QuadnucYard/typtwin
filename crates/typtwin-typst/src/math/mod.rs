@@ -9,15 +9,20 @@ use attachments::{scripts, slash};
 use calls::call;
 use typst_syntax::ast::Equation;
 use typtwin_model::{
-    Diagnostic, Fence, Kind, Language, MAX_MATH_DEPTH, Math, Name, Span, Symbol, is_math_literal,
-    math_punctuation,
+    Diagnostic, Fence, Kind, Language, MAX_MATH_DEPTH, Math, MathFunction, Name, Span, Symbol,
+    is_math_literal, math_punctuation,
 };
 pub(super) use write::emit;
 
 use crate::syntax::{Node, Syntax, locate};
 
 /// Read the complete dollar pair and retain the equation placement.
-pub(super) fn equation(source: &Span, node: &Node<'_>, top: bool) -> Result<Kind, Diagnostic> {
+pub(super) fn equation(
+    source: &Span,
+    functions: &[MathFunction],
+    node: &Node<'_>,
+    top: bool,
+) -> Result<Kind, Diagnostic> {
     let unsupported = || locate(source, node).unsupported();
     let equation = node.get().cast::<Equation>().ok_or_else(unsupported)?;
     let children: Vec<_> = node.children().collect();
@@ -33,7 +38,7 @@ pub(super) fn equation(source: &Span, node: &Node<'_>, top: bool) -> Result<Kind
         let mut tokens = vec![left.clone()];
         tokens.extend(body.children());
         tokens.push(right.clone());
-        let rows = parts(source, &tokens, 0, Some(Syntax::Linebreak))?;
+        let rows = parts(source, functions, &tokens, 0, Some(Syntax::Linebreak))?;
         return Ok(Kind::Equation {
             display: true,
             body: Math::grid(locate(source, node), false, rows)?,
@@ -60,23 +65,29 @@ pub(super) fn equation(source: &Span, node: &Node<'_>, top: bool) -> Result<Kind
     }
     Ok(Kind::Equation {
         display,
-        body: sequence(source, &body.children().collect::<Vec<_>>(), 0)?,
+        body: sequence(source, functions, &body.children().collect::<Vec<_>>(), 0)?,
     })
 }
 
 /// A symbol can occur anywhere in a math list. Only structural nodes
 /// consume arguments.
-fn sequence(source: &Span, nodes: &[Node<'_>], depth: usize) -> Result<Math, Diagnostic> {
+fn sequence(
+    source: &Span,
+    functions: &[MathFunction],
+    nodes: &[Node<'_>],
+    depth: usize,
+) -> Result<Math, Diagnostic> {
     let (Some(first), Some(last)) = (nodes.first(), nodes.last()) else {
         return Err(source.unsupported());
     };
     let span = locate(source, first).through(&locate(source, last));
-    Math::sequence(span, parts(source, nodes, depth, None)?)
+    Math::sequence(span, parts(source, functions, nodes, depth, None)?)
 }
 
 /// Preserve sibling order and the boundaries of nested arguments.
 fn parts(
     source: &Span,
+    functions: &[MathFunction],
     nodes: &[Node<'_>],
     depth: usize,
     row_break: Option<Syntax>,
@@ -125,13 +136,19 @@ fn parts(
                 Math::Literal(span)
             }
             Syntax::MathDelimited if depth < MAX_MATH_DEPTH => {
-                parenthesized(source, node, None, depth + 1)?
+                parenthesized(source, functions, node, None, depth + 1)?
             }
             Syntax::Math if implicit_call(node) && depth < MAX_MATH_DEPTH => {
                 let mut pair = node.children();
-                let head = sequence(source, &[pair.next().expect("implicit head")], depth + 1)?;
+                let head = sequence(
+                    source,
+                    functions,
+                    &[pair.next().expect("implicit head")],
+                    depth + 1,
+                )?;
                 parenthesized(
                     source,
+                    functions,
                     &pair.next().expect("implicit argument"),
                     Some(head),
                     depth + 1,
@@ -144,12 +161,16 @@ fn parts(
                 if children.is_empty() {
                     return Err(span.unsupported());
                 }
-                terms.extend(parts(source, &children, depth + 1, None)?);
+                terms.extend(parts(source, functions, &children, depth + 1, None)?);
                 continue;
             }
-            Syntax::MathAttach if depth < MAX_MATH_DEPTH => scripts(source, node, depth + 1)?,
-            Syntax::MathFrac if depth < MAX_MATH_DEPTH => slash(source, node, depth + 1)?,
-            Syntax::MathCall if depth < MAX_MATH_DEPTH => call(source, node, depth + 1)?,
+            Syntax::MathAttach if depth < MAX_MATH_DEPTH => {
+                scripts(source, functions, node, depth + 1)?
+            }
+            Syntax::MathFrac if depth < MAX_MATH_DEPTH => {
+                slash(source, functions, node, depth + 1)?
+            }
+            Syntax::MathCall if depth < MAX_MATH_DEPTH => call(source, functions, node, depth + 1)?,
             _ => return Err(span.unsupported()),
         };
         terms.push(part);
@@ -176,6 +197,7 @@ fn implicit_call(node: &Node<'_>) -> bool {
 /// Keep both visible fences, even inside a structural script group.
 fn parenthesized(
     source: &Span,
+    functions: &[MathFunction],
     node: &Node<'_>,
     head: Option<Math>,
     depth: usize,
@@ -203,7 +225,12 @@ fn parenthesized(
     {
         return Err(span.unsupported());
     }
-    let body = sequence(source, &body.children().collect::<Vec<_>>(), depth)?;
+    let body = sequence(
+        source,
+        functions,
+        &body.children().collect::<Vec<_>>(),
+        depth,
+    )?;
     Ok(Math::Delimited {
         fence,
         padded,

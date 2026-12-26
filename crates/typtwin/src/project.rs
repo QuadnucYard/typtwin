@@ -55,10 +55,7 @@ impl Project {
         let mut index = Index::default();
         let mut errors = Vec::new();
         let mut shared = Scopes::default();
-        let rules = Rules {
-            options: self.0.options,
-            citations: Some(&self.0.citations),
-        };
+        let rules = self.rules();
         for pair in &self.0.files {
             let path = pair.path(from);
             let Some(input) = inputs.get(path) else {
@@ -108,6 +105,14 @@ impl Project {
             files,
             references: index.finish()?,
         })
+    }
+    /// Borrow the same immutable settings for every fragment and its readback.
+    fn rules(&self) -> Rules<'_> {
+        Rules {
+            options: self.0.options,
+            functions: &self.0.functions,
+            citations: Some(&self.0.citations),
+        }
     }
 }
 

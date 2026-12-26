@@ -1,6 +1,6 @@
 //! Mathematical notation retained across both surface syntaxes.
 
-use crate::{Diagnostic, Language, Name, Span, Symbol, Unary};
+use crate::{Diagnostic, Language, MathFunction, Name, Span, Symbol, Unary};
 
 /// Bound recursive argument parsing before building a tree that has to
 /// be resolved, emitted, compared and dropped on the caller's stack.
@@ -148,6 +148,15 @@ pub enum Math {
     },
     /// Fraction with two ordered operands.
     Fraction(Box<Fraction>),
+    /// A call supplied by paired external templates.
+    Call {
+        /// Complete call including all argument delimiters.
+        span: Span,
+        /// Exactly one signature applies in either language.
+        function: MathFunction,
+        /// Ordered arguments with their own grouping and source locations.
+        arguments: Vec<Math>,
+    },
     /// A formula value written without a hash inside math.
     Bare(Name),
     /// Symbolic reference to a visible declaration.
@@ -263,6 +272,7 @@ impl Math {
             | Self::Delimited { span, .. }
             | Self::Prime { span, .. }
             | Self::Scripts { span, .. }
+            | Self::Call { span, .. }
             | Self::Unary { span, .. }
             | Self::Quoted { span, .. }
             | Self::Grid { span, .. }

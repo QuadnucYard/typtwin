@@ -36,6 +36,21 @@ fn emit_term(body: &Math, out: &mut Emission, style: TypstFractionStyle, next: O
             }
             out.push(right, span);
         }
+        Math::Call {
+            span,
+            function,
+            arguments,
+        } => {
+            out.push(&function.typst, span);
+            out.push("(", span);
+            for (index, argument) in arguments.iter().enumerate() {
+                if index != 0 {
+                    out.push(", ", span);
+                }
+                emit(argument, out, style);
+            }
+            out.push(")", span);
+        }
         Math::Fraction(frac) => match fraction(frac, style, next) {
             FractionNotation::Call => {
                 out.push("frac(", &frac.span);

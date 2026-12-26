@@ -1,6 +1,6 @@
 //! Read declarations from concrete tokens without evaluating code.
 
-use typtwin_model::{Diagnostic, Kind, Name, Span, UnsupportedPolicy, Value, is_integer};
+use typtwin_model::{Diagnostic, Kind, Name, Rules, Span, Value, is_integer};
 
 use crate::{
     math,
@@ -10,7 +10,7 @@ use crate::{
 /// Accept only simple top-level bindings with a complete, known body.
 pub(super) fn definition(
     source: &Span,
-    policy: UnsupportedPolicy,
+    rules: Rules<'_>,
     node: &Node<'_>,
 ) -> Result<Kind, Diagnostic> {
     let children: Vec<_> = node.children().collect();
@@ -42,7 +42,7 @@ pub(super) fn definition(
         }
         return Ok(Kind::Define {
             name,
-            value: Value::Content(super::read(source, policy, contents, false, 0)?),
+            value: Value::Content(super::read(source, rules, contents, false, 0)?),
         });
     }
     // Check the delimiters before using their widths as UTF-8 offsets.
@@ -60,7 +60,7 @@ pub(super) fn definition(
         let Kind::Equation {
             display: false,
             body: formula,
-        } = math::equation(source, value, false)?
+        } = math::equation(source, rules.functions, value, false)?
         else {
             return Err(body.unsupported());
         };

@@ -118,3 +118,25 @@ fn shared_visibility_uses_the_selected_relative_module() {
     assert_eq!(project.files[1].import.as_deref(), Some("../defs.typ"));
     assert!(Manifest::parse(&config.replace("parts/one", "defs")).is_err());
 }
+
+#[test]
+fn math_function_signatures_require_unique_reversible_names() {
+    let signature = "[[math_function]]\ntypst = \"point\"\nlatex = \"PointXY\"\narity = 2\n";
+    for (bad, anchor) in [
+        (signature.replace("point", "tau"), "\"tau\""),
+        (signature.replace("PointXY", "section"), "\"section\""),
+        (signature.replace("PointXY", "TsfGXY"), "\"TsfGXY\""),
+        (signature.replace("PointXY", "Point2"), "\"Point2\""),
+        (signature.replace("2", "4"), "4"),
+        (format!("{signature}{signature}"), "\"point\""),
+        (
+            format!("{signature}{}", signature.replace("2", "3")),
+            "\"PointXY\"",
+        ),
+        (format!("{signature}extra = true"), "extra"),
+    ] {
+        let error = Manifest::parse(&format!("{CONFIG}{bad}")).unwrap_err();
+        assert_eq!(error.code, "E_CONFIG");
+        assert_eq!(error.primary.text(), anchor);
+    }
+}

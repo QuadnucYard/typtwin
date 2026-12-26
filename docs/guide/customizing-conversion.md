@@ -39,3 +39,10 @@ directions. Project conversion always uses strict input handling.
 
 List bibliography entries in `citation_keys`. Check that the generated
 LaTeX uses `\cite` for those keys and `\autoref` for document references.
+
+## Register template operations
+
+Place top-level settings and arrays before the first registration
+table. Otherwise TOML associates them with that table. Declare one
+`[[math_function]]` per supported argument count and give each
+signature a distinct LaTeX command.

@@ -81,6 +81,11 @@ fn math_warnings(
         | Math::Delimited { body: argument, .. } => {
             math_warnings(argument, style, None, warnings);
         }
+        Math::Call { arguments, .. } => {
+            for argument in arguments {
+                math_warnings(argument, style, None, warnings);
+            }
+        }
         Math::Grid { parts, .. } | Math::Sequence { parts, .. } => {
             for (part, next) in notation::siblings(parts, style) {
                 math_warnings(part, style, next, warnings);

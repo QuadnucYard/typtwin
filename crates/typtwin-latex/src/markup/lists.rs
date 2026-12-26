@@ -1,6 +1,6 @@
 //! Read item boundaries without consuming commands inside an item body.
 
-use typtwin_model::{Diagnostic, Item, Kind, ListItem, ListKind, Span, TranslationOptions};
+use typtwin_model::{Diagnostic, Item, Kind, ListItem, ListKind, Rules, Span};
 
 use super::read;
 use crate::syntax::{Element, Syntax, argument, locate};
@@ -11,7 +11,7 @@ pub(super) fn list(
     source: &Span,
     open: Span,
     nodes: &mut &[Element],
-    options: TranslationOptions,
+    rules: Rules<'_>,
 ) -> Result<Item, Diagnostic> {
     let (name, _) = argument(source, nodes, open.range().end)?;
     let family = match name.text() {
@@ -77,7 +77,7 @@ pub(super) fn list(
         items.push(ListItem {
             gap,
             term,
-            body: read(source, inner, false, options)?,
+            body: read(source, inner, false, rules)?,
         });
         if next.text() == r"\end" {
             *nodes = &tail[1..];

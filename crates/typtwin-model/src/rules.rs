@@ -36,6 +36,8 @@ pub enum UnsupportedPolicy {
 pub struct Rules<'a> {
     /// Standalone settings also apply to configured projects.
     pub options: TranslationOptions,
+    /// Validated external signatures. Implementations stay in the templates.
+    pub functions: &'a [MathFunction],
     /// Borrow the manifest bibliography on both passes. Standalone input
     /// has no registered citations.
     pub citations: Option<&'a BTreeSet<String>>,
@@ -63,4 +65,15 @@ pub enum TypstFractionStyle {
     Frac,
     /// Use a slash, grouping only where needed to preserve operand boundaries.
     Slash,
+}
+
+/// One reversible fixed-arity signature from the project manifest.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MathFunction {
+    /// Case-sensitive Typst identifier. Several arities can share a name.
+    pub typst: String,
+    /// Unique LaTeX control word without the backslash.
+    pub latex: String,
+    /// Number of mandatory math arguments.
+    pub arity: usize,
 }

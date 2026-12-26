@@ -7,8 +7,7 @@ mod write;
 use arguments::{call, scripts};
 use delimiters::parenthesized;
 use typtwin_model::{
-    Diagnostic, Kind, Language, MAX_MATH_DEPTH, Math, Span, Symbol, TranslationOptions,
-    math_punctuation,
+    Diagnostic, Kind, Language, MAX_MATH_DEPTH, Math, Rules, Span, Symbol, math_punctuation,
 };
 pub(super) use write::emit;
 
@@ -20,7 +19,7 @@ pub(super) fn equation(
     source: &Span,
     node: &Element,
     top: bool,
-    options: TranslationOptions,
+    rules: Rules<'_>,
 ) -> Result<Kind, Diagnostic> {
     let children: Vec<_> = node
         .as_node()
@@ -62,9 +61,9 @@ pub(super) fn equation(
         {
             return Err(inner.unsupported());
         }
-        Math::grid(inner, false, read_parts(source, body, 0, options, true)?)?
+        Math::grid(inner, false, read_parts(source, body, 0, rules, true)?)?
     } else {
-        sequence(source, contents, start, 0, options)?
+        sequence(source, contents, start, 0, rules)?
     };
     if !closed {
         return Err(source.at(locate(source, node).range().end).unsupported());
@@ -79,14 +78,14 @@ pub(super) fn sequence(
     contents: &[Element],
     offset: usize,
     depth: usize,
-    options: TranslationOptions,
+    rules: Rules<'_>,
 ) -> Result<Math, Diagnostic> {
     let nodes = tokens(contents);
     let (Some(first), Some(last)) = (nodes.first(), nodes.last()) else {
         return Err(source.at(offset).unsupported());
     };
     let span = locate(source, first).through(&locate(source, last));
-    Math::sequence(span, read_parts(source, &nodes, depth, options, false)?)
+    Math::sequence(span, read_parts(source, &nodes, depth, rules, false)?)
 }
 
 /// Read neighboring terms without crossing an argument boundary.
@@ -94,7 +93,7 @@ fn read_parts(
     source: &Span,
     mut nodes: &[Element],
     depth: usize,
-    options: TranslationOptions,
+    rules: Rules<'_>,
     grid: bool,
 ) -> Result<Vec<Math>, Diagnostic> {
     let mut parts = Vec::new();
@@ -128,7 +127,7 @@ fn read_parts(
                         false
                     })
                     .ok_or_else(|| span.unsupported())?;
-                let rows = read_parts(source, &nodes[..end], depth + 1, options, true)?;
+                let rows = read_parts(source, &nodes[..end], depth + 1, rules, true)?;
                 let close = locate(source, &nodes[end]);
                 nodes = &nodes[end + 1..];
                 let (last, _) = argument(source, &mut nodes, close.range().end)?;
@@ -180,11 +179,11 @@ fn read_parts(
                     head,
                     &mut nodes,
                     depth + 1,
-                    options,
+                    rules,
                 )?);
             }
-            Syntax::ItemLR if !options.latex_compat && depth < MAX_MATH_DEPTH => {
-                parts.push(delimiters::delimited(source, node, depth + 1, options)?)
+            Syntax::ItemLR if !rules.options.latex_compat && depth < MAX_MATH_DEPTH => {
+                parts.push(delimiters::delimited(source, node, depth + 1, rules)?)
             }
             Syntax::ItemCmd => {
                 let term = if let Some(symbol) = span
@@ -194,7 +193,7 @@ fn read_parts(
                 {
                     Math::Symbol { span, symbol }
                 } else {
-                    call(source, node, &mut nodes, depth, options)?
+                    call(source, node, &mut nodes, depth, rules)?
                 };
                 // Only bare control words need a terminator. Do not consume
                 // empty arguments belonging to other kinds of command.
@@ -219,7 +218,7 @@ fn read_parts(
             .is_some_and(|n| matches!(n.kind(), Syntax::TokenCaret | Syntax::TokenUnderscore))
         {
             let base = parts.pop().expect("one or more math items");
-            parts.push(scripts(source, base, &mut nodes, depth, options)?);
+            parts.push(scripts(source, base, &mut nodes, depth, rules)?);
         }
     }
     Ok(parts)

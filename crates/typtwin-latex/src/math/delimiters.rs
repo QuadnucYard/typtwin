@@ -1,6 +1,6 @@
 //! Distinguish visible fences from paired delimiters representing unary calls.
 
-use typtwin_model::{Diagnostic, Fence, Language, Math, Span, TranslationOptions, Unary};
+use typtwin_model::{Diagnostic, Fence, Language, Math, Rules, Span, Unary};
 
 use super::sequence;
 use crate::syntax::{Element, Syntax, locate};
@@ -13,7 +13,7 @@ pub(super) fn parenthesized(
     head: Option<Box<Math>>,
     nodes: &mut &[Element],
     depth: usize,
-    options: TranslationOptions,
+    rules: Rules<'_>,
 ) -> Result<Math, Diagnostic> {
     let fence = match open.text() {
         "(" => Fence::Round,
@@ -34,7 +34,7 @@ pub(super) fn parenthesized(
                     }
                     inner => (inner, false),
                 };
-                let body = sequence(source, contents, open.range().end, depth, options)?;
+                let body = sequence(source, contents, open.range().end, depth, rules)?;
                 let span = head
                     .as_deref()
                     .map_or(open, Math::span)
@@ -74,7 +74,7 @@ pub(super) fn delimited(
     source: &Span,
     node: &Element,
     depth: usize,
-    options: TranslationOptions,
+    rules: Rules<'_>,
 ) -> Result<Math, Diagnostic> {
     let span = locate(source, node);
     let children: Vec<_> = node
@@ -116,6 +116,6 @@ pub(super) fn delimited(
     Ok(Math::Unary {
         span,
         function,
-        argument: Box::new(sequence(source, body, open.range().end, depth, options)?),
+        argument: Box::new(sequence(source, body, open.range().end, depth, rules)?),
     })
 }

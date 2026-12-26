@@ -97,7 +97,7 @@ fn translate(
     import: Option<&str>,
     scopes: &mut Scopes,
 ) -> Result<(FragmentOutput, Fragment), Diagnostic> {
-    let mut input = read(from, source, rules.options, import.is_some())?;
+    let mut input = read(from, source, rules, import.is_some())?;
     #[cfg(feature = "project")]
     if matches!(module, Module::Shared(_)) {
         validate_definitions(&input)?;
@@ -120,9 +120,12 @@ fn translate(
     let mut target = read(
         language,
         &emitted.text,
-        TranslationOptions {
-            unsupported: UnsupportedPolicy::Error,
-            ..rules.options
+        Rules {
+            options: TranslationOptions {
+                unsupported: UnsupportedPolicy::Error,
+                ..rules.options
+            },
+            ..rules
         },
         import.is_some(),
     )
@@ -174,12 +177,12 @@ fn translate(
 fn read(
     language: Language,
     text: &str,
-    rules: TranslationOptions,
+    rules: Rules<'_>,
     shared: bool,
 ) -> Result<Fragment, Diagnostic> {
     let fragment = match language {
-        Language::Typst => typst::read_selected(text, rules.unsupported, shared)?,
-        Language::Latex => latex::read_with_options(text, rules)?,
+        Language::Typst => typst::read_selected(text, rules, shared)?,
+        Language::Latex => latex::read_with_rules(text, rules)?,
     };
     coverage(&fragment)?;
     Ok(fragment)

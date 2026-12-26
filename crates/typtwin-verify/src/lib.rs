@@ -253,6 +253,18 @@ fn math(input: &Math, target: &Math, owner: &Span) -> Result<(), Diagnostic> {
                 math(&left.value, &right.value, left.value.span())?;
             }
         }
+        (
+            Math::Call {
+                function,
+                arguments,
+                ..
+            },
+            Math::Call {
+                function: other,
+                arguments: read,
+                ..
+            },
+        ) if function == other => terms(arguments, read, owner)?,
         (Math::Sequence { parts, .. }, Math::Sequence { parts: other, .. }) => {
             terms(parts, other, owner)?
         }

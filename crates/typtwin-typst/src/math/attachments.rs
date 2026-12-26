@@ -1,13 +1,18 @@
 //! Handle the structural grouping shared by slash fractions and scripts.
 
-use typtwin_model::{Diagnostic, Fraction, FractionNotation, Math, Script, Span};
+use typtwin_model::{Diagnostic, Fraction, FractionNotation, Math, MathFunction, Script, Span};
 
 use super::{implicit_call, sequence};
 use crate::syntax::{Node, Syntax, locate};
 
 /// Respect Typst's grouping and precedence. Nested slashes live in
 /// their own MathFrac nodes, so only a direct slash can split this pair.
-pub(super) fn slash(source: &Span, node: &Node<'_>, depth: usize) -> Result<Math, Diagnostic> {
+pub(super) fn slash(
+    source: &Span,
+    functions: &[MathFunction],
+    node: &Node<'_>,
+    depth: usize,
+) -> Result<Math, Diagnostic> {
     let span = locate(source, node);
     let children: Vec<_> = node.children().collect();
     let Some(index) = children.iter().position(|n| n.kind() == Syntax::Slash) else {
@@ -40,8 +45,8 @@ pub(super) fn slash(source: &Span, node: &Node<'_>, depth: usize) -> Result<Math
             "supply a numerator and denominator",
         )
     };
-    let (numerator, left_group) = groupable(source, left, &span, depth, missing)?;
-    let (denominator, right_group) = groupable(source, right, &span, depth, missing)?;
+    let (numerator, left_group) = groupable(source, functions, left, &span, depth, missing)?;
+    let (denominator, right_group) = groupable(source, functions, right, &span, depth, missing)?;
     Ok(Math::Fraction(Box::new(Fraction {
         notation: canonical.then_some(FractionNotation::Slash {
             left: left_group,
@@ -57,6 +62,7 @@ pub(super) fn slash(source: &Span, node: &Node<'_>, depth: usize) -> Result<Math
 /// on a slash or script. The caller owns the missing-argument diagnostic.
 fn groupable(
     source: &Span,
+    functions: &[MathFunction],
     nodes: &[Node<'_>],
     owner: &Span,
     depth: usize,
@@ -84,23 +90,34 @@ fn groupable(
                 return Err(missing(locate(source, close)));
             }
             return Ok((
-                sequence(source, &body.children().collect::<Vec<_>>(), depth)?,
+                sequence(
+                    source,
+                    functions,
+                    &body.children().collect::<Vec<_>>(),
+                    depth,
+                )?,
                 true,
             ));
         }
     }
-    Ok((sequence(source, nodes, depth)?, false))
+    Ok((sequence(source, functions, nodes, depth)?, false))
 }
 
-/// Read one complete argument per marker.
-pub(super) fn scripts(source: &Span, node: &Node<'_>, depth: usize) -> Result<Math, Diagnostic> {
+/// Read one complete argument per marker. A hash and its identifier
+/// are two concrete nodes but together form a single math term.
+pub(super) fn scripts(
+    source: &Span,
+    functions: &[MathFunction],
+    node: &Node<'_>,
+    depth: usize,
+) -> Result<Math, Diagnostic> {
     let span = locate(source, node);
     let children: Vec<_> = node.children().collect();
     if let [term, prime] = children.as_slice()
         && prime.kind() == Syntax::MathPrimes
         && locate(source, prime).text() == "'"
     {
-        let base = sequence(source, std::slice::from_ref(term), depth)?;
+        let base = sequence(source, functions, std::slice::from_ref(term), depth)?;
         if !base.can_attach() {
             return Err(span.unsupported());
         }
@@ -119,7 +136,7 @@ pub(super) fn scripts(source: &Span, node: &Node<'_>, depth: usize) -> Result<Ma
     if nodes.is_empty() {
         return Err(span.unsupported());
     }
-    let base = sequence(source, nodes, depth)?;
+    let base = sequence(source, functions, nodes, depth)?;
     if !base.can_attach() {
         return Err(base.span().unsupported());
     }
@@ -146,12 +163,11 @@ pub(super) fn scripts(source: &Span, node: &Node<'_>, depth: usize) -> Result<Ma
         if first.kind() == Syntax::MathAttach {
             return Err(locate(source, first).unsupported());
         }
-        // Code references own both the hash and its identifier.
         let count = if first.kind() == Syntax::Hash { 2 } else { 1 };
         let Some((nodes, remaining)) = tail.split_at_checked(count) else {
             return Err(missing(locate(source, first)));
         };
-        let (value, grouped) = groupable(source, nodes, &span, depth, missing)?;
+        let (value, grouped) = groupable(source, functions, nodes, &span, depth, missing)?;
         scripts.push(Script {
             marker: at,
             value,

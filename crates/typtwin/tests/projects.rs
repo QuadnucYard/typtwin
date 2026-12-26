@@ -488,3 +488,60 @@ fn competing_targets_block_the_whole_batch() {
     assert_eq!(errors[0].code, "E_AMBIGUOUS");
     assert_eq!(errors[0].primary.range(), 13..16);
 }
+
+#[test]
+fn a_section_uses_a_template_call_and_an_editable_shared_name() {
+    let project = Project::parse(&format!(
+        r#"{SHARED}
+[[math_function]]
+typst = "point"
+latex = "PointXY"
+arity = 2
+"#
+    ))
+    .unwrap();
+    let typ = BTreeMap::from([
+        ("defs.typ", "#let region = [East]\n"),
+        (
+            "parts/one.typ",
+            "#import \"../defs.typ\": *\r\n// 20%\r\n= #region <sec:region>\n\nAt $point(x_i, tau)$, #region grew 5%.",
+        ),
+    ]);
+    let tex = BTreeMap::from([
+        ("defs.tex", "\\newcommand{\\region}{East}\n"),
+        (
+            "parts/one.tex",
+            "% 20%\r\n\\section{\\region{}}\\label{sec:region}\n\nAt $\\PointXY{x_{i}}{\\tau}$, \\region{} grew 5\\%.",
+        ),
+    ]);
+    for (from, inputs, expected) in [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)] {
+        let batch = project.translate(from, inputs).unwrap();
+        assert_eq!(batch.files().len(), expected.len());
+        for (path, file) in batch.files() {
+            assert_eq!(file.text(), expected[path]);
+            assert!(file.warnings().is_empty());
+        }
+    }
+    for (from, mut inputs, path, bad, anchor) in [
+        (
+            Language::Typst,
+            typ,
+            "parts/one.typ",
+            "#import \"../defs.typ\": *\n$point(x, y, z)$",
+            ")",
+        ),
+        (
+            Language::Latex,
+            tex,
+            "parts/one.tex",
+            r"$\PointXY{x}{}$",
+            "}",
+        ),
+    ] {
+        inputs.insert(path, bad);
+        let errors = project.translate(from, &inputs).unwrap_err();
+        assert_eq!(errors[0].path.as_deref(), Some(path));
+        assert_eq!(errors[0].code, "E_ARITY");
+        assert_eq!(errors[0].primary.text(), anchor);
+    }
+}
