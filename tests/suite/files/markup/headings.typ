@@ -50,3 +50,15 @@ Done.
 Intro
 // Error: E_ARITY @ "="
 =
+// --- labels-with-scripts exact no-eol ---
+= One <part:one>
+
+== Rates $x_i$ <rate_2>
+=== End <part:last-week>
+Done.
+// LaTeX:
+// | \section{One}\label{part:one}
+// |
+// | \subsection{Rates $x_{i}$}\label{rate_2}
+// | \subsubsection{End}\label{part:last-week}
+// | Done.
