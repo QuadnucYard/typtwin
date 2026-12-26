@@ -66,7 +66,15 @@ function located(issues: Diagnostic[], text: string) {
     }
     column += Array.from(text.slice(cursor, issue.from)).length;
     cursor = issue.from;
-    return { issue, location: `${line.number}:${column}` };
+    // The earlier declaration is behind the cursor. Compute its column
+    // independently so later primary ranges still advance in source order.
+    const related = issue.related;
+    const first = related && doc.lineAt(related.from);
+    const relatedLocation =
+      first && related
+        ? `${first.number}:${Array.from(text.slice(first.from, related.from)).length + 1}`
+        : undefined;
+    return { issue, related, relatedLocation, location: `${line.number}:${column}` };
   });
 }
 
@@ -204,7 +212,7 @@ export default function EditorPane({
     return () => cancelAnimationFrame(scroll);
   }, [text, typing, followLine, locked, label, issues, failed]);
 
-  function select({ from, to }: Diagnostic) {
+  function select({ from, to }: Pick<Diagnostic, "from" | "to">) {
     const view = editor.current;
     if (!view) return;
     view.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true });
@@ -225,7 +233,7 @@ export default function EditorPane({
       </pre>
       {issues?.length ? (
         <ul className={css.issues} aria-live="polite">
-          {located(issues, text).map(({ issue, location }) => (
+          {located(issues, text).map(({ issue, location, related, relatedLocation }) => (
             <li key={`${issue.code}-${issue.from}-${issue.to}`}>
               <button type="button" onClick={() => select(issue)}>
                 <TriangleAlert />
@@ -236,6 +244,13 @@ export default function EditorPane({
                   {issue.message}. {issue.help}
                 </span>
               </button>
+              {related && (
+                <div>
+                  <button type="button" onClick={() => select(related)}>
+                    {relatedLocation} · First declared here
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>

@@ -128,6 +128,16 @@ test("diagnostics select Unicode source ranges and stale results are clearly mar
   await expect(latex).toHaveAttribute("aria-readonly", "false");
 });
 
+test("duplicate declarations link to both sites after Unicode text", async ({ page }) => {
+  await page.goto("./");
+  const { typst } = editors(page);
+  await replace(page, typst, "🌱\n#let ship = [A]\n#let ship = [B]");
+  for (const name of [/3:6 · E_NAME_COLLISION/, /2:6 · First declared here/]) {
+    await page.getByRole("button", { name }).click();
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("ship");
+  }
+});
+
 test("a failed download can be retried", async ({ page, context }) => {
   await context.route("**/*.wasm", (route) => route.abort(), { times: 1 });
   await page.goto("./");
