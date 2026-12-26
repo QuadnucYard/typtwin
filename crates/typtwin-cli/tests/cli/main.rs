@@ -215,6 +215,57 @@ fn a_destination_symlink_cannot_redirect_output() {
     }
 }
 
+/// The source language, destination and spelling options remain independent.
+#[test]
+fn template_commands_round_trip_with_both_fraction_styles() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    fs::write(root.join("input.typ"), "$abs(x) / 2$").unwrap();
+    let default = convert(root, &["input.typ"], b"", 0);
+    assert_eq!(default.stdout, br"$\frac{\left|x\right|}{2}$");
+    let result = convert(
+        root,
+        &["input.typ", "--latex-compat", "-o", "out.tex"],
+        b"",
+        0,
+    );
+    assert!(result.stdout.is_empty() && result.stderr.is_empty());
+    let tex = fs::read(root.join("out.tex")).unwrap();
+    assert_eq!(tex, br"$\frac{\abs{x}}{2}$");
+    convert(root, &["out.tex"], b"", 2);
+    let frac = convert(
+        root,
+        &[
+            "--from",
+            "latex",
+            "--latex-compat",
+            "--typst-fraction-style",
+            "frac",
+        ],
+        &tex,
+        0,
+    );
+    assert_eq!(frac.stdout, b"$frac(abs(x), 2)$");
+    let slash = convert(
+        root,
+        &["out.tex", "--latex-compat", "--fraction-style", "slash"],
+        b"",
+        0,
+    );
+    assert_eq!(slash.stdout, b"$abs(x) / 2$");
+    let invalid = convert(
+        root,
+        &["--from", "latex", "--latex-compat"],
+        br"$\abs{}$",
+        2,
+    );
+    assert!(
+        String::from_utf8(invalid.stderr)
+            .unwrap()
+            .contains("E_ARITY")
+    );
+}
+
 /// A duplicate name needs both the attempted binding and the original site.
 #[test]
 fn collision_reports_both_declarations() {
