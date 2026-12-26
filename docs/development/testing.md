@@ -72,3 +72,9 @@ The atlas checks a local forward reference, two cross-file references,
 a citation and an unselected cover. Check the owner path and the exact
 key bytes on both sides. A separate test edits the shared depth and
 requires both documents to keep their symbolic uses.
+
+The CLI project cases use disposable copies of the same paired trees.
+Run `cargo test --locked -p typtwin-cli --test cli -- projects`.
+Preview tests compare filesystem contents before and after the command.
+Export checks compare the complete destination with selected counterparts
+and make sure unselected main files stay out of the result.

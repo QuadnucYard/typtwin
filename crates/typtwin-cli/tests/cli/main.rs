@@ -1,5 +1,7 @@
 //! Exercise the compiled command with isolated files and real standard streams.
 
+mod projects;
+
 use std::{
     fs,
     io::{ErrorKind, Write},
