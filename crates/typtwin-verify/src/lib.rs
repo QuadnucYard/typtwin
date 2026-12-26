@@ -71,6 +71,8 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
             (Kind::NonbreakingSpace, Kind::NonbreakingSpace) => {}
             (Kind::Percent, Kind::Percent) => {}
             (Kind::Linebreak, Kind::Linebreak) => {}
+            (Kind::Block(left), Kind::Block(right))
+                if left.iter().map(Span::text).eq(right.iter().map(Span::text)) => {}
             (Kind::Comment(left), Kind::Comment(right)) if left.text() == right.text() => {}
             (
                 Kind::Heading {

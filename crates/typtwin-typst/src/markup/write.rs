@@ -45,6 +45,11 @@ fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
             Kind::NonbreakingSpace => out.push("~", &item.span),
             Kind::Percent => out.push("%", &item.span),
             Kind::Linebreak => out.push(r"\", &item.span),
+            Kind::Block(lines) => {
+                for line in lines {
+                    out.copy(line);
+                }
+            }
             Kind::Comment(payload) => {
                 out.push("//", &item.span);
                 out.copy(payload);

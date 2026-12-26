@@ -101,6 +101,38 @@ pub fn decimal(text: &str) -> bool {
         .is_some_and(|(whole, fraction)| is_integer(whole) && is_integer(fraction))
 }
 
+/// Track nested delimiters inside an already identified block comment.
+/// Start with the opening delimiter and feed either the entire token or
+/// successive physical lines. A line break always separates delimiters.
+#[derive(Default)]
+pub struct BlockDepth(usize);
+
+impl BlockDepth {
+    /// Return the byte just after the outer close in this chunk, or
+    /// continue on the next line. Never consume a live suffix as payload.
+    pub fn scan(&mut self, text: &str) -> Option<usize> {
+        let mut bytes = text.as_bytes();
+        while let [first, second, rest @ ..] = bytes {
+            match (first, second) {
+                (b'/', b'*') => self.0 += 1,
+                (b'*', b'/') => {
+                    self.0 = self.0.checked_sub(1)?;
+                    if self.0 == 0 {
+                        return Some(text.len() - rest.len());
+                    }
+                }
+                _ => {
+                    bytes = &bytes[1..];
+                    continue;
+                }
+            }
+            // Delimiters cannot overlap, even in a run such as /*/.
+            bytes = rest;
+        }
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::Span;

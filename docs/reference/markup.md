@@ -13,6 +13,11 @@ this mapping.
 Whole-line `//` comments become `%` comments. Their payload stays
 opaque. An extra `!` escapes an initial `!` or `|` in the payload.
 
+Whole-line Typst block comments can nest. Each physical line becomes
+a LaTeX comment starting with `%|` at column zero, including blank lines.
+Keep the indentation after that marker. An incomplete block, a missing
+marker or active text after the closing delimiter blocks conversion.
+
 ## Headings
 
 One to three equals signs followed by one space map to `\section`,

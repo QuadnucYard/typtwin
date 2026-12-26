@@ -47,6 +47,9 @@ pub(super) fn read(
                     kind: Kind::Omitted,
                 });
             }
+            Syntax::TokenComment if top && span.text().starts_with("%|") => {
+                literal::block(source, span, &mut nodes, &mut body)?;
+            }
             Syntax::ItemFormula => body.0.push(Item {
                 kind: math::equation(source, node, top)?,
                 span,

@@ -1,5 +1,6 @@
 //! Read inline and block markup at concrete source boundaries.
 
+mod comments;
 mod write;
 
 use typst_syntax::ast::Heading;
@@ -30,6 +31,11 @@ pub(super) fn read(
                 continue;
             }
             Syntax::Equation => math::equation(source, &node, top)?,
+            Syntax::BlockComment if top && span.starts_line() && span.ends_line() => {
+                let item = comments::block(source, &span, &mut body)?;
+                body.0.push(item);
+                continue;
+            }
             Syntax::Hash => {
                 let expr = nodes.next().ok_or_else(|| span.unsupported())?;
                 // The hash alone cannot delimit the expression. Refuse parser recovery

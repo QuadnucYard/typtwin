@@ -100,6 +100,9 @@ pub enum Kind {
     Linebreak,
     /// Standalone line comment payload, excluding marker and line ending.
     Comment(Span),
+    /// Whole-line block including indentation, both delimiters and internal
+    /// line endings. Each span starts just after any LaTeX marker.
+    Block(Vec<Span>),
     /// A heading ending before its following paragraph or line terminator.
     Heading {
         /// Heading depth, one through three.

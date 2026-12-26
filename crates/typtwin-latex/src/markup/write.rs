@@ -28,6 +28,12 @@ fn emit(body: &Markup, out: &mut Emission) {
             Kind::NonbreakingSpace => out.push("~", &item.span),
             Kind::Percent => out.push(r"\%", &item.span),
             Kind::Linebreak => out.push(r"\\", &item.span),
+            Kind::Block(lines) => {
+                for line in lines {
+                    out.push("%|", line);
+                    out.copy(line);
+                }
+            }
             Kind::Comment(payload) => {
                 let marker = if payload.text().starts_with(['!', '|']) {
                     "%!"

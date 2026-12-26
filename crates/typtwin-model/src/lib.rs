@@ -11,7 +11,9 @@ mod symbols;
 
 pub use diagnostic::{Diagnostic, Related, Severity};
 pub use emission::Emission;
-pub use literal::{decimal, inline_code, is_integer, is_math_literal, math_punctuation};
+pub use literal::{
+    BlockDepth, decimal, inline_code, is_integer, is_math_literal, math_punctuation,
+};
 pub use markup::{Fragment, Item, Kind, ListItem, ListKind, Markup, Style};
 pub use math::{Fence, Fraction, FractionNotation, MAX_MATH_DEPTH, Math, Script};
 pub use rules::{Language, TranslationOptions, TypstFractionStyle, UnsupportedPolicy};

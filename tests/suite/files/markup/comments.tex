@@ -1,0 +1,14 @@
+% --- reserved-payload no-eol ---
+% Error: E_UNSUPPORTED @ "%!note"
+%!note
+% --- code-after-block no-eol ---
+% Error: E_UNSUPPORTED @ " #show"
+%|/* note */ #show
+% --- unmarked-gap no-eol ---
+% Error: E_UNSUPPORTED @ "%|/* first"
+%|/* first
+
+%|*/
+% --- trailing-tex no-eol ---
+% Error: E_UNSUPPORTED @ "% note"
+π % note
