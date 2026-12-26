@@ -32,4 +32,8 @@ the structure of the input.
 
 ## Project diagnostics
 
-`E_CONFIG` marks an invalid setting in the manifest.
+`E_CONFIG` marks an invalid manifest setting and `E_MISSING` identifies
+a selected stem without an input.
+
+In project mode the primary path is relative to the input root.
+Configuration errors point into the manifest.

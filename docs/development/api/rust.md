@@ -28,3 +28,9 @@ For each language, `Project::root` gives the relative root and
 `Project::paths` yields the paired paths in manifest order. The caller
 checks filesystem aliases before reading. Manifest diagnostics refer
 to byte ranges in the supplied TOML.
+
+Pass `Project::translate` a source language and a `BTreeMap` keyed by
+the relative input paths. Extra entries stay outside the conversion.
+On success, `Batch::files` yields verified destination paths and
+fragment outputs. On failure, diagnostics identify the selected input
+or the missing manifest entry and the complete batch is withheld.

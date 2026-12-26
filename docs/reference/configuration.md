@@ -32,3 +32,9 @@ Set `latex_compat` to `true` to use
 The default is `false`. Set `typst_fraction_style` to `"auto"`,
 `"frac"` or `"slash"` to choose the
 [return spelling](math.md#fractions). The default is `"auto"`.
+
+## Section names
+
+Local commands carry a `TsfL` prefix and encode the section stem and
+local name on opposite sides of a `Z` separator. Each section can use
+its own declarations without making them visible to other sections.

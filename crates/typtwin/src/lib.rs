@@ -6,7 +6,7 @@ mod project;
 mod tests;
 
 #[cfg(feature = "project")]
-pub use project::Project;
+pub use project::{Batch, Project};
 use typtwin_latex as latex;
 pub use typtwin_model::{
     Diagnostic, Language, Related, Severity, Span, TranslationOptions, TypstFractionStyle,
@@ -61,7 +61,7 @@ pub fn translate_fragment_with_options(
     source: &str,
     options: TranslationOptions,
 ) -> Result<FragmentOutput, Diagnostics> {
-    translate(from, source, options).map_err(|error| vec![error])
+    translate(from, source, options, Module::Standalone).map_err(|error| vec![error])
 }
 
 /// Read the target strictly so omissions cannot hide an emission defect.
@@ -69,8 +69,9 @@ fn translate(
     from: Language,
     source: &str,
     options: TranslationOptions,
+    module: Module<'_>,
 ) -> Result<FragmentOutput, Diagnostic> {
-    let input = read(from, source, options)?;
+    let input = read(from, source, options, module)?;
     let mut emitted = match from {
         Language::Typst => latex::write(&input, options),
         Language::Latex => typst::write(&input, options.typst_fraction_style),
@@ -82,6 +83,7 @@ fn translate(
             unsupported: UnsupportedPolicy::Error,
             ..options
         },
+        module,
     )
     .map_err(|e| readback_error(&input, &emitted, &e))?;
     compare(&input, &target)?;
@@ -106,6 +108,7 @@ fn read(
     language: Language,
     text: &str,
     options: TranslationOptions,
+    module: Module<'_>,
 ) -> Result<Fragment, Diagnostic> {
     let mut fragment = match language {
         Language::Typst => typst::read_with_policy(text, options.unsupported)?,
@@ -113,7 +116,7 @@ fn read(
     };
     coverage(&fragment)?;
     typtwin_resolve::check_labels(&fragment.body)?;
-    Scope::default().resolve(&mut fragment.body, language, Module::Standalone, options)?;
+    Scope::default().resolve(&mut fragment.body, language, module, options)?;
     Ok(fragment)
 }
 
