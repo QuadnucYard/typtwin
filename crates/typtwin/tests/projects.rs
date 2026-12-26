@@ -595,3 +595,97 @@ arity = 1
         "}"
     );
 }
+
+#[test]
+fn a_float_requires_the_builtins_spelled_in_its_typst_wrapper() {
+    let config = format!("{SHARED}[[float]]\ntypst='map.typ'\nlatex='map.tex'\nkind='figure'\n");
+    let project = Project::parse(&format!("{config}explicit_kind=true")).unwrap();
+    let typ = r#"#import "../defs.typ": *
+#figure(
+  placement: top,
+  kind: image,
+  caption: [Map],
+  include "map.typ",
+) <map>"#;
+    let tex = r"\begin{figure}[t]
+  \centering
+  \input{map.tex}
+  \caption{Map}\label{map}
+\end{figure}";
+    for (name, command) in [
+        ("figure", "figure"),
+        ("top", "TsfGHEGPHA"),
+        ("image", "image"),
+    ] {
+        let definition = format!("#let {name} = [East]");
+        let macro_def = format!(r"\newcommand{{\{command}}}{{East}}");
+        for (from, spelling, decl, call) in [
+            (Language::Typst, name, definition.as_str(), typ),
+            (Language::Latex, command, macro_def.as_str(), tex),
+        ] {
+            let mut paths = project.paths(from);
+            let defs = paths.next().unwrap();
+            let body = paths.next().unwrap();
+            let inputs = BTreeMap::from([(defs, decl), (body, call)]);
+            let errors = project.translate(from, &inputs).unwrap_err();
+            assert_eq!(errors[0].code, "E_NAME_COLLISION");
+            assert_eq!(errors[0].path.as_deref(), Some(body));
+            let earlier = errors[0].related.as_ref().unwrap();
+            assert_eq!(earlier.path.as_deref(), Some(defs));
+            assert_eq!(earlier.span.text(), spelling);
+        }
+    }
+
+    // An inferred kind introduces no use of the name in the section.
+    let implicit = Project::parse(&config).unwrap();
+    let typ = typ.replace("  kind: image,\n", "");
+    let inputs = BTreeMap::from([
+        ("defs.tex", r"\newcommand{\image}{East}"),
+        ("parts/one.tex", tex),
+    ]);
+    let batch = implicit.translate(Language::Latex, &inputs).unwrap();
+    assert_eq!(batch.files().last().unwrap().1.text(), typ);
+}
+
+#[test]
+fn table_calls_ignore_missing_and_unsupported_external_bodies() {
+    let config = format!(
+        r#"{CONFIG}
+[[float]]
+typst="../charts/wind.typ"
+latex="figs/wind.tex"
+kind="table"
+"#
+    );
+    let project = Project::parse(&config).unwrap();
+    let typ = r#"#figure(
+  placement: top,
+  caption: [Mean `speed` and $x_i$],
+  include "../charts/wind.typ",
+) <wind>"#;
+    let tex = r"\begin{table}[t]
+  \centering
+  \caption{Mean \texttt{speed} and $x_{i}$}\label{wind}
+  \input{figs/wind.tex}
+\end{table}";
+    for (from, src, out, external) in [
+        (Language::Typst, typ, tex, "charts/wind.typ"),
+        (Language::Latex, tex, typ, "figs/wind.tex"),
+    ] {
+        let mut paths = project.paths(from);
+        let path = paths.next().unwrap();
+        let mut buffers = BTreeMap::from([(path, src), (paths.next().unwrap(), "Body")]);
+        for _ in 0..2 {
+            let batch = project.translate(from, &buffers).unwrap();
+            assert_eq!(batch.files().len(), 2);
+            assert_eq!(batch.files().next().unwrap().1.text(), out);
+            buffers.insert(external, "#show \\unknown {{{");
+        }
+        let bad = src.replace("wind.", "mist.");
+        buffers.insert(path, &bad);
+        let error = &project.translate(from, &buffers).unwrap_err()[0];
+        assert_eq!(error.code, "E_TARGET");
+        assert!(error.primary.text().contains("mist."));
+    }
+    assert!(Project::parse(&config.replace("figs/wind", "../escape")).is_err());
+}

@@ -105,6 +105,17 @@ impl Scope {
                     *citation = Some(references::classify(key, *citation, rules)?);
                 }
                 Kind::Image { .. } => self.require_builtin("image", &item.span, language)?,
+                Kind::Float(float) => {
+                    references::label(&mut labels, &float.label, rules)?;
+                    self.require_builtin("figure", &item.span, language)?;
+                    self.require_builtin("top", &item.span, language)?;
+                    // Only a written kind evaluates a name in the section scope.
+                    if float.target.explicit_kind {
+                        let kind = if float.target.table { "table" } else { "image" };
+                        self.require_builtin(kind, &item.span, language)?;
+                    }
+                    self.resolve(&mut float.caption, language, module, rules)?;
+                }
                 Kind::List(_, items) => {
                     for item in items {
                         self.resolve(&mut item.body, language, module, rules)?;

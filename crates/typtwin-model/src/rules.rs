@@ -40,6 +40,8 @@ pub struct Rules<'a> {
     pub functions: &'a [MathFunction],
     /// Exact shared declarations whose implementations live in the template.
     pub templates: &'a [Template],
+    /// External float targets selected by literal path.
+    pub floats: &'a [FloatTarget],
     /// Borrow the manifest bibliography on both passes. Standalone input
     /// has no registered citations.
     pub citations: Option<&'a BTreeSet<String>>,
@@ -92,4 +94,19 @@ pub struct Template {
     pub latex: String,
     /// Accept one string argument in markup.
     pub text: bool,
+}
+
+/// One external include. Neither adapter can access its contents.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FloatTarget {
+    /// Typst path relative to the section.
+    pub typst: String,
+    /// TeX path relative to the main document.
+    pub latex: String,
+    /// Tables and figures use separate counters.
+    pub table: bool,
+    /// Whether the original call spells out its kind.
+    pub explicit_kind: bool,
+    /// Absent and explicit column scope differ in the source.
+    pub scope: Option<String>,
 }

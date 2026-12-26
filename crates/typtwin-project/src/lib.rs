@@ -7,12 +7,13 @@ mod tests;
 
 use std::{collections::BTreeSet, ops::Range};
 
+use registrations::{citations, floats, functions, templates};
 pub use selection::Pair;
 use selection::{overlaps, pairs, portable};
 use toml_edit::{Document, Table};
 use typtwin_model::{
-    Diagnostic, Fragment, Kind, Language, MathFunction, Span, Template, TranslationOptions,
-    TypstFractionStyle,
+    Diagnostic, FloatTarget, Fragment, Kind, Language, MathFunction, Span, Template,
+    TranslationOptions, TypstFractionStyle,
 };
 
 /// A validated selection with one pair per managed stem, in manifest order.
@@ -28,6 +29,8 @@ pub struct Manifest {
     pub functions: Vec<MathFunction>,
     /// Declarations supplied at the template boundary.
     pub templates: Vec<Template>,
+    /// Paths to unmanaged figures and tables.
+    pub floats: Vec<FloatTarget>,
     /// Externally maintained bibliography identities, independent of labels.
     pub citations: BTreeSet<String>,
     /// Selected files, never inferred from surrounding documents.
@@ -67,9 +70,10 @@ impl Manifest {
                     | "definitions"
                     | "fragments"
                     | "latex_compat"
+                    | "citation_keys"
+                    | "float"
                     | "template"
                     | "math_function"
-                    | "citation_keys"
                     | "typst_fraction_style"
             ) {
                 let at = locate(table.key(key).and_then(|key| key.span()));
@@ -124,8 +128,9 @@ impl Manifest {
                 )
             })?;
         let files = pairs(definitions, entries, locate)?;
-        let functions = registrations::functions(table.get("math_function"), locate)?;
-        let templates = registrations::templates(table.get("template"), locate, &functions)?;
+        let citations = citations(table.get("citation_keys"), locate)?;
+        let functions = functions(table.get("math_function"), locate)?;
+        let templates = templates(table.get("template"), locate, &functions)?;
         if !templates.is_empty() && definitions.is_empty() {
             return Err(invalid(
                 &locate(table["template"].span()),
@@ -136,7 +141,8 @@ impl Manifest {
             options,
             functions,
             templates,
-            citations: registrations::citations(table.get("citation_keys"), locate)?,
+            floats: floats(table.get("float"), locate, typst_root, &files)?,
+            citations,
             typst_root: typst_root.into(),
             latex_root: latex_root.into(),
             files,

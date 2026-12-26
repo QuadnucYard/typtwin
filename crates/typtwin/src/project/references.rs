@@ -51,6 +51,10 @@ impl<'a> Index<'a> {
     pub(super) fn record(&mut self, path: &'a str, body: &Markup) {
         for item in &body.0 {
             match &item.kind {
+                Kind::Float(float) => {
+                    self.label(path, &float.label);
+                    self.record(path, &float.caption);
+                }
                 Kind::Heading { label, title, .. } => {
                     if let Some(key) = label {
                         self.label(path, key);

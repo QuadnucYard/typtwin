@@ -1,6 +1,6 @@
 //! Validate logical paths and pair the selected stems in manifest order.
 
-use std::{collections::BTreeSet, ops::Range};
+use std::{collections::BTreeSet, ops::Range, path::PathBuf};
 
 use toml_edit::Array;
 use typtwin_model::{Diagnostic, Language, Span};
@@ -31,6 +31,54 @@ impl Pair {
             Language::Typst => &self.typst,
             Language::Latex => &self.latex,
         }
+    }
+}
+
+/// Case-insensitive logical paths for checking external float registrations.
+/// A registration is available in every section, including nested ones.
+#[derive(Default)]
+pub(super) struct SelectedPaths {
+    /// Keep the root so a parent step can lead back into the same tree.
+    typst: BTreeSet<PathBuf>,
+    /// Only fragments can contain float calls.
+    sections: BTreeSet<PathBuf>,
+    /// TeX resolves every input from the main document at the root.
+    latex: BTreeSet<String>,
+}
+
+impl SelectedPaths {
+    /// Index both file roles without opening any selected or external file.
+    pub(super) fn new(typst_root: &str, files: &[Pair]) -> Self {
+        let root = PathBuf::from(typst_root.to_ascii_lowercase());
+        let mut selected = Self::default();
+        for file in files {
+            let path = root.join(file.typst.to_ascii_lowercase());
+            if !file.definition {
+                selected
+                    .sections
+                    .insert(path.parent().expect("rooted section").into());
+            }
+            selected.typst.insert(path);
+            selected.latex.insert(file.latex.to_ascii_lowercase());
+        }
+        selected
+    }
+
+    /// Resolve the one optional parent component allowed by the float grammar.
+    pub(super) fn includes_typst(&self, path: &str) -> bool {
+        let path = path.to_ascii_lowercase();
+        self.sections.iter().any(|section| {
+            let target = match path.strip_prefix("../") {
+                Some(rest) => section.parent().expect("section under root").join(rest),
+                None => section.join(&path),
+            };
+            self.typst.contains(&target)
+        })
+    }
+
+    /// Match the entire root-relative input, including its extension.
+    pub(super) fn includes_latex(&self, path: &str) -> bool {
+        self.latex.contains(&path.to_ascii_lowercase())
     }
 }
 

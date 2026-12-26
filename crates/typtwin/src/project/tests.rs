@@ -278,3 +278,66 @@ text = true
         );
     }
 }
+
+#[test]
+fn float_identity_comes_from_the_target() {
+    let project = Project::parse(&format!(
+        r#"{CONFIG}
+[[float]]
+typst = "../charts/map.typ"
+latex = "plots/map.tex"
+kind = "figure"
+scope = "parent"
+explicit_kind = true
+"#
+    ))
+    .unwrap();
+    let typ = r#"#figure(
+  scope: "parent",
+  placement: top,
+  kind: image,
+  caption: [North *shore*],
+  include "../charts/map.typ",
+) <tab:map>"#;
+    let tex = r"\begin{figure*}[t]
+  \centering
+  \input{plots/map.tex}
+  \caption{North \textbf{shore}}\label{tab:map}
+\end{figure*}";
+    for (from, src, out, other, call, broken) in [
+        (
+            Language::Typst,
+            typ,
+            tex,
+            "parts/two.typ",
+            "@tab:map",
+            typ.replace("image", "table"),
+        ),
+        (
+            Language::Latex,
+            tex,
+            typ,
+            "parts/two.tex",
+            r"\autoref{tab:map}",
+            tex.replace("figure*", "table*"),
+        ),
+    ] {
+        let path = project.paths(from).next().unwrap();
+        let mut buffers = BTreeMap::from([(path, src), (other, call)]);
+        assert_eq!(
+            project
+                .translate(from, &buffers)
+                .unwrap()
+                .files()
+                .next()
+                .unwrap()
+                .1
+                .text(),
+            out
+        );
+        buffers.insert(path, &broken);
+        let error = &project.translate(from, &buffers).unwrap_err()[0];
+        assert_eq!(error.path.as_deref(), Some(path));
+        assert!(!error.primary.text().is_empty());
+    }
+}

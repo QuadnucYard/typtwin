@@ -1,13 +1,16 @@
-//! Validate external identifiers without opening their targets.
+//! Check external names, signatures and targets without loading their files.
 
 use std::{collections::BTreeSet, ops::Range};
 
 use toml_edit::{Item as TomlItem, Table};
 use typtwin_model::{
-    Diagnostic, Language, MathFunction, Span, Symbol, Template, Unary, reserved_latex,
+    Diagnostic, FloatTarget, Language, MathFunction, Span, Symbol, Template, Unary, reserved_latex,
 };
 
-use crate::invalid;
+use crate::{
+    Pair, invalid,
+    selection::{SelectedPaths, portable},
+};
 
 /// Cover the declaration from its header through its last written value.
 /// TOML table spans cover just the header. Use the parsed values to include
@@ -45,6 +48,85 @@ pub(super) fn citations(
         }
     }
     Ok(citations)
+}
+
+/// Require unique inverses and keep external bodies out of the selected set.
+/// A Typst section can name a sibling directory one level up.
+pub(super) fn floats(
+    item: Option<&TomlItem>,
+    locate: impl Fn(Option<Range<usize>>) -> Span,
+    typst_root: &str,
+    files: &[Pair],
+) -> Result<Vec<FloatTarget>, Diagnostic> {
+    let Some(item) = item else { return Ok(vec![]) };
+    let selected = SelectedPaths::new(typst_root, files);
+    let mut targets = Vec::<FloatTarget>::new();
+    for table in item
+        .as_array_of_tables()
+        .ok_or_else(|| invalid(&locate(item.span()), "expected float tables"))?
+    {
+        let bad = || {
+            invalid(
+                &locate(declaration(table)),
+                "invalid or ambiguous float target",
+            )
+        };
+        if table
+            .iter()
+            .any(|(k, _)| !matches!(k, "typst" | "latex" | "kind" | "scope" | "explicit_kind"))
+        {
+            return Err(bad());
+        }
+        let field = |key| table.get(key).and_then(TomlItem::as_str).ok_or_else(bad);
+        let typst = field("typst")?;
+        let latex = field("latex")?;
+        let kind = field("kind")?;
+        let scope = table
+            .get("scope")
+            .map(|s| {
+                s.as_str()
+                    .filter(|s| matches!(*s, "column" | "parent"))
+                    .ok_or_else(bad)
+            })
+            .transpose()?;
+        let explicit_kind = table
+            .get("explicit_kind")
+            .map(|s| s.as_bool().ok_or_else(bad))
+            .transpose()?
+            .unwrap_or(false);
+        if !typst
+            .strip_prefix("../")
+            .unwrap_or(typst)
+            .strip_suffix(".typ")
+            .is_some_and(portable)
+            || !latex.strip_suffix(".tex").is_some_and(portable)
+            || !matches!(kind, "table" | "figure")
+            || targets
+                .iter()
+                .any(|f| f.typst.eq_ignore_ascii_case(typst) || f.latex.eq_ignore_ascii_case(latex))
+        {
+            return Err(bad());
+        }
+        for (key, conflict) in [
+            ("typst", selected.includes_typst(typst)),
+            ("latex", selected.includes_latex(latex)),
+        ] {
+            if conflict {
+                return Err(invalid(
+                    &locate(table[key].span()),
+                    "external float target overlaps a selected file",
+                ));
+            }
+        }
+        targets.push(FloatTarget {
+            typst: typst.into(),
+            latex: latex.into(),
+            table: kind == "table",
+            explicit_kind,
+            scope: scope.map(str::to_owned),
+        });
+    }
+    Ok(targets)
 }
 
 /// A template or external signature must not replace a name that the

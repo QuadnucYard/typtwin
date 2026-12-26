@@ -12,6 +12,7 @@ pub fn normalizations(body: &Markup, style: TypstFractionStyle) -> Vec<Diagnosti
     let mut warnings = Vec::new();
     for item in &body.0 {
         match &item.kind {
+            Kind::Float(float) => warnings.extend(normalizations(&float.caption, style)),
             Kind::List(_, items) => {
                 for bullet in items {
                     warnings.extend(normalizations(&bullet.body, style));

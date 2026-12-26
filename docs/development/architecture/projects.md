@@ -61,3 +61,11 @@ The writer rechecks each parent and stages a complete file beside
 its destination. Publishing refuses to replace an existing entry.
 A validation error writes nothing. A later filesystem error can leave
 earlier files in the export. See the [CLI rules](../../reference/cli.md#project-exports).
+
+## External bodies
+
+Registration checks compare resolved float paths with both sides of
+every selected pair. A fragment owns the [wrapper and caption](../../reference/templates.md#figures-and-tables).
+The index visits references inside the caption and records the
+wrapper's label. The external body supplies no source buffer, labels
+or exported bytes.

@@ -106,3 +106,45 @@ exact configured source in reverse without evaluating the closure.
 
 Register each math overload separately. A text call accepts a single
 literal string made of ASCII letters, digits, plus, hyphen or comma.
+
+### `[[float]]`
+
+| Key | Value |
+|---|---|
+| `typst` | Required literal `.typ` include path relative to the fragment |
+| `latex` | Required literal `.tex` input path relative to the LaTeX root |
+| `kind` | Required `"figure"` or `"table"` |
+| `scope` | Omit for an implicit scope. Use `"column"` or `"parent"` for an explicit one. |
+| `explicit_kind` | Optional boolean, default `false`. Records whether the Typst wrapper spells out its kind |
+
+Apply the component rules above before the extension. Typst paths allow
+one leading `../`. Paths must be unique on each side, ignoring ASCII case.
+They must stay outside the selection when resolved from every Typst
+fragment directory and from the LaTeX root.
+
+## Figures and tables
+
+See [Templates and external files](templates.md#figures-and-tables) for build requirements.
+
+A `[[float]]` entry pairs a literal Typst include with an external
+LaTeX input and sets the counter and column span. The fragment contains
+the wrapper, editable caption and label. typtwin never translates,
+copies or exports the external body.
+
+Use a top-level Typst `#figure` call. List fields in this order, one
+per line with two spaces of indentation and a trailing comma.
+
+1. Explicit `scope` when configured, either `"parent"` or `"column"`.
+2. `placement: top`.
+3. Explicit `kind` when configured, either `image` for a figure or `table`.
+4. A nonempty bracketed `caption` containing inline markup.
+5. The `include` expression with its registered quoted path.
+
+Follow the closing parenthesis with one space and a label on the same
+line. Preserve the built-in names `figure`, `top` and any explicit kind.
+
+In LaTeX, use `figure` or `table` with placement `[t]` and the starred
+form for parent scope. After `\centering`, put `\input` before the caption
+for figures and after it for tables. Place the label immediately after
+the caption command. Indent inner lines by two spaces and keep structural
+line endings consistent.

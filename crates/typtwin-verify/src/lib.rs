@@ -61,6 +61,13 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
     for b in &target.0 {
         let a = source.next().ok_or_else(|| changed(owner))?;
         match (&a.kind, &b.kind) {
+            (Kind::Float(left), Kind::Float(right))
+                if left.target == right.target
+                    && left.label.text() == right.label.text()
+                    && left.newline == right.newline =>
+            {
+                markup(&left.caption, &right.caption, &a.span)?
+            }
             (Kind::Template(a), Kind::Template(b)) if a == b => {}
             (Kind::TextCall(a, x), Kind::TextCall(b, y)) if a == b && x.text() == y.text() => {}
             (

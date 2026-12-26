@@ -18,7 +18,7 @@ pub fn write(fragment: &Fragment, import: Option<&str>, style: TypstFractionStyl
 }
 
 /// Emit sibling constructs without inserting separators.
-fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
+pub(super) fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
     for item in &body.0 {
         match &item.kind {
             Kind::Template(template) => out.push(&template.source, &item.span),
@@ -92,6 +92,7 @@ fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
                 out.push(close, &item.span);
             }
 
+            Kind::Float(float) => super::floats::emit_float(float, &item.span, out, style),
             Kind::Image { path, width } => {
                 out.push("#image(\"", &item.span);
                 out.copy(path);

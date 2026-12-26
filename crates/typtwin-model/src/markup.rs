@@ -1,6 +1,6 @@
 //! Document structure and the boundaries of editable markup.
 
-use crate::{Math, Name, Span, Template};
+use crate::{FloatTarget, Math, Name, Span, Template};
 
 /// A complete document fragment, including its physical whitespace.
 #[derive(Debug)]
@@ -109,6 +109,8 @@ pub enum Kind {
     Template(Template),
     /// A registered markup command with one literal argument.
     TextCall(Template, Span),
+    /// A labeled figure or table wrapping an unmanaged input.
+    Float(Box<Float>),
     /// A top-level declaration. Its initializer sees earlier names only.
     Define {
         /// Name introduced after the value.
@@ -160,4 +162,17 @@ pub enum Value {
     Integer(Span),
     /// Nonempty inline markup inside a content block.
     Content(Markup),
+}
+
+/// A labeled, top-placed float with a separately maintained body.
+#[derive(Debug)]
+pub struct Float {
+    /// Reversible path and environment choice.
+    pub target: FloatTarget,
+    /// Editable inline markup.
+    pub caption: Markup,
+    /// Literal key belonging to the wrapper.
+    pub label: Span,
+    /// Line ending used by the structural lines.
+    pub newline: &'static str,
 }

@@ -34,7 +34,8 @@ the structure of the input.
 
 `E_CONFIG` marks an invalid manifest setting and `E_MISSING` identifies
 a selected stem without an input. `E_TEMPLATE` reports a missing,
-duplicate or misplaced helper. `E_AMBIGUOUS` also covers a reference
+duplicate or misplaced helper. `E_TARGET` identifies an external include
+without a matching registration. `E_AMBIGUOUS` also covers a reference
 with competing targets and a label that conflicts with a citation.
 
 In project mode the primary path is relative to the input root.

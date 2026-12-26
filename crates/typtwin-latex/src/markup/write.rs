@@ -13,7 +13,7 @@ pub fn write(fragment: &Fragment, options: TranslationOptions) -> Emission {
 }
 
 /// Emit sibling constructs without inserting separators.
-fn emit(body: &Markup, out: &mut Emission, options: TranslationOptions) {
+pub(super) fn emit(body: &Markup, out: &mut Emission, options: TranslationOptions) {
     for item in &body.0 {
         match &item.kind {
             Kind::Template(template) => {
@@ -64,6 +64,7 @@ fn emit(body: &Markup, out: &mut Emission, options: TranslationOptions) {
                 out.push(close, &item.span);
             }
 
+            Kind::Float(float) => super::floats::emit_float(float, &item.span, out, options),
             Kind::Image { path, width } => {
                 out.push(r"\includegraphics", &item.span);
                 if let Some(percent) = width {

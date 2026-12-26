@@ -50,3 +50,9 @@ signature a distinct LaTeX command.
 For a helper declared in the shared Typst module, also add the exact
 `[[template]]` mapping. Set `text = true` for a literal string helper.
 Use separate registrations for [math calls](../reference/templates.md#math-calls).
+
+For an external figure or table, use `[[float]]` with the paired paths,
+kind and scope. A direct [image](../reference/markup.md#images) needs
+no float registration. Preview from each side and check that only the
+selected wrappers appear. Compile the full document to check the
+external bodies and template commands.

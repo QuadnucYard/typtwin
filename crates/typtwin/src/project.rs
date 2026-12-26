@@ -112,6 +112,7 @@ impl Project {
             options: self.0.options,
             functions: &self.0.functions,
             templates: &self.0.templates,
+            floats: &self.0.floats,
             citations: Some(&self.0.citations),
         }
     }

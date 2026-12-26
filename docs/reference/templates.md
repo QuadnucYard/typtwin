@@ -48,3 +48,15 @@ A text helper accepts one literal string. A math helper also needs
 a signature for each supported argument count. The mapping allows
 a call to retain its arguments even when its implementation differs
 between the two templates.
+
+## Figures and tables
+
+A [float registration](configuration.md#figures-and-tables) pairs
+external bodies. Resolve the Typst include relative to its fragment
+and the LaTeX input relative to the LaTeX root. Keep both bodies
+outside the selection. The generated wrapper retains its label and
+editable caption, including references inside the caption.
+
+Supply the external files separately when building from an export.
+A successful preview only verifies the registered wrapper and its
+contents. It cannot confirm that an external body exists or renders.

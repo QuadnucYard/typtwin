@@ -2,6 +2,7 @@
 
 mod comments;
 mod definitions;
+mod floats;
 mod images;
 mod write;
 
@@ -92,6 +93,25 @@ pub(super) fn read(
                     }
 
                     Syntax::Ident => Kind::Use(Name::new(token.clone())),
+                    Syntax::FuncCall
+                        if top && token.text().starts_with("figure(") && span.starts_line() =>
+                    {
+                        let gap = nodes.next().ok_or_else(|| token.unsupported())?;
+                        let label = nodes.next().ok_or_else(|| token.unsupported())?;
+                        let key = locate(source, &label);
+                        if locate(source, &gap).text() != " "
+                            || label.kind() != Syntax::Label
+                            || !key.ends_line()
+                        {
+                            return Err(key.unsupported());
+                        }
+                        let kind = floats::read_float(source, &expr, key.label_key()?, rules)?;
+                        body.0.push(Item {
+                            span: span.through(&key),
+                            kind,
+                        });
+                        continue;
+                    }
                     Syntax::FuncCall if token.text().starts_with("image(") => {
                         images::image(source, &expr)?
                     }

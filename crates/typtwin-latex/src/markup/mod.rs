@@ -1,6 +1,7 @@
 //! Read commands only when their argument boundaries are known.
 
 mod definitions;
+mod floats;
 mod images;
 mod lists;
 mod literal;
@@ -110,7 +111,17 @@ pub(super) fn read(
                 });
             }
             Syntax::ItemCmd if top && span.text() == r"\begin" && span.starts_line() => {
-                body.0.push(lists::list(source, span, &mut nodes, rules)?);
+                let float = nodes.first().is_some_and(|n| {
+                    matches!(
+                        locate(source, n).text(),
+                        "{figure}" | "{figure*}" | "{table}" | "{table*}"
+                    )
+                });
+                body.0.push(if float {
+                    floats::read_float(source, span, &mut nodes, rules)?
+                } else {
+                    lists::list(source, span, &mut nodes, rules)?
+                });
             }
             Syntax::ItemCmd if top && span.text() == r"\TsfRequire" => {
                 let (group, _) = argument(source, &mut nodes, span.range().end)?;

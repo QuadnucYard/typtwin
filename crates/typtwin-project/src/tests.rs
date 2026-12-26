@@ -156,3 +156,47 @@ fn configured_helpers_cannot_capture_builtin_calls() {
         }
     }
 }
+
+#[test]
+fn invalid_registrations_cover_their_header_and_fields_only() {
+    for declaration in [
+        "[[template]]\nsource = '#let image(x) = x'\nlatex = 'Helper'",
+        "[[math_function]]\r\ntypst = 'point'\r\nlatex = 'PointXY'",
+        "[[float]]\nkind = 'π'",
+        "[[float]]",
+    ] {
+        let text = format!("{CONFIG}  {declaration} # trailing\n[[float]]\n");
+        let error = Manifest::parse(&text).unwrap_err();
+        assert_eq!(error.primary.text(), declaration);
+    }
+}
+
+#[test]
+fn external_floats_cannot_include_selected_files() {
+    let config = CONFIG
+        .replace("[]", r#"["defs"]"#)
+        .replace("parts/one", r#"parts/one", "other/two", "intro"#);
+    for (typst, latex, conflict) in [
+        ("plot.typ", "parts/one.tex", "parts/one.tex"),
+        ("plot.typ", "DEFS.tex", "DEFS.tex"),
+        ("one.typ", "plot.tex", "one.typ"),
+        ("two.typ", "plot.tex", "two.typ"),
+        ("../OTHER/Two.typ", "plot.tex", "../OTHER/Two.typ"),
+        ("../defs.typ", "plot.tex", "../defs.typ"),
+        ("../typst/intro.typ", "plot.tex", "../typst/intro.typ"),
+    ] {
+        let text =
+            format!("{config}[[float]]\ntypst = '{typst}'\nlatex = '{latex}'\nkind = 'figure'\n");
+        let error = Manifest::parse(&text).unwrap_err();
+        assert_eq!(error.code, "E_CONFIG");
+        assert_eq!(error.primary.text(), format!("'{conflict}'"));
+    }
+}
+
+#[test]
+fn float_paths_use_their_own_base_directories() {
+    let text =
+        format!("{CONFIG}[[float]]\ntypst = 'parts/one.typ'\nlatex = 'one.tex'\nkind = 'table'\n");
+    // The Typst target is parts/parts/one.typ. The TeX input is at the root.
+    assert!(Manifest::parse(&text).is_ok());
+}
