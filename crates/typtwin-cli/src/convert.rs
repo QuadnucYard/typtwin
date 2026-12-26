@@ -13,14 +13,17 @@ use crate::{
 /// Convert a single input, keeping diagnostics separate from translated bytes.
 pub(crate) fn run(args: Convert) -> Result<(), Failure> {
     let requested = args.from.map(Language::from);
-    // An explicit manifest wins over unrelated pipe input. Without one,
-    // preserve existing file and pipe invocations, including an empty pipe.
+    // The project export command can inherit an unrelated pipe. Keep
+    // `--out DIR` distinct from `-o FILE` until the input is selected.
+    // An explicit file (including `-`) always selects a fragment.
+    let export = args.out.as_deref().is_some_and(|p| p != Path::new("-"));
+    let destination = args.output.as_deref().or(args.out.as_deref());
     let default = Path::new("typtwin.toml");
     let mut config = args.config.as_deref();
     if args.file.is_none()
         && config.is_none()
         && requested.is_some()
-        && !input::redirected()?
+        && (export || !input::redirected()?)
         && default
             .try_exists()
             .map_err(|err| Failure::io(default, err))?
@@ -31,15 +34,14 @@ pub(crate) fn run(args: Convert) -> Result<(), Failure> {
         if args.latex_compat
             || !matches!(args.unsupported, Unsupported::Error)
             || !matches!(args.typst_fraction_style, FractionStyle::Auto)
-            || args.output.is_some()
         {
             return Err(Failure::invalid(
-                "use manifest settings for project previews",
+                "use manifest settings for project conversion",
             ));
         }
         let from =
             requested.ok_or_else(|| Failure::invalid("project conversion requires --from"))?;
-        return project::run(config, from);
+        return project::run(config, from, destination.filter(|p| *p != Path::new("-")));
     }
     let (path, from, text) = match args.file.as_deref() {
         Some(path) if path != Path::new("-") => {
@@ -64,7 +66,7 @@ pub(crate) fn run(args: Convert) -> Result<(), Failure> {
     let output = translate_fragment_with_options(from, &text, options)
         .map_err(|errors| Failure::diagnostics(&errors, |_| (path.to_owned(), &text)))?;
     warnings(path, &text, output.warnings())?;
-    output::write(args.output.as_deref(), output.text().as_bytes())
+    output::write(destination, output.text().as_bytes())
 }
 
 /// An explicit direction can disambiguate an unfamiliar suffix. Refuse

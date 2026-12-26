@@ -26,11 +26,28 @@ trees produce an empty diff. No source or counterpart is written.
 Selected inputs and existing counterparts must be separate regular
 files. Links in the selected paths are rejected.
 
+## Project exports
+
+Add `--out DIR` to export the verified files to a new or empty
+directory. Relative destinations start in the working directory.
+With no positional input, `--out DIR` also selects the default
+manifest when one exists, even if the command inherits a pipe.
+Use `-` as the input or `-o FILE` with a pipe to convert a fragment.
+
+The output must be separate from both roots and the manifest's
+`.typtwin` directory. Export never copies the main documents,
+templates or referenced assets. `-o -` keeps preview mode.
+
+Validation failures leave the destination untouched. Each file is
+published without replacing an existing entry. An I/O failure during
+export can leave earlier files in the new tree.
+
 ## Fragment output
 
 By default, the command writes the verified translation to standard
 output, preserving the final newline state. Use `-o FILE`, `--output FILE`
-or `--out FILE` to create a file in an existing directory. Use `-o -`
+or `--out FILE` to create a file in an existing directory. With
+`--out`, name the input explicitly inside a project. Use `-o -`
 to select standard output explicitly.
 
 The CLI sends [diagnostics](diagnostics.md) to standard error. It leaves

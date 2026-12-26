@@ -9,7 +9,7 @@ use typtwin::{Language, TypstFractionStyle};
 #[derive(Parser)]
 #[command(name = "typtwin", version, about = env!("CARGO_PKG_DESCRIPTION"))]
 pub(crate) enum Cli {
-    /// Translate a fragment or preview a configured project.
+    /// Translate a fragment, preview a project or export a fresh tree.
     Convert(Convert),
 }
 
@@ -21,12 +21,15 @@ pub(crate) struct Convert {
     /// Select the source language. Required for stdin and unknown extensions.
     #[arg(long, value_enum)]
     pub from: Option<Source>,
-    /// Preview selected files from a manifest instead of reading a fragment.
-    #[arg(long, value_name="MANIFEST", requires="from", conflicts_with_all=["file","output","latex_compat","unsupported","typst_fraction_style"])]
+    /// Select project files using a manifest. Omit --output to preview.
+    #[arg(long, value_name="MANIFEST", requires="from", conflicts_with_all=["file","latex_compat","unsupported","typst_fraction_style"])]
     pub config: Option<PathBuf>,
-    /// Write a new file. Omit this option or use "-" for stdout.
-    #[arg(short, long, visible_alias = "out", value_name = "FILE")]
+    /// Write a new file or export a project to a fresh directory. Use "-" for stdout.
+    #[arg(short, long, value_name = "PATH")]
     pub output: Option<PathBuf>,
+    /// Prefer a project export over piped input when a default manifest exists.
+    #[arg(long, value_name = "PATH", conflicts_with = "output")]
+    pub out: Option<PathBuf>,
     /// Use template commands for absolute values, norms, floors, ceilings and rounding.
     #[arg(long)]
     pub latex_compat: bool,

@@ -1,5 +1,6 @@
 //! Read exactly the selected paths and preview or export the complete verified batch.
 
+mod export;
 mod paths;
 
 use std::{collections::BTreeMap, path::Path};
@@ -15,7 +16,7 @@ use crate::{
 
 /// Resolve both roots beside the chosen manifest. Keep configuration errors
 /// and source diagnostics attached to their own authored buffers.
-pub(crate) fn run(config: &Path, from: Language) -> Result<(), Failure> {
+pub(crate) fn run(config: &Path, from: Language, out: Option<&Path>) -> Result<(), Failure> {
     let (mut selection, manifest) = Selection::new(config)?;
     let project = Project::parse(&manifest)
         .map_err(|errors| Failure::diagnostics(&errors, |_| (config.to_owned(), &manifest)))?;
@@ -38,7 +39,10 @@ pub(crate) fn run(config: &Path, from: Language) -> Result<(), Failure> {
     for (path, (_, file)) in project.paths(from).zip(batch.files()) {
         warnings(&Path::new(root).join(path), &inputs[path], file.warnings())?;
     }
-    preview(&mut selection, project.root(from.other()), &batch)
+    match out {
+        Some(directory) => export::write(directory, &selection.base, &project, &batch),
+        None => preview(&mut selection, project.root(from.other()), &batch),
+    }
 }
 
 /// Delay stdout until the last counterpart was checked. A missing counterpart

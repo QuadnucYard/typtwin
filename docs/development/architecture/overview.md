@@ -12,6 +12,7 @@ For a configured project, the CLI
 resolves the manifest directory, rejects physical aliases and supplies
 only selected buffers to the library. Preview reads the counterparts
 after batch verification and buffers the full diff before printing.
+Export writes the complete selection under a separate root.
 
 ## Library crates
 

@@ -49,3 +49,15 @@ After verifying the inputs, preview accumulates a unified diff in
 memory. It releases the diff only after the last counterpart has
 been read. A missing empty file needs addition headers even though
 there are no lines to compare.
+
+## Fresh export
+
+The destination starts in the caller's working directory. The CLI
+resolves its existing ancestors and compares the whole path with each
+protected tree in both directions. It checks for existing contents
+before creating parent directories.
+
+The writer rechecks each parent and stages a complete file beside
+its destination. Publishing refuses to replace an existing entry.
+A validation error writes nothing. A later filesystem error can leave
+earlier files in the export. See the [CLI rules](../../reference/cli.md#project-exports).

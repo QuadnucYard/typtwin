@@ -15,3 +15,6 @@ See the [documentation](docs/README.md) for supported syntax and verification.
 
 Use pnpm 12 in `web`. Run `pnpm install --frozen-lockfile` followed by
 `pnpm dev`. The build uses the local [WASM package](docs/development/api/wasm.md).
+
+For multi-file conversion, see [project configuration](docs/reference/configuration.md)
+and [read-only previews](docs/reference/cli.md#project-previews).
