@@ -2,6 +2,7 @@
 
 mod math;
 mod names;
+mod references;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -10,7 +11,7 @@ use std::{
 
 use names::binding;
 use typtwin_model::{
-    Binding, Diagnostic, Kind, Language, Markup, Name, Related, Span, TranslationOptions, Value,
+    Binding, Diagnostic, Kind, Language, Markup, Name, Related, Rules, Span, Value,
 };
 
 /// Naming policy and identity of the file being analyzed.
@@ -73,22 +74,6 @@ enum Mode {
     Math,
 }
 
-/// Reject duplicate heading labels at the second key. Forward and
-/// external targets do not need to be present in a standalone buffer.
-pub fn check_labels(body: &Markup) -> Result<(), Diagnostic> {
-    let mut seen = BTreeSet::new();
-    for item in &body.0 {
-        if let Kind::Heading {
-            label: Some(key), ..
-        } = &item.kind
-            && !seen.insert(key.text())
-        {
-            return Err(key.error("E_AMBIGUOUS", "duplicate label", "choose a unique label"));
-        }
-    }
-    Ok(())
-}
-
 impl Scope {
     /// Resolve in order, qualifying configured locals by their file stem.
     /// Stop at the first collision or use without an earlier declaration.
@@ -97,12 +82,21 @@ impl Scope {
         body: &mut Markup,
         language: Language,
         module: Module<'_>,
-        rules: TranslationOptions,
+        rules: Rules<'_>,
     ) -> Result<(), Diagnostic> {
+        let mut labels = BTreeSet::new();
         for item in &mut body.0 {
             match &mut item.kind {
                 Kind::Styled(_, title) => self.resolve(title, language, module, rules)?,
-                Kind::Heading { title, .. } => self.resolve(title, language, module, rules)?,
+                Kind::Heading { title, label, .. } => {
+                    if let Some(key) = label {
+                        references::label(&mut labels, key, rules)?;
+                    }
+                    self.resolve(title, language, module, rules)?
+                }
+                Kind::Reference { key, citation } => {
+                    *citation = Some(references::classify(key, *citation, rules)?);
+                }
                 Kind::Image { .. } => self.require_builtin("image", &item.span, language)?,
                 Kind::List(_, items) => {
                     for item in items {
@@ -127,7 +121,6 @@ impl Scope {
                 }
                 Kind::Equation { body, .. } => self.math(body, language)?,
                 Kind::Linebreak
-                | Kind::Reference(_)
                 | Kind::Omitted
                 | Kind::Code(_)
                 | Kind::Text
@@ -175,14 +168,14 @@ impl Scope {
         mode: Mode,
         language: Language,
         module: Module<'_>,
-        rules: TranslationOptions,
+        rules: Rules<'_>,
     ) -> Result<(), Diagnostic> {
         let local = match module {
             Module::Local(stem) => Some(stem),
             _ => None,
         };
         let spelling = name.span.text();
-        let mut binding = binding(language, spelling, local, rules).ok_or_else(|| {
+        let mut binding = binding(language, spelling, local, rules.options).ok_or_else(|| {
             name.span.error(
                 "E_NAME",
                 match mode {

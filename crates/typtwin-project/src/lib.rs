@@ -1,10 +1,11 @@
 //! Logical project selection. Physical paths and filesystem checks belong to the CLI.
 
+mod registrations;
 mod selection;
 #[cfg(test)]
 mod tests;
 
-use std::ops::Range;
+use std::{collections::BTreeSet, ops::Range};
 
 pub use selection::Pair;
 use selection::{overlaps, pairs, portable};
@@ -22,6 +23,8 @@ pub struct Manifest {
     latex_root: String,
     /// Translation settings shared by every selected file and its readback.
     pub options: TranslationOptions,
+    /// Externally maintained bibliography identities, independent of labels.
+    pub citations: BTreeSet<String>,
     /// Selected files, never inferred from surrounding documents.
     pub files: Vec<Pair>,
 }
@@ -59,6 +62,7 @@ impl Manifest {
                     | "definitions"
                     | "fragments"
                     | "latex_compat"
+                    | "citation_keys"
                     | "typst_fraction_style"
             ) {
                 let at = locate(table.key(key).and_then(|key| key.span()));
@@ -115,6 +119,7 @@ impl Manifest {
         let files = pairs(definitions, entries, locate)?;
         Ok(Self {
             options,
+            citations: registrations::citations(table.get("citation_keys"), locate)?,
             typst_root: typst_root.into(),
             latex_root: latex_root.into(),
             files,

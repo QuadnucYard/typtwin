@@ -112,20 +112,15 @@ pub(super) fn read(
             Syntax::ItemCmd if top && span.text() == r"\begin" && span.starts_line() => {
                 body.0.push(lists::list(source, span, &mut nodes, options)?);
             }
-            Syntax::ItemCmd if span.text() == r"\autoref" => {
+            Syntax::ItemCmd if matches!(span.text(), r"\autoref" | r"\cite") => {
                 let (group, _) = argument(source, &mut nodes, span.range().end)?;
                 body.0.push(Item {
+                    kind: Kind::Reference {
+                        key: group.label_key()?,
+                        citation: Some(span.text() == r"\cite"),
+                    },
                     span: span.through(&group),
-                    kind: Kind::Reference(group.label_key()?),
                 });
-            }
-            Syntax::ItemCmd if span.text() == r"\cite" => {
-                let (group, _) = argument(source, &mut nodes, span.range().end)?;
-                return Err(group.label_key()?.error(
-                    "E_MODE",
-                    "standalone references have no bibliography",
-                    "use a cross-reference or supply the citation separately",
-                ));
             }
             Syntax::ItemCmd if top && span.text() == r"\newcommand" => {
                 body.0

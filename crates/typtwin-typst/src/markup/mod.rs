@@ -175,7 +175,10 @@ pub(super) fn read(
                     .slice(span.range().start + 1..span.range().end)
                     .expect("reference key");
                 key.check_key()?;
-                Kind::Reference(key)
+                Kind::Reference {
+                    key,
+                    citation: None,
+                }
             }
 
             _ => return Err(span.unsupported()),

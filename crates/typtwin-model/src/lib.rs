@@ -18,6 +18,6 @@ pub use literal::{
 };
 pub use markup::{Fragment, Item, Kind, ListItem, ListKind, Markup, Style, Value};
 pub use math::{Fence, Fraction, FractionNotation, MAX_MATH_DEPTH, Math, Script};
-pub use rules::{Language, TranslationOptions, TypstFractionStyle, UnsupportedPolicy};
+pub use rules::{Language, Rules, TranslationOptions, TypstFractionStyle, UnsupportedPolicy};
 pub use source::Span;
 pub use symbols::{Symbol, Unary, reserved_latex};

@@ -133,7 +133,7 @@ fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
                     emit(&entry.body, out, style);
                 }
             }
-            Kind::Reference(key) => {
+            Kind::Reference { key, .. } => {
                 out.push("@", &item.span);
                 out.copy(key);
             }

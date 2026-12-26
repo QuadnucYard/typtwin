@@ -28,8 +28,9 @@ In LaTeX place `\label` immediately after its title. Keys are unique
 within the fragment.
 
 Use `@` references or `\autoref` with a literal key. The target
-can appear later or live outside the fragment. No other files are
-opened. A bibliography citation cannot be inferred from a key.
+can appear later or live outside the fragment. Standalone conversion
+opens no other files. In a project, use [citation keys](configuration.md#citations)
+to distinguish bibliography entries from document references.
 
 ## Inline markup
 

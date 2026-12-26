@@ -375,3 +375,62 @@ fn project_fraction_policy_composes_with_template_macros() {
     assert_eq!(warning.primary.text(), "frac(x + y, #days)");
     assert_eq!(file.text(), tex["parts/one.tex"]);
 }
+
+#[test]
+fn fragments_preserve_external_references_and_check_labels_independently() {
+    let project = Project::parse(CONFIG).unwrap();
+    let typ = BTreeMap::from([
+        ("parts/one.typ", "= One <same>\nSee @outside."),
+        ("parts/two.typ", "= Two <same>"),
+    ]);
+    let tex = BTreeMap::from([
+        (
+            "parts/one.tex",
+            "\\section{One}\\label{same}\nSee \\autoref{outside}.",
+        ),
+        ("parts/two.tex", r"\section{Two}\label{same}"),
+    ]);
+    for (from, src, out) in [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)] {
+        let batch = project.translate(from, src).unwrap();
+        assert_eq!(batch.files().len(), 2);
+        for (path, file) in batch.files() {
+            assert_eq!(file.text(), out[path]);
+            assert!(file.warnings().is_empty());
+        }
+    }
+}
+
+#[test]
+fn only_configured_keys_round_trip_as_citations() {
+    let config = format!("{CONFIG}citation_keys=['survey_1','survey_2']");
+    let project = Project::parse(&config).unwrap();
+    let mut typ = BTreeMap::from([
+        ("parts/one.typ", "@next~@survey_1@survey_2"),
+        ("parts/two.typ", "= Later <next>"),
+    ]);
+    let mut tex = BTreeMap::from([
+        (
+            "parts/one.tex",
+            r"\autoref{next}~\cite{survey_1}\cite{survey_2}",
+        ),
+        ("parts/two.tex", r"\section{Later}\label{next}"),
+    ]);
+    for (from, src, out) in [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)] {
+        for (key, file) in project.translate(from, src).unwrap().files() {
+            assert_eq!(file.text(), out[key]);
+        }
+    }
+    typ.insert("parts/two.typ", "= Changed <survey_1>");
+    let errors = project.translate(Language::Typst, &typ).unwrap_err();
+    assert_eq!(errors[0].code, "E_AMBIGUOUS");
+    assert_eq!(errors[0].primary.text(), "survey_1");
+    for (call, key) in [
+        (r"\autoref{survey_1}", "survey_1"),
+        (r"\cite{outside}", "outside"),
+    ] {
+        tex.insert("parts/one.tex", call);
+        let errors = project.translate(Language::Latex, &tex).unwrap_err();
+        assert_eq!(errors[0].code, "E_MODE");
+        assert_eq!(errors[0].primary.text(), key);
+    }
+}

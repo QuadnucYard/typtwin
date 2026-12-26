@@ -12,7 +12,7 @@ pub use typtwin_model::{
     Diagnostic, Language, Related, Severity, Span, TranslationOptions, TypstFractionStyle,
     UnsupportedPolicy,
 };
-use typtwin_model::{Emission, Fragment};
+use typtwin_model::{Emission, Fragment, Rules};
 #[cfg(feature = "project")]
 use typtwin_project::validate_definitions;
 use typtwin_resolve::{Module, Scope};
@@ -66,7 +66,10 @@ pub fn translate_fragment_with_options(
     translate(
         from,
         source,
-        options,
+        Rules {
+            options,
+            ..Rules::default()
+        },
         Module::Standalone,
         None,
         &mut Scopes::default(),
@@ -88,12 +91,12 @@ struct Scopes {
 fn translate(
     from: Language,
     source: &str,
-    rules: TranslationOptions,
+    rules: Rules<'_>,
     module: Module<'_>,
     import: Option<&str>,
     scopes: &mut Scopes,
 ) -> Result<FragmentOutput, Diagnostic> {
-    let mut input = read(from, source, rules, import.is_some())?;
+    let mut input = read(from, source, rules.options, import.is_some())?;
     #[cfg(feature = "project")]
     if matches!(module, Module::Shared(_)) {
         validate_definitions(&input)?;
@@ -107,10 +110,10 @@ fn translate(
         .authored
         .resolve(&mut input.body, from, module, rules)?;
     let (language, mut emitted) = match from {
-        Language::Typst => (Language::Latex, latex::write(&input, rules)),
+        Language::Typst => (Language::Latex, latex::write(&input, rules.options)),
         Language::Latex => (
             Language::Typst,
-            typst::write(&input, import, rules.typst_fraction_style),
+            typst::write(&input, import, rules.options.typst_fraction_style),
         ),
     };
     let mut target = read(
@@ -118,7 +121,7 @@ fn translate(
         &emitted.text,
         TranslationOptions {
             unsupported: UnsupportedPolicy::Error,
-            ..rules
+            ..rules.options
         },
         import.is_some(),
     )
@@ -150,7 +153,7 @@ fn translate(
     if from == Language::Typst {
         emitted.warnings.extend(typst::normalizations(
             &input.body,
-            rules.typst_fraction_style,
+            rules.options.typst_fraction_style,
         ));
         emitted
             .warnings
@@ -175,7 +178,6 @@ fn read(
         Language::Latex => latex::read_with_options(text, rules)?,
     };
     coverage(&fragment)?;
-    typtwin_resolve::check_labels(&fragment.body)?;
     Ok(fragment)
 }
 

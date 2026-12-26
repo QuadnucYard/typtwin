@@ -5,6 +5,7 @@ mod tests;
 
 use std::{borrow::Borrow, collections::BTreeMap};
 
+use typtwin_model::Rules;
 use typtwin_project::Manifest;
 use typtwin_resolve::Module;
 
@@ -50,7 +51,10 @@ impl Project {
         let mut files = Vec::new();
         let mut errors = Vec::new();
         let mut shared = Scopes::default();
-        let rules = self.0.options;
+        let rules = Rules {
+            options: self.0.options,
+            citations: Some(&self.0.citations),
+        };
         for pair in &self.0.files {
             let path = pair.path(from);
             let Some(input) = inputs.get(path) else {

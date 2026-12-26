@@ -1,5 +1,7 @@
 //! Source language and explicit loss policy.
 
+use std::collections::BTreeSet;
+
 /// The language of an input buffer.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Language {
@@ -27,6 +29,16 @@ pub enum UnsupportedPolicy {
     Error,
     /// Omit the construct and report its exact extent.
     Drop,
+}
+
+/// Settings visible to each reader and resolver, including during readback.
+#[derive(Clone, Copy, Default)]
+pub struct Rules<'a> {
+    /// Standalone settings also apply to configured projects.
+    pub options: TranslationOptions,
+    /// Borrow the manifest bibliography on both passes. Standalone input
+    /// has no registered citations.
+    pub citations: Option<&'a BTreeSet<String>>,
 }
 
 /// Options for the authored input. Readback always rejects unsupported syntax.

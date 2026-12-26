@@ -36,3 +36,6 @@ independently of fraction style and the policy for omissions.
 Put `typst_fraction_style` and `latex_compat` at the top level of the
 [manifest](../reference/configuration.md). The same file controls both
 directions. Project conversion always uses strict input handling.
+
+List bibliography entries in `citation_keys`. Check that the generated
+LaTeX uses `\cite` for those keys and `\autoref` for document references.

@@ -47,3 +47,11 @@ retains symbolic uses without copying the definitions. Local commands
 carry a `TsfL` prefix and encode the section stem and local name on
 opposite sides of a `Z` separator. Local names cannot shadow shared
 names or leak into a sibling section.
+
+## Citations
+
+List bibliography identifiers in the optional `citation_keys` array.
+Those keys pair Typst references with `\cite`. Other keys pair with
+`\autoref`. The LaTeX reader checks the command against the same list.
+A label cannot reuse a citation key. Keep the bibliography outside the
+selection.

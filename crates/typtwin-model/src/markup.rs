@@ -136,8 +136,13 @@ pub enum Kind {
         /// Percentage of the current line width.
         width: Option<u8>,
     },
-    /// Literal key, possibly owned by another document.
-    Reference(Span),
+    /// Literal key that can refer to an object outside the selected files.
+    Reference {
+        /// Identifier without its introducer or group.
+        key: Span,
+        /// LaTeX specifies the class. Typst uses the configured citation keys.
+        citation: Option<bool>,
+    },
 }
 
 /// A declaration owns its body. Uses refer to the name without expansion.

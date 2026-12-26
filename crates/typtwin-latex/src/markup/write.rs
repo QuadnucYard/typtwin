@@ -134,8 +134,15 @@ fn emit(body: &Markup, out: &mut Emission, options: TranslationOptions) {
                 }
                 out.push(&format!(r"\end{{{env}}}"), &item.span);
             }
-            Kind::Reference(key) => {
-                out.push(r"\autoref{", &item.span);
+            Kind::Reference { key, citation } => {
+                out.push(
+                    if citation.expect("resolved reference") {
+                        r"\cite{"
+                    } else {
+                        r"\autoref{"
+                    },
+                    &item.span,
+                );
                 out.copy(key);
                 out.push("}", &item.span);
             }
