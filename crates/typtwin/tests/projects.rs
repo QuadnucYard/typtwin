@@ -545,3 +545,53 @@ arity = 2
         assert_eq!(errors[0].primary.text(), anchor);
     }
 }
+
+#[test]
+fn paired_templates_require_explicit_shared_declarations() {
+    let config = CONFIG
+        .replace("[]", "[\"defs\"]")
+        .replace(", \"parts/two\"", "");
+    let project = Project::parse(&format!(
+        r##"{config}
+[[template]]
+source = '#let glow(x) = $hat(#x)$'
+latex = 'GlowMark'
+[[math_function]]
+typst = 'glow'
+latex = 'GlowMark'
+arity = 1
+"##
+    ))
+    .unwrap();
+    let mut typ = BTreeMap::from([
+        (
+            "defs.typ",
+            "#let glow(x) = $hat(#x)$\n#let light = glow($x$)",
+        ),
+        ("parts/one.typ", "#import \"../defs.typ\": *\n$glow(a)$"),
+    ]);
+    let mut tex = BTreeMap::from([
+        (
+            "defs.tex",
+            "\\TsfRequire{GlowMark}\n\\newcommand{\\light}{\\ensuremath{{\\GlowMark{x}}}}",
+        ),
+        ("parts/one.tex", r"$\GlowMark{a}$"),
+    ]);
+    for (from, src, out) in [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)] {
+        for (key, file) in project.translate(from, src).unwrap().files() {
+            assert_eq!(file.text(), out[key]);
+        }
+    }
+    typ.insert("defs.typ", "");
+    assert_eq!(
+        project.translate(Language::Typst, &typ).unwrap_err()[0].code,
+        "E_TEMPLATE"
+    );
+    tex.insert("parts/one.tex", r"$\GlowMark{}$");
+    assert_eq!(
+        project.translate(Language::Latex, &tex).unwrap_err()[0]
+            .primary
+            .text(),
+        "}"
+    );
+}

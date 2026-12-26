@@ -33,6 +33,8 @@ pub struct Scope {
     aliases: BTreeMap<String, Arc<Binding>>,
     /// Names visible at this point in declaration order.
     values: BTreeMap<String, Declaration>,
+    /// Template guards encountered so far.
+    templates: BTreeSet<String>,
 }
 
 /// Keep lookup independent of the value, including for imported names.
@@ -75,6 +77,11 @@ enum Mode {
 }
 
 impl Scope {
+    /// Test visibility of a previously checked external declaration.
+    pub fn has_template(&self, name: &str) -> bool {
+        self.templates.contains(name)
+    }
+
     /// Resolve in order, qualifying configured locals by their file stem.
     /// Stop at the first collision or use without an earlier declaration.
     pub fn resolve(
@@ -103,11 +110,27 @@ impl Scope {
                         self.resolve(&mut item.body, language, module, rules)?;
                     }
                 }
+                Kind::Template(template) => {
+                    if !matches!(module, Module::Shared(_))
+                        || !self.templates.insert(template.name.clone())
+                    {
+                        return Err(item.span.error(
+                            "E_TEMPLATE",
+                            "duplicate or misplaced template declaration",
+                            "declare each helper once in shared definitions",
+                        ));
+                    }
+                }
+                Kind::TextCall(template, _) => {
+                    if !self.has_template(&template.name) {
+                        return Err(item.span.unsupported());
+                    }
+                }
                 Kind::Use(name) => self.reference(name, Mode::Content)?,
                 Kind::Define { name, value } => {
                     let mode = match value {
                         Value::Formula(formula) | Value::Applied(formula) => {
-                            self.math(formula, language)?;
+                            self.math(formula, language, rules)?;
                             Mode::Formula
                         }
                         Value::Integer(_) => Mode::Math,
@@ -119,7 +142,7 @@ impl Scope {
                     };
                     self.declare(name, mode, language, module, rules)?;
                 }
-                Kind::Equation { body, .. } => self.math(body, language)?,
+                Kind::Equation { body, .. } => self.math(body, language, rules)?,
                 Kind::Linebreak
                 | Kind::Omitted
                 | Kind::Code(_)
@@ -191,14 +214,18 @@ impl Scope {
             return Err(name.span.unsupported());
         }
         if rules
-            .functions
+            .templates
             .iter()
-            .any(|f| f.typst == binding.typst || f.latex == binding.latex)
+            .any(|t| t.name == binding.typst || t.latex == binding.latex)
+            || rules
+                .functions
+                .iter()
+                .any(|f| f.typst == binding.typst || f.latex == binding.latex)
         {
             return Err(name.span.error(
                 "E_NAME_COLLISION",
-                "declaration conflicts with a registered math function",
-                "choose a distinct declaration or function name",
+                "declaration conflicts with a template function",
+                "choose a distinct value or template name",
             ));
         }
         if let Module::Shared(stem) = module {

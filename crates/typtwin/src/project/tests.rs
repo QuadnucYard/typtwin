@@ -224,3 +224,57 @@ fn derived_aliases_keep_the_outer_call_in_code_mode() {
         assert!(project.translate(from, src).is_err());
     }
 }
+
+#[test]
+fn exact_template_source_is_required_in_both_directions() {
+    let config = CONFIG
+        .replace("[]", "[\"defs\"]")
+        .replace(", \"parts/two\"", "");
+    let project = Project::parse(&format!(
+        r##"{config}
+[[template]]
+source = '#let tag(s) = smallcaps(s)'
+latex = 'TagWord'
+text = true
+"##
+    ))
+    .unwrap();
+    let typ = BTreeMap::from([
+        ("defs.typ", "#let tag(s) = smallcaps(s)"),
+        (
+            "parts/one.typ",
+            "#import \"../defs.typ\": *\n#tag(\"Blue\")",
+        ),
+    ]);
+    let tex = BTreeMap::from([
+        ("defs.tex", r"\TsfRequire{TagWord}"),
+        ("parts/one.tex", r"\TagWord{Blue}"),
+    ]);
+    for (from, mut src, out, path, bad) in [
+        (
+            Language::Typst,
+            typ.clone(),
+            &tex,
+            "defs.typ",
+            "#let tag(s) = upper(s)",
+        ),
+        (
+            Language::Latex,
+            tex.clone(),
+            &typ,
+            "defs.tex",
+            r"\TsfRequire{Other}",
+        ),
+    ] {
+        for (key, file) in project.translate(from, &src).unwrap().files() {
+            assert_eq!(file.text(), out[key]);
+        }
+        src.insert(path, bad);
+        assert_eq!(
+            project.translate(from, &src).unwrap_err()[0]
+                .path
+                .as_deref(),
+            Some(path)
+        );
+    }
+}

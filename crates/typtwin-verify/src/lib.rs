@@ -61,6 +61,8 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
     for b in &target.0 {
         let a = source.next().ok_or_else(|| changed(owner))?;
         match (&a.kind, &b.kind) {
+            (Kind::Template(a), Kind::Template(b)) if a == b => {}
+            (Kind::TextCall(a, x), Kind::TextCall(b, y)) if a == b && x.text() == y.text() => {}
             (
                 Kind::Equation { display, body },
                 Kind::Equation {

@@ -87,3 +87,22 @@ A derived formula may apply a registered unary function in Typst
 code to one inline equation. An extra group inside `\ensuremath`
 preserves that boundary in LaTeX. The return trip restores the
 outer function in code mode and the operand in math mode.
+
+### `[[template]]`
+
+| Key | Value |
+|---|---|
+| `source` | Required exact shared function declaration, including `#let` and excluding the final line break |
+| `latex` | Required control word of at least two ASCII letters |
+| `text` | Optional boolean, default `false`. Enables one literal string argument in markup |
+
+Select a definitions file and keep declaration names and commands unique
+across templates. Text helpers cannot double as math functions.
+The source must parse as a complete closure on its own lines.
+Require the declaration exactly once in shared definitions before use.
+LaTeX uses `\TsfRequire` with the external command name. The template
+provides this check and the operation itself. Conversion restores the
+exact configured source in reverse without evaluating the closure.
+
+Register each math overload separately. A text call accepts a single
+literal string made of ASCII letters, digits, plus, hyphen or comma.

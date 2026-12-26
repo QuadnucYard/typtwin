@@ -1,6 +1,6 @@
 //! Document structure and the boundaries of editable markup.
 
-use crate::{Math, Name, Span};
+use crate::{Math, Name, Span, Template};
 
 /// A complete document fragment, including its physical whitespace.
 #[derive(Debug)]
@@ -105,6 +105,10 @@ pub enum Kind {
     /// Whole-line block including indentation, both delimiters and internal
     /// line endings. Each span starts just after any LaTeX marker.
     Block(Vec<Span>),
+    /// Exact paired declaration, never an evaluated implementation.
+    Template(Template),
+    /// A registered markup command with one literal argument.
+    TextCall(Template, Span),
     /// A top-level declaration. Its initializer sees earlier names only.
     Define {
         /// Name introduced after the value.

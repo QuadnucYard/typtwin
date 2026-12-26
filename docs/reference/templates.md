@@ -34,3 +34,17 @@ name and argument count with a LaTeX control word. Supply the actual
 operations in the two templates. Use a separate braced LaTeX group
 for every argument, including a nested call. The reverse translation
 uses the command to recover the expected number of arguments.
+
+## Shared helpers
+
+A `[[template]]` entry associates a complete shared Typst declaration
+with a LaTeX command. Keep `source` in sync with the declaration,
+including internal whitespace. The LaTeX counterpart uses `\TsfRequire`
+to name the command. Supply both the check and the command in the
+template. The converter reconstructs the configured declaration on
+return without evaluating its body.
+
+A text helper accepts one literal string. A math helper also needs
+a signature for each supported argument count. The mapping allows
+a call to retain its arguments even when its implementation differs
+between the two templates.

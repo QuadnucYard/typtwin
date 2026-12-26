@@ -46,3 +46,7 @@ Place top-level settings and arrays before the first registration
 table. Otherwise TOML associates them with that table. Declare one
 `[[math_function]]` per supported argument count and give each
 signature a distinct LaTeX command.
+
+For a helper declared in the shared Typst module, also add the exact
+`[[template]]` mapping. Set `text = true` for a literal string helper.
+Use separate registrations for [math calls](../reference/templates.md#math-calls).

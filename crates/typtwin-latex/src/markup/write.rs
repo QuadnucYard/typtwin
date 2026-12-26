@@ -16,6 +16,18 @@ pub fn write(fragment: &Fragment, options: TranslationOptions) -> Emission {
 fn emit(body: &Markup, out: &mut Emission, options: TranslationOptions) {
     for item in &body.0 {
         match &item.kind {
+            Kind::Template(template) => {
+                out.push(r"\TsfRequire{", &item.span);
+                out.push(&template.latex, &item.span);
+                out.push("}", &item.span);
+            }
+            Kind::TextCall(template, text) => {
+                out.push(r"\", &item.span);
+                out.push(&template.latex, &item.span);
+                out.push("{", &item.span);
+                out.copy(text);
+                out.push("}", &item.span);
+            }
             Kind::Use(name) => {
                 out.push(r"\", &item.span);
                 out.push(&name.resolved().latex, &name.span);

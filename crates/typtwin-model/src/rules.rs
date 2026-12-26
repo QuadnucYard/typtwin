@@ -38,6 +38,8 @@ pub struct Rules<'a> {
     pub options: TranslationOptions,
     /// Validated external signatures. Implementations stay in the templates.
     pub functions: &'a [MathFunction],
+    /// Exact shared declarations whose implementations live in the template.
+    pub templates: &'a [Template],
     /// Borrow the manifest bibliography on both passes. Standalone input
     /// has no registered citations.
     pub citations: Option<&'a BTreeSet<String>>,
@@ -76,4 +78,18 @@ pub struct MathFunction {
     pub latex: String,
     /// Number of mandatory math arguments.
     pub arity: usize,
+}
+
+/// A project-supplied pairing for one complete function declaration.
+/// Only the signature is exported. Reverse translation needs the same rules.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Template {
+    /// Full Typst declaration with no trailing line break.
+    pub source: String,
+    /// Identifier defined by the closure.
+    pub name: String,
+    /// External command name or family marker required in the template.
+    pub latex: String,
+    /// Accept one string argument in markup.
+    pub text: bool,
 }

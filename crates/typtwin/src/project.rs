@@ -111,6 +111,7 @@ impl Project {
         Rules {
             options: self.0.options,
             functions: &self.0.functions,
+            templates: &self.0.templates,
             citations: Some(&self.0.citations),
         }
     }

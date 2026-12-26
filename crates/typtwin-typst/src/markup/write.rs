@@ -21,6 +21,14 @@ pub fn write(fragment: &Fragment, import: Option<&str>, style: TypstFractionStyl
 fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
     for item in &body.0 {
         match &item.kind {
+            Kind::Template(template) => out.push(&template.source, &item.span),
+            Kind::TextCall(template, text) => {
+                out.push("#", &item.span);
+                out.push(&template.name, &item.span);
+                out.push("(\"", &item.span);
+                out.copy(text);
+                out.push("\")", &item.span);
+            }
             Kind::Use(name) => {
                 out.push("#", &item.span);
                 out.push(&name.resolved().typst, &name.span);

@@ -110,6 +110,17 @@ fn translate(
     scopes
         .authored
         .resolve(&mut input.body, from, module, rules)?;
+    if matches!(module, Module::Shared(_)) {
+        for template in rules.templates {
+            if !scopes.authored.has_template(&template.name) {
+                return Err(input.source.at(0).error(
+                    "E_TEMPLATE",
+                    "missing configured helper declaration",
+                    "restore the exact declaration or update the template mapping",
+                ));
+            }
+        }
+    }
     let (language, mut emitted) = match from {
         Language::Typst => (Language::Latex, latex::write(&input, rules.options)),
         Language::Latex => (

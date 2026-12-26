@@ -112,6 +112,35 @@ pub(super) fn read(
             Syntax::ItemCmd if top && span.text() == r"\begin" && span.starts_line() => {
                 body.0.push(lists::list(source, span, &mut nodes, rules)?);
             }
+            Syntax::ItemCmd if top && span.text() == r"\TsfRequire" => {
+                let (group, _) = argument(source, &mut nodes, span.range().end)?;
+                let key = group.plain_argument()?;
+                let template = rules
+                    .templates
+                    .iter()
+                    .find(|t| t.latex == key.text())
+                    .ok_or_else(|| key.unsupported())?;
+                body.0.push(Item {
+                    span: span.through(&group),
+                    kind: Kind::Template(template.clone()),
+                });
+            }
+            Syntax::ItemCmd
+                if rules.templates.iter().any(|t| {
+                    t.text && Some(t.latex.as_str()) == span.text().strip_prefix('\\')
+                }) =>
+            {
+                let template = rules
+                    .templates
+                    .iter()
+                    .find(|t| t.latex == span.text()[1..])
+                    .expect("matched template");
+                let (group, _) = argument(source, &mut nodes, span.range().end)?;
+                body.0.push(Item {
+                    span: span.through(&group),
+                    kind: Kind::TextCall(template.clone(), group.plain_argument()?),
+                });
+            }
             Syntax::ItemCmd if matches!(span.text(), r"\autoref" | r"\cite") => {
                 let (group, _) = argument(source, &mut nodes, span.range().end)?;
                 body.0.push(Item {

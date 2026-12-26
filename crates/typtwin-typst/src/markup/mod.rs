@@ -73,10 +73,47 @@ pub(super) fn read(
                 }
                 let token = locate(source, &expr);
                 let kind = match expr.kind() {
-                    Syntax::LetBinding if top => definitions::definition(source, rules, &expr)?,
+                    Syntax::LetBinding if top => {
+                        let full = span.through(&token);
+                        if let Some(template) =
+                            rules.templates.iter().find(|t| t.source == full.text())
+                        {
+                            if !expr.get().errors_and_warnings().0.is_empty()
+                                || !expr.children().any(|n| n.kind() == Syntax::Closure)
+                                || !full.starts_line()
+                                || !full.ends_line()
+                            {
+                                return Err(full.unsupported());
+                            }
+                            Kind::Template(template.clone())
+                        } else {
+                            definitions::definition(source, rules, &expr)?
+                        }
+                    }
+
                     Syntax::Ident => Kind::Use(Name::new(token.clone())),
                     Syntax::FuncCall if token.text().starts_with("image(") => {
                         images::image(source, &expr)?
+                    }
+                    Syntax::FuncCall if !rules.templates.is_empty() => {
+                        let mut parts = expr.children();
+                        let name = locate(source, &parts.next().ok_or_else(|| span.unsupported())?);
+                        let template = rules
+                            .templates
+                            .iter()
+                            .find(|t| t.text && t.name == name.text())
+                            .ok_or_else(|| span.unsupported())?;
+                        let args = parts.next().ok_or_else(|| span.unsupported())?;
+                        let args: Vec<_> = args.children().collect();
+                        let [_, text, _] = args.as_slice() else {
+                            return Err(token.unsupported());
+                        };
+                        if !expr.get().errors_and_warnings().0.is_empty()
+                            || text.kind() != Syntax::Str
+                        {
+                            return Err(token.unsupported());
+                        }
+                        Kind::TextCall(template.clone(), locate(source, text).plain_argument()?)
                     }
                     _ if rules.options.unsupported == UnsupportedPolicy::Drop => Kind::Omitted,
                     _ => return Err(statement_start(source, &span, &expr).unsupported()),

@@ -3,7 +3,9 @@
 use std::{collections::BTreeSet, ops::Range};
 
 use toml_edit::{Item as TomlItem, Table};
-use typtwin_model::{Diagnostic, Language, MathFunction, Span, Symbol, Unary, reserved_latex};
+use typtwin_model::{
+    Diagnostic, Language, MathFunction, Span, Symbol, Template, Unary, reserved_latex,
+};
 
 use crate::invalid;
 
@@ -51,6 +53,67 @@ fn reserved_typst(name: &str) -> bool {
     matches!(name, "op" | "frac" | "cases" | "figure" | "image" | "table")
         || Unary::named(name).is_some()
         || Symbol::named(Language::Typst, name).is_some()
+}
+
+/// Validate only the signature and uniqueness here. The Typst reader
+/// requires the source to match a single complete closure before export.
+pub(super) fn templates(
+    item: Option<&TomlItem>,
+    locate: impl Fn(Option<Range<usize>>) -> Span,
+    functions: &[MathFunction],
+) -> Result<Vec<Template>, Diagnostic> {
+    let Some(item) = item else { return Ok(vec![]) };
+    let tables = item
+        .as_array_of_tables()
+        .ok_or_else(|| invalid(&locate(item.span()), "expected template tables"))?;
+    let mut result = Vec::<Template>::new();
+    for table in tables {
+        let bad = || {
+            invalid(
+                &locate(declaration(table)),
+                "invalid or ambiguous template declaration",
+            )
+        };
+        if table
+            .iter()
+            .any(|(k, _)| !matches!(k, "source" | "latex" | "text"))
+        {
+            return Err(bad());
+        }
+        let field = |key| table.get(key).and_then(TomlItem::as_str).ok_or_else(bad);
+        let source = field("source")?;
+        let (name, _) = source
+            .strip_prefix("#let ")
+            .and_then(|s| s.split_once('('))
+            .ok_or_else(bad)?;
+        let latex = field("latex")?;
+        let text = table
+            .get("text")
+            .map(|i| i.as_bool().ok_or_else(bad))
+            .transpose()?
+            .unwrap_or(false);
+        if !name.starts_with(|c: char| c.is_ascii_alphabetic())
+            || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            || !latex.bytes().all(|b| b.is_ascii_alphabetic())
+            || latex.len() < 2
+            || latex.starts_with("Tsf")
+            || reserved_latex(latex)
+            || reserved_typst(name)
+            || result.iter().any(|t| t.name == name || t.latex == latex)
+            || functions
+                .iter()
+                .any(|f| (text && f.typst == name) || (f.latex == latex && f.typst != name))
+        {
+            return Err(bad());
+        }
+        result.push(Template {
+            source: source.into(),
+            name: name.into(),
+            latex: latex.into(),
+            text,
+        });
+    }
+    Ok(result)
 }
 
 /// Require one inverse per command and one command per name and arity.

@@ -140,3 +140,19 @@ fn math_function_signatures_require_unique_reversible_names() {
         assert_eq!(error.primary.text(), anchor);
     }
 }
+
+#[test]
+fn configured_helpers_cannot_capture_builtin_calls() {
+    let config = CONFIG.replace("[]", r#"["defs"]"#);
+    for name in ["image", "cases", "figure", "table"] {
+        let template =
+            format!("{config}[[template]]\nsource = '#let {name}(x) = x'\nlatex = 'Helper'\n");
+        let function =
+            format!("{config}[[math_function]]\ntypst = '{name}'\nlatex = 'Helper'\narity = 1\n");
+        for manifest in [template, function] {
+            let error = Manifest::parse(&manifest).unwrap_err();
+            assert_eq!(error.code, "E_CONFIG");
+            assert!(error.primary.text().contains(name));
+        }
+    }
+}

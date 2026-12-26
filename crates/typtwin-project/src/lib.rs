@@ -11,7 +11,7 @@ pub use selection::Pair;
 use selection::{overlaps, pairs, portable};
 use toml_edit::{Document, Table};
 use typtwin_model::{
-    Diagnostic, Fragment, Kind, Language, MathFunction, Span, TranslationOptions,
+    Diagnostic, Fragment, Kind, Language, MathFunction, Span, Template, TranslationOptions,
     TypstFractionStyle,
 };
 
@@ -26,6 +26,8 @@ pub struct Manifest {
     pub options: TranslationOptions,
     /// Unambiguous external math calls visible in every selected file.
     pub functions: Vec<MathFunction>,
+    /// Declarations supplied at the template boundary.
+    pub templates: Vec<Template>,
     /// Externally maintained bibliography identities, independent of labels.
     pub citations: BTreeSet<String>,
     /// Selected files, never inferred from surrounding documents.
@@ -65,6 +67,7 @@ impl Manifest {
                     | "definitions"
                     | "fragments"
                     | "latex_compat"
+                    | "template"
                     | "math_function"
                     | "citation_keys"
                     | "typst_fraction_style"
@@ -121,9 +124,18 @@ impl Manifest {
                 )
             })?;
         let files = pairs(definitions, entries, locate)?;
+        let functions = registrations::functions(table.get("math_function"), locate)?;
+        let templates = registrations::templates(table.get("template"), locate, &functions)?;
+        if !templates.is_empty() && definitions.is_empty() {
+            return Err(invalid(
+                &locate(table["template"].span()),
+                "template declarations require a definitions file",
+            ));
+        }
         Ok(Self {
             options,
-            functions: registrations::functions(table.get("math_function"), locate)?,
+            functions,
+            templates,
             citations: registrations::citations(table.get("citation_keys"), locate)?,
             typst_root: typst_root.into(),
             latex_root: latex_root.into(),
@@ -171,7 +183,7 @@ fn options(
 pub fn validate_definitions(fragment: &Fragment) -> Result<(), Diagnostic> {
     for item in &fragment.body.0 {
         match &item.kind {
-            Kind::Define { .. } | Kind::Comment(_) | Kind::Block(_) => {}
+            Kind::Template(_) | Kind::Define { .. } | Kind::Comment(_) | Kind::Block(_) => {}
             Kind::Text if item.span.text().trim().is_empty() => {}
             _ => {
                 return Err(item.span.error(
