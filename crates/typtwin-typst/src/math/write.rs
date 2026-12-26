@@ -81,9 +81,19 @@ fn emit_term(body: &Math, out: &mut Emission, style: TypstFractionStyle, next: O
             out.push(if *operator { "\")" } else { "\"" }, span);
         }
         Math::Break(span) => out.push(r"\", span),
-        Math::Grid { parts, .. } => {
+        Math::Grid { span, cases, parts } => {
+            if *cases {
+                out.push("cases(", span);
+            }
             for (part, next) in siblings(parts, style) {
-                emit_term(part, out, style, next);
+                if *cases && matches!(part, Math::Break(_)) {
+                    out.push(",", part.span());
+                } else {
+                    emit_term(part, out, style, next);
+                }
+            }
+            if *cases {
+                out.push(")", span);
             }
         }
         Math::Sequence { parts, .. } => {

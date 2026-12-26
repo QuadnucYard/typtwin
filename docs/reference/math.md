@@ -88,4 +88,8 @@ Put the opening and closing Typst dollars on separate lines. Within
 a row, `&` marks the alignment point and a backslash before a newline
 separates rows. LaTeX uses `aligned` inside display delimiters and
 a double backslash between rows. Row indentation is preserved.
-Additional alignment columns and cases are deferred.
+
+A multiline `cases` call pairs with a LaTeX `cases` environment.
+Separate the value and condition on each row with one `&`. Typst
+uses commas between rows and LaTeX uses double backslashes. A final
+row separator stays present on both sides.

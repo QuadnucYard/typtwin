@@ -11,7 +11,7 @@ use typtwin_model::{
 };
 pub(super) use write::emit;
 
-use crate::syntax::{Element, Syntax, locate, tokens};
+use crate::syntax::{Element, Syntax, argument, locate, tokens};
 
 /// Match the concrete delimiter pair. MiTeX uses the same token kinds
 /// for several spellings, including unsupported double dollars.
@@ -56,7 +56,7 @@ pub(super) fn equation(source: &Span, node: &Element, top: bool) -> Result<Kind,
         {
             return Err(inner.unsupported());
         }
-        Math::grid(inner, read_parts(source, body, 0, true)?)?
+        Math::grid(inner, false, read_parts(source, body, 0, true)?)?
     } else {
         sequence(source, contents, start, 0)?
     };
@@ -101,6 +101,34 @@ fn read_parts(
                 parts.push(Math::Literal(span))
             }
             Syntax::ItemNewLine if grid && span.text() == r"\\" => parts.push(Math::Break(span)),
+            Syntax::ItemCmd if span.text() == r"\begin" && depth < MAX_MATH_DEPTH => {
+                let (name, _) = argument(source, &mut nodes, span.range().end)?;
+                if name.text() != "{cases}" {
+                    return Err(name.unsupported());
+                }
+                // An inner environment cannot terminate the outer cases.
+                let mut nested = 0;
+                let end = nodes
+                    .iter()
+                    .position(|n| {
+                        match locate(source, n).text() {
+                            r"\begin" => nested += 1,
+                            r"\end" if nested == 0 => return true,
+                            r"\end" => nested -= 1,
+                            _ => {}
+                        }
+                        false
+                    })
+                    .ok_or_else(|| span.unsupported())?;
+                let rows = read_parts(source, &nodes[..end], depth + 1, true)?;
+                let close = locate(source, &nodes[end]);
+                nodes = &nodes[end + 1..];
+                let (last, _) = argument(source, &mut nodes, close.range().end)?;
+                if last.text() != name.text() {
+                    return Err(last.unsupported());
+                }
+                parts.push(Math::grid(span.through(&last), true, rows)?);
+            }
             Syntax::TokenComma
             | Syntax::TokenSemicolon
             | Syntax::TokenAsterisk

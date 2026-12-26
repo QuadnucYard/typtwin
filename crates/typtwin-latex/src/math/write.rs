@@ -92,10 +92,15 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
             out.push("}", span);
         }
         Math::Break(span) => out.push(r"\\", span),
-        Math::Grid { span, parts } => {
-            out.push(r"\begin{aligned}", span);
+        Math::Grid { span, cases, parts } => {
+            let (open, close) = if *cases {
+                (r"\begin{cases}", r"\end{cases}")
+            } else {
+                (r"\begin{aligned}", r"\end{aligned}")
+            };
+            out.push(open, span);
             siblings(parts, out);
-            out.push(r"\end{aligned}", span);
+            out.push(close, span);
         }
         Math::Sequence { parts, .. } => siblings(parts, out),
     }

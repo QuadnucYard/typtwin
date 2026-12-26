@@ -36,7 +36,7 @@ pub(super) fn equation(source: &Span, node: &Node<'_>, top: bool) -> Result<Kind
         let rows = parts(source, &tokens, 0, Some(Syntax::Linebreak))?;
         return Ok(Kind::Equation {
             display: true,
-            body: Math::grid(locate(source, node), rows)?,
+            body: Math::grid(locate(source, node), false, rows)?,
         });
     }
     let (open, body, close, display) = match children.as_slice() {

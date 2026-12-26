@@ -103,10 +103,12 @@ pub enum Math {
         /// Contents of the visible pair.
         body: Box<Math>,
     },
-    /// Multiline display, with explicit row and cell boundaries.
+    /// Multiline display or cases, with explicit row and cell boundaries.
     Grid {
         /// Full environment or call.
         span: Span,
+        /// Cases have one condition column and comma-separated rows.
+        cases: bool,
         /// Terms, whitespace and boundary markers in source order.
         parts: Vec<Math>,
     },
@@ -162,7 +164,7 @@ impl Math {
 
     /// Validate a multiline grid after both readers have identified its
     /// structural boundaries.
-    pub fn grid(span: Span, parts: Vec<Self>) -> Result<Self, Diagnostic> {
+    pub fn grid(span: Span, cases: bool, parts: Vec<Self>) -> Result<Self, Diagnostic> {
         let mut items = Vec::new();
         // MiTeX splits line endings from indentation. Typst combines them.
         for part in parts {
@@ -186,14 +188,14 @@ impl Math {
             match part {
                 Self::Literal(s) if s.text().trim().is_empty() => {}
                 Self::Literal(s) if s.text() == "&" => {
-                    if aligned {
+                    if aligned || (cases && !cell) {
                         return Err(s.unsupported());
                     }
                     aligned = true;
                     cell = false;
                 }
                 Self::Break(at) => {
-                    if !cell || !multiline(items.get(i + 1)) {
+                    if !cell || (cases && !aligned) || !multiline(items.get(i + 1)) {
                         return Err(at.unsupported());
                     }
                     cell = false;
@@ -208,10 +210,15 @@ impl Math {
         {
             return Err(at.unsupported());
         }
-        if !cell {
+        let trailing = matches!(items.iter().rev().nth(1), Some(Self::Break(_)));
+        if !(cell || cases && trailing) || (cases && cell && !aligned) {
             return Err(span.unsupported());
         }
-        Ok(Self::Grid { span, parts: items })
+        Ok(Self::Grid {
+            span,
+            cases,
+            parts: items,
+        })
     }
 
     /// Retain the complete contents of one nonempty math group.

@@ -30,6 +30,22 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
     if open.kind() != Syntax::LeftParen || close.kind() != Syntax::RightParen {
         return Err(unsupported());
     }
+    if function.text() == "cases" {
+        if inner.is_empty() {
+            return Err(unsupported());
+        }
+        // Only direct commas in the argument list separate branches.
+        let mut tokens = vec![];
+        for token in inner {
+            if token.kind() == Syntax::Math && !implicit_call(token) {
+                tokens.extend(token.children());
+            } else {
+                tokens.push(token.clone());
+            }
+        }
+        let rows = super::parts(source, &tokens, depth, Some(Syntax::Comma))?;
+        return Math::grid(span, true, rows);
+    }
     if let Some(symbol) = Symbol::named(Language::Typst, function.text()) {
         if inner.is_empty() || inner.iter().any(|t| t.is_empty()) {
             return Err(unsupported());
