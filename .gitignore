@@ -20,6 +20,7 @@
 !/Cargo.lock
 !/crates/*/Cargo.toml
 !/crates/*/src/**/*.rs
+!/crates/*/benches/**/*.rs
 !/crates/*/tests/**/*.rs
 
 # Tool configuration

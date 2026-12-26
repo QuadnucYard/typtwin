@@ -1,4 +1,4 @@
-//! Declaration and label identity within one editable fragment.
+//! Declaration identity and reversible names, independent of either parser.
 
 mod math;
 mod names;
@@ -8,7 +8,61 @@ use std::{
     sync::Arc,
 };
 
-use typtwin_model::{Binding, Diagnostic, Kind, Language, Markup, Name, Related, Span, Value};
+use names::binding;
+use typtwin_model::{
+    Binding, Diagnostic, Kind, Language, Markup, Name, Related, Span, TranslationOptions, Value,
+};
+
+/// Naming policy and identity of the file being analyzed.
+#[derive(Clone, Copy)]
+pub enum Module<'a> {
+    /// A single independent buffer uses the global spelling.
+    Standalone,
+    /// Content declarations are qualified by the current file.
+    Local(&'a str),
+}
+
+/// Visible declarations keyed by the spelling in the language being read.
+#[derive(Clone, Default)]
+pub struct Scope {
+    /// Decoded Typst names whose LaTeX spelling differs. Share the binding
+    /// so section scopes need no extra copy of the qualified command.
+    aliases: BTreeMap<String, Arc<Binding>>,
+    /// Names visible at this point in declaration order.
+    values: BTreeMap<String, Declaration>,
+}
+
+/// Keep declaration identity independent of its value.
+#[derive(Clone)]
+struct Declaration {
+    /// Stable identity shared with every resolved use.
+    binding: Arc<Binding>,
+    /// Original declaration for collision reports.
+    span: Span,
+    /// Context a use must match.
+    mode: Mode,
+}
+
+impl Declaration {
+    /// Point a collision report at the earlier declaration.
+    fn related(&self) -> Box<Related> {
+        Box::new(Related {
+            span: self.span.clone(),
+            path: None,
+        })
+    }
+}
+
+/// A content macro and a math value have different use syntax.
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Mode {
+    /// Inline document content.
+    Content,
+    /// Named notation with a math body and a prose wrapper.
+    Formula,
+    /// A formula operand.
+    Math,
+}
 
 /// Reject duplicate heading labels at the second key. Forward and
 /// external targets do not need to be present in a standalone buffer.
@@ -26,147 +80,150 @@ pub fn check_labels(body: &Markup) -> Result<(), Diagnostic> {
     Ok(())
 }
 
-/// Resolve each side independently, starting with an empty document scope.
-pub fn resolve(
-    body: &mut Markup,
-    language: Language,
-    latex_compat: bool,
-) -> Result<(), Diagnostic> {
-    Scope {
-        latex_compat,
-        language,
-        values: BTreeMap::new(),
-    }
-    .resolve(body)
-}
-
-/// A fragment has one ordered scope. Nested markup can use earlier values.
-struct Scope {
-    /// Reserve names used for optional LaTeX delimiter commands.
-    latex_compat: bool,
-    /// Language of the declarations and references being checked.
-    language: Language,
-    /// Index by Typst name so an encoded command still shadows the built-in.
-    values: BTreeMap<String, Declaration>,
-}
-
-/// Keep the declaration site alongside its identity for related diagnostics.
-struct Declaration {
-    /// Determines whether a use needs math or prose syntax.
-    mode: Mode,
-    /// Shared by all uses, independent of the initializer.
-    binding: Arc<Binding>,
-    /// Source of the declared name.
-    span: Span,
-}
-
-/// A name has a fixed use syntax regardless of the text of its value.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Mode {
-    /// Inline prose use.
-    Content,
-    /// Named notation, also available in prose.
-    Formula,
-    /// Explicit integer inside math.
-    Math,
-}
-
 impl Scope {
-    /// A name becomes visible only after checking its initializer.
-    fn resolve(&mut self, body: &mut Markup) -> Result<(), Diagnostic> {
+    /// Resolve in order, qualifying configured locals by their file stem.
+    /// Stop at the first collision or use without an earlier declaration.
+    pub fn resolve(
+        &mut self,
+        body: &mut Markup,
+        language: Language,
+        module: Module<'_>,
+        rules: TranslationOptions,
+    ) -> Result<(), Diagnostic> {
         for item in &mut body.0 {
             match &mut item.kind {
-                Kind::Styled(_, inner) | Kind::Heading { title: inner, .. } => {
-                    self.resolve(inner)?
-                }
-                Kind::List(_, entries) => {
-                    for entry in entries {
-                        self.resolve(&mut entry.body)?;
+                Kind::Styled(_, title) => self.resolve(title, language, module, rules)?,
+                Kind::Heading { title, .. } => self.resolve(title, language, module, rules)?,
+                Kind::Image { .. } => self.require_builtin("image", &item.span)?,
+                Kind::List(_, items) => {
+                    for item in items {
+                        self.resolve(&mut item.body, language, module, rules)?;
                     }
                 }
+                Kind::Use(name) => self.reference(name, Mode::Content)?,
                 Kind::Define { name, value } => {
                     let mode = match value {
-                        Value::Content(content) => {
-                            self.resolve(content)?;
-                            Mode::Content
-                        }
                         Value::Formula(formula) => {
-                            self.math(formula)?;
+                            self.math(formula, language)?;
                             Mode::Formula
                         }
                         Value::Integer(_) => Mode::Math,
+                        Value::Content(body) => {
+                            // Never let an initializer resolve against itself.
+                            self.resolve(body, language, module, rules)?;
+                            Mode::Content
+                        }
                     };
-                    self.declare(name, mode)?;
+                    self.declare(name, mode, language, module, rules)?;
                 }
-                Kind::Use(name) => self.reference(name, Mode::Content)?,
-                Kind::Image { .. } => self.require_builtin("image", &item.span)?,
-                Kind::Equation { body, .. } => self.math(body)?,
-                _ => {}
+                Kind::Equation { body, .. } => self.math(body, language)?,
+                Kind::Linebreak
+                | Kind::Reference(_)
+                | Kind::Omitted
+                | Kind::Code(_)
+                | Kind::Text
+                | Kind::NonbreakingSpace
+                | Kind::Percent
+                | Kind::Comment(_)
+                | Kind::Block(_) => {}
             }
         }
         Ok(())
     }
 
-    /// Both a duplicate and a shadowed built-in need the original site.
-    fn collision(at: &Span, previous: &Declaration) -> Diagnostic {
-        let mut error = at.error(
-            "E_NAME_COLLISION",
-            "name already bound in this scope",
-            "choose a distinct name",
-        );
-        error.related = Some(Box::new(Related {
-            span: previous.span.clone(),
-            path: None,
-        }));
-        error
+    /// Look through encoded LaTeX names to the binding visible in Typst.
+    fn typst_declaration(&self, name: &str) -> Option<&Declaration> {
+        let spelling = self
+            .aliases
+            .get(name)
+            .map_or(name, |binding| binding.latex.as_str());
+        // A literal Typst name such as `TsfGGL` can coincide with the
+        // encoded LaTeX spelling of a different name (`k`).
+        self.values
+            .get(spelling)
+            .filter(|decl| decl.binding.typst == name)
     }
 
-    /// Check at use time so a declaration may refer to an earlier built-in.
+    /// Check at the use site so an initializer can still use the earlier
+    /// meaning of a name and explicit references can use the new one.
     fn require_builtin(&self, name: &str, at: &Span) -> Result<(), Diagnostic> {
-        if let Some(previous) = self.values.get(name) {
-            return Err(Self::collision(at, previous));
+        if let Some(previous) = self.typst_declaration(name) {
+            let mut error = at.error(
+                "E_NAME_COLLISION",
+                "a value shadows a built-in Typst name",
+                "rename the value before using the built-in",
+            );
+            error.related = Some(previous.related());
+            return Err(error);
         }
         Ok(())
     }
 
-    /// Decode the canonical spelling before checking for a duplicate.
-    fn declare(&mut self, name: &mut Name, mode: Mode) -> Result<(), Diagnostic> {
-        let binding = names::binding(self.language, name.span.text(), self.latex_compat)
-            .ok_or_else(|| {
-                name.span.error(
-                    "E_NAME",
-                    "invalid or noncanonical declaration name",
-                    "use a reversible name",
-                )
-            })?;
-        // A lone letter is always a literal. Digits and hyphens split
-        // bare math identifiers into separate terms.
+    /// Register one checked initializer, rejecting collisions in either spelling.
+    fn declare(
+        &mut self,
+        name: &mut Name,
+        mode: Mode,
+        language: Language,
+        module: Module<'_>,
+        rules: TranslationOptions,
+    ) -> Result<(), Diagnostic> {
+        let local = match module {
+            Module::Local(stem) => Some(stem),
+            _ => None,
+        };
+        let spelling = name.span.text();
+        let binding = binding(language, spelling, local, rules).ok_or_else(|| {
+            name.span.error(
+                "E_NAME",
+                match mode {
+                    Mode::Content => "invalid or noncanonical content name",
+                    Mode::Formula | Mode::Math => "invalid or noncanonical math name",
+                },
+                "use a reversible identifier",
+            )
+        })?;
         if mode == Mode::Formula
             && (binding.typst.len() < 2 || !binding.typst.bytes().all(|c| c.is_ascii_alphabetic()))
         {
             return Err(name.span.unsupported());
         }
-        self.require_builtin(&binding.typst, &name.span)?;
-        let binding = Arc::new(binding);
+        if let Some(previous) = self.values.get(spelling) {
+            let mut error = name.span.error(
+                "E_NAME_COLLISION",
+                "name already bound in this scope",
+                "choose a distinct name",
+            );
+            error.related = Some(previous.related());
+            return Err(error);
+        }
+        let symbol = Arc::new(binding);
+        // Only decoded commands require a second key. Publish both keys
+        // together after checking the initializer and both spellings.
+        if symbol.typst != spelling {
+            self.aliases.insert(symbol.typst.clone(), symbol.clone());
+        }
         self.values.insert(
-            binding.typst.clone(),
+            spelling.into(),
             Declaration {
-                mode,
-                binding: binding.clone(),
+                binding: symbol.clone(),
                 span: name.span.clone(),
+                mode,
             },
         );
-        name.binding = Some(binding);
+        name.binding = Some(symbol);
         Ok(())
     }
 
-    /// Only earlier declarations in the expected mode can supply a use.
+    /// Resolve a use without substituting the declaration's body.
     fn reference(&self, name: &mut Name, mode: Mode) -> Result<(), Diagnostic> {
-        let identity = names::binding(self.language, name.span.text(), self.latex_compat);
-        let Some(decl) = identity.and_then(|b| self.values.get(&b.typst)) else {
+        let Some(decl) = self.values.get(name.span.text()) else {
             return Err(name.span.error(
                 "E_UNRESOLVED",
-                "undeclared value",
+                match mode {
+                    Mode::Content => "undeclared content value",
+                    Mode::Formula | Mode::Math => "undeclared math value",
+                },
                 "declare the name before using it",
             ));
         };
@@ -174,7 +231,7 @@ impl Scope {
             return Err(name.span.error(
                 "E_MODE",
                 "value used outside its declared mode",
-                "use content in prose and integers inside equations",
+                "use content names in prose and math names in formulas",
             ));
         }
         name.binding = Some(decl.binding.clone());

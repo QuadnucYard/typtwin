@@ -1,5 +1,7 @@
 //! Visibility and reversible names for declared content and math.
 
+use typtwin_resolve::{Module, Scope};
+
 use crate::{Language, translate_fragment};
 
 #[test]
@@ -81,6 +83,39 @@ fn images_respect_visible_declarations_in_both_directions() {
     let tex = format!("{graphics}\n{tex}\\image{{}}");
     for (from, src, out) in [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)] {
         assert_eq!(translate_fragment(from, src).unwrap().text(), out);
+    }
+}
+
+/// A section-local alias can hide a built-in even when its command looks unrelated.
+#[test]
+fn qualified_names_report_the_original_spelling_when_shadowing_images() {
+    let typ = "#let image = [Logo]\n#image(\"a.png\")";
+    let tex = "\\newcommand{\\TsfLGPGOGFZGJGNGBGHGF}{Logo}\n\\includegraphics{a.png}";
+    for (language, mut fragment, declared, call) in [
+        (
+            Language::Typst,
+            typtwin_typst::read(typ).unwrap(),
+            "image",
+            r#"#image("a.png")"#,
+        ),
+        (
+            Language::Latex,
+            typtwin_latex::read(tex).unwrap(),
+            "TsfLGPGOGFZGJGNGBGHGF",
+            r"\includegraphics{a.png}",
+        ),
+    ] {
+        let error = Scope::default()
+            .resolve(
+                &mut fragment.body,
+                language,
+                Module::Local("one"),
+                Default::default(),
+            )
+            .unwrap_err();
+        assert_eq!(error.code, "E_NAME_COLLISION");
+        assert_eq!(error.primary.text(), call);
+        assert_eq!(error.related.unwrap().span.text(), declared);
     }
 }
 

@@ -10,6 +10,10 @@ publish.workspace = true
 [features]
 project = ["dep:typtwin-project"]
 
+[[bench]]
+name = "builtins"
+harness = false
+
 [dependencies]
 typtwin-latex.workspace = true
 typtwin-model.workspace = true

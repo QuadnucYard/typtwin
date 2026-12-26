@@ -43,3 +43,10 @@ change the meaning of a call.
 A formula binding also participates in bare math name lookup. Its
 initializer can use a symbol of the same name because the declaration
 has yet to enter scope. Later uses resolve to the new binding.
+
+## Project scope
+
+Standalone and section-local declarations have different module
+identities. A local LaTeX command encodes the section stem and the
+name. The reverse lookup checks the stem before accepting a local
+spelling, so a command cannot silently move into another section.

@@ -1,13 +1,30 @@
-//! Canonical, reversible names for standalone declarations.
+//! Encode and validate reversible declaration names for each file role.
 
-use typtwin_model::{Binding, Language, Unary, reserved_latex};
+use typtwin_model::{Binding, Language, TranslationOptions, Unary, reserved_latex};
 
-/// Require canonical re-encoding on input. An alternate spelling would
-/// otherwise let the LaTeX reader assign two identities to one Typst name.
-pub(super) fn binding(language: Language, spelling: &str, latex_compat: bool) -> Option<Binding> {
-    let typst = match (language, spelling.strip_prefix("TsfG")) {
-        (Language::Latex, Some(code)) => decode(code)?,
-        _ => spelling.to_owned(),
+/// Decode LaTeX once, then require canonical re-encoding. This also rejects
+/// a local control word copied into a file with a different stem.
+pub(super) fn binding(
+    language: Language,
+    spelling: &str,
+    local: Option<&str>,
+    options: TranslationOptions,
+) -> Option<Binding> {
+    let typst = match language {
+        Language::Typst => spelling.to_owned(),
+        Language::Latex => {
+            if let Some(code) = spelling.strip_prefix("TsfG") {
+                decode(code)?
+            } else if let Some(code) = spelling.strip_prefix("TsfL") {
+                let (stem, name) = code.split_once('Z')?;
+                if decode(stem)? != local? {
+                    return None;
+                }
+                decode(name)?
+            } else {
+                spelling.to_owned()
+            }
+        }
     };
     if !typst.starts_with(|c: char| c.is_ascii_alphabetic())
         || !typst
@@ -17,11 +34,13 @@ pub(super) fn binding(language: Language, spelling: &str, latex_compat: bool) ->
     {
         return None;
     }
-    let latex = if !typst.bytes().all(|b| b.is_ascii_alphabetic())
+    let latex = if let Some(stem) = local {
+        format!("TsfL{}Z{}", encode(stem), encode(&typst))
+    } else if !typst.bytes().all(|b| b.is_ascii_alphabetic())
         || typst.len() == 1
         || typst.starts_with("Tsf")
         || reserved_latex(&typst)
-        || (latex_compat && Unary::named(&typst).is_some())
+        || (options.latex_compat && Unary::named(&typst).is_some())
     {
         format!("TsfG{}", encode(&typst))
     } else {
@@ -30,10 +49,14 @@ pub(super) fn binding(language: Language, spelling: &str, latex_compat: bool) ->
     if language == Language::Latex && spelling != latex {
         return None;
     }
-    Some(Binding { typst, latex })
+    Some(Binding {
+        module: local.unwrap_or_default().into(),
+        typst,
+        latex,
+    })
 }
 
-/// Two letters per byte keep digits and hyphens inside one control word.
+/// Two letters per byte leave Z available as a module separator.
 fn encode(text: &str) -> String {
     text.bytes()
         .flat_map(|b| [char::from(b'A' + (b >> 4)), char::from(b'A' + (b & 15))])
@@ -62,15 +85,59 @@ mod tests {
     #[test]
     fn spelling_is_unique_and_reversible() {
         for name in ["k", "count", "section", "TsfGGL", "a-2", "a2"] {
-            let symbol = binding(Language::Typst, name, false).unwrap();
-            assert_eq!(binding(Language::Latex, &symbol.latex, false), Some(symbol));
+            let symbol =
+                binding(Language::Typst, name, None, TranslationOptions::default()).unwrap();
+            assert_eq!(
+                binding(
+                    Language::Latex,
+                    &symbol.latex,
+                    None,
+                    TranslationOptions::default()
+                ),
+                Some(symbol)
+            );
         }
         assert_eq!(
-            binding(Language::Typst, "k", false).unwrap().latex,
+            binding(Language::Typst, "k", None, TranslationOptions::default())
+                .unwrap()
+                .latex,
             "TsfGGL"
         );
         for bad in ["k", "section", "TsfG", "TsfGZ", "TsfGG", "TsfGGBGC"] {
-            assert!(binding(Language::Latex, bad, false).is_none(), "{bad}");
+            assert!(
+                binding(Language::Latex, bad, None, TranslationOptions::default()).is_none(),
+                "{bad}"
+            );
         }
+    }
+
+    #[test]
+    fn local_spellings_belong_to_one_module() {
+        let local = binding(
+            Language::Typst,
+            "k",
+            Some("one"),
+            TranslationOptions::default(),
+        )
+        .unwrap();
+        assert_eq!(local.latex, "TsfLGPGOGFZGL");
+        assert!(
+            binding(
+                Language::Latex,
+                &local.latex,
+                Some("two"),
+                TranslationOptions::default()
+            )
+            .is_none()
+        );
+        assert_eq!(
+            binding(
+                Language::Latex,
+                &local.latex,
+                Some("one"),
+                TranslationOptions::default()
+            ),
+            Some(local)
+        );
     }
 }

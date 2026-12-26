@@ -13,6 +13,7 @@ pub use typtwin_model::{
     UnsupportedPolicy,
 };
 use typtwin_model::{Emission, Fragment};
+use typtwin_resolve::{Module, Scope};
 use typtwin_typst as typst;
 use typtwin_verify::{compare, coverage};
 
@@ -112,7 +113,7 @@ fn read(
     };
     coverage(&fragment)?;
     typtwin_resolve::check_labels(&fragment.body)?;
-    typtwin_resolve::resolve(&mut fragment.body, language, options.latex_compat)?;
+    Scope::default().resolve(&mut fragment.body, language, Module::Standalone, options)?;
     Ok(fragment)
 }
 

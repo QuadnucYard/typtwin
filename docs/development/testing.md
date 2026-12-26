@@ -6,6 +6,14 @@ record the results before adding CLI harness coverage. Run
 in temporary directories. Compare translated bytes directly and use
 inline snapshots for the terminal reports.
 
+## Built-in lookup
+
+Run `cargo bench --locked -p typtwin --bench builtins` to time 1,000
+image calls against growing sets of local declarations. The benchmark
+parses both inputs and resolves the declarations before timing the calls.
+Compare the median for direct Typst names with the median for qualified
+LaTeX commands. A full scan makes both times grow with the scope.
+
 ## Library fixtures
 
 Run `cargo test --locked -p typtwin-tests` for library fixtures and

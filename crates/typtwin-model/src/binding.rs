@@ -8,6 +8,8 @@ use crate::Span;
 /// deliberately absent so editing it never changes a reference.
 #[derive(Debug, Eq, PartialEq)]
 pub struct Binding {
+    /// Logical module, empty for standalone documents.
+    pub module: String,
     /// Typst identifier.
     pub typst: String,
     /// LaTeX control word without its backslash.

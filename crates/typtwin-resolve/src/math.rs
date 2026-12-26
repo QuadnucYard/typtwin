@@ -7,7 +7,7 @@ use crate::{Mode, Scope};
 impl Scope {
     /// Look up each explicit use in the scope at its enclosing equation.
     /// Arguments cannot declare or shadow bindings.
-    pub(super) fn math(&self, body: &mut Math) -> Result<(), Diagnostic> {
+    pub(super) fn math(&self, body: &mut Math, language: Language) -> Result<(), Diagnostic> {
         match body {
             Math::Quoted {
                 operator: true,
@@ -16,31 +16,32 @@ impl Scope {
             } => self.require_builtin("op", span)?,
             Math::Quoted { .. } | Math::Literal(_) => {}
             Math::Symbol { symbol, span } => {
-                // A formula initializer sees the original symbol. Later
-                // uses of its Typst spelling refer to the declaration.
-                if self.language == Language::Typst
+                // A formula may deliberately rebind the built-in
+                // in terms of its earlier meaning. TeX uses the encoded
+                // declaration name, leaving the original command distinct.
+                if language == Language::Typst
                     && self
                         .values
                         .get(span.text())
                         .is_some_and(|d| d.mode == Mode::Formula)
                 {
                     *body = Math::Bare(Name::new(span.clone()));
-                    return self.math(body);
+                    return self.math(body, language);
                 }
                 let root = symbol.typst.split('.').next().expect("symbol root");
                 self.require_builtin(root, span)?;
             }
             Math::Delimited { head, body, .. } => {
                 if let Some(head) = head {
-                    self.math(head)?;
+                    self.math(head, language)?;
                 }
-                self.math(body)?;
+                self.math(body, language)?;
             }
-            Math::Prime { base, .. } => self.math(base)?,
+            Math::Prime { base, .. } => self.math(base, language)?,
             Math::Scripts { base, scripts, .. } => {
-                self.math(base)?;
+                self.math(base, language)?;
                 for script in scripts {
-                    self.math(&mut script.value)?;
+                    self.math(&mut script.value, language)?;
                 }
             }
             Math::Bare(name) => {
@@ -50,21 +51,16 @@ impl Scope {
                 self.reference(name, Mode::Formula)?;
             }
             Math::Use { name, .. } => {
-                // The same TeX command syntax can denote either value.
-                // Consult the declaration before choosing Typst notation.
-                if self.language == Language::Latex
-                    && super::names::binding(self.language, name.span.text(), self.latex_compat)
-                        .and_then(|b| self.values.get(&b.typst))
+                if language == Language::Latex
+                    && self
+                        .values
+                        .get(name.span.text())
                         .is_some_and(|d| d.mode == Mode::Formula)
                 {
-                    self.reference(name, Mode::Formula)?;
-                    *body = Math::Bare(Name {
-                        span: name.span.clone(),
-                        binding: name.binding.take(),
-                    });
-                } else {
-                    self.reference(name, Mode::Math)?;
+                    *body = Math::Bare(Name::new(name.span.clone()));
+                    return self.math(body, language);
                 }
+                self.reference(name, Mode::Math)?;
             }
             Math::Break(_) => {}
             Math::Grid { cases, span, parts } => {
@@ -72,12 +68,12 @@ impl Scope {
                     self.require_builtin("cases", span)?;
                 }
                 for part in parts {
-                    self.math(part)?;
+                    self.math(part, language)?;
                 }
             }
             Math::Sequence { parts, .. } => {
                 for part in parts {
-                    self.math(part)?;
+                    self.math(part, language)?;
                 }
             }
             Math::Unary {
@@ -86,11 +82,11 @@ impl Scope {
                 argument,
             } => {
                 self.require_builtin(function.name(), span)?;
-                self.math(argument)?;
+                self.math(argument, language)?;
             }
             Math::Fraction(frac) => {
-                self.math(&mut frac.numerator)?;
-                self.math(&mut frac.denominator)?;
+                self.math(&mut frac.numerator, language)?;
+                self.math(&mut frac.denominator, language)?;
             }
         }
         Ok(())
