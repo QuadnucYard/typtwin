@@ -8,6 +8,7 @@ export const sections = [
       "guide/playground.md",
       "guide/converting-files.md",
       "guide/customizing-conversion.md",
+      "guide/working-with-projects.md",
     ],
   },
   {

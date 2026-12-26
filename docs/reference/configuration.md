@@ -2,7 +2,8 @@
 
 Use one TOML manifest for both directions. Unknown fields are errors.
 Resolve the roots relative to the manifest and each stem relative to
-its language root. Parsing never opens a file.
+its language root. Parsing never opens a file. See
+[Working with projects](../guide/working-with-projects.md) for the workflow.
 
 ## Required fields
 

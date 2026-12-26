@@ -8,7 +8,7 @@ against that same buffer. After verification, the CLI writes to stdout
 or stages a complete file beside the destination and publishes it
 without replacing an existing entry.
 
-For a configured project, the CLI
+For a [configured project](../../guide/working-with-projects.md), the CLI
 resolves the manifest directory, rejects physical aliases and supplies
 only selected buffers to the library. Preview reads the counterparts
 after batch verification and buffers the full diff before printing.

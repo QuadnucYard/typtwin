@@ -6,6 +6,7 @@
 - [Convert in the browser](guide/playground.md)
 - [Converting files](guide/converting-files.md)
 - [Customize conversion](guide/customizing-conversion.md)
+- [Working with projects](guide/working-with-projects.md)
 
 ## Reference
 

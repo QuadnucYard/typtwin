@@ -29,3 +29,10 @@ separately to check its appearance in your template.
 The [playground](playground.md) runs the converter locally. Use it
 to check a short passage or [formula](../reference/math.md) before
 converting a whole file. Either pane can supply the next edit.
+
+## Move to a project
+
+When several sections use the same declarations, follow
+[Working with projects](working-with-projects.md). Preview your
+selection in one direction, inspect the diff and export to a separate
+directory. The main documents continue to own the inclusion order.

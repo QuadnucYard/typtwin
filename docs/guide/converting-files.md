@@ -18,3 +18,6 @@ failure.
 
 See the [command reference](../reference/cli.md) for exit statuses
 and the policy for unsupported input.
+
+For shared definitions and references between files, see
+[Working with projects](working-with-projects.md).
