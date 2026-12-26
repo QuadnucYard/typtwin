@@ -192,3 +192,35 @@ arity = 3
         );
     }
 }
+
+#[test]
+fn derived_aliases_keep_the_outer_call_in_code_mode() {
+    let project = Project::parse(&format!(
+        "{CONFIG}\n[[math_function]]\ntypst='mark'\nlatex='Mark'\narity=1"
+    ))
+    .unwrap();
+    let mut typ = BTreeMap::from([
+        ("parts/one.typ", "#let tag = mark($x$)"),
+        ("parts/two.typ", "ok"),
+    ]);
+    let mut tex = BTreeMap::from([
+        (
+            "parts/one.tex",
+            r"\newcommand{\TsfLHAGBHCHEHDCPGPGOGFZHEGBGH}{\ensuremath{{\Mark{x}}}}",
+        ),
+        ("parts/two.tex", "ok"),
+    ]);
+    for (from, src, out) in [(Language::Typst, &typ, &tex), (Language::Latex, &tex, &typ)] {
+        for (key, file) in project.translate(from, src).unwrap().files() {
+            assert_eq!(file.text(), out[key]);
+        }
+    }
+    typ.insert("parts/one.typ", "#let tag = mark(x)");
+    tex.insert(
+        "parts/one.tex",
+        r"\newcommand{\TsfLHAGBHCHEHDCPGPGOGFZHEGBGH}{\ensuremath{{x}}}",
+    );
+    for (from, src) in [(Language::Typst, &typ), (Language::Latex, &tex)] {
+        assert!(project.translate(from, src).is_err());
+    }
+}

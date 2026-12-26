@@ -1,6 +1,6 @@
 //! Read declarations from concrete tokens without evaluating code.
 
-use typtwin_model::{Diagnostic, Kind, Name, Rules, Span, Value, is_integer};
+use typtwin_model::{Diagnostic, Kind, Math, Name, Rules, Span, Value, is_integer};
 
 use crate::{
     math,
@@ -43,6 +43,40 @@ pub(super) fn definition(
         return Ok(Kind::Define {
             name,
             value: Value::Content(super::read(source, rules, contents, false, 0)?),
+        });
+    }
+    if value.kind() == Syntax::FuncCall {
+        let parts: Vec<_> = value.children().collect();
+        let [callee, args] = parts.as_slice() else {
+            return Err(body.unsupported());
+        };
+        let function = rules
+            .functions
+            .iter()
+            .find(|f| f.typst == locate(source, callee).text() && f.arity == 1)
+            .ok_or_else(|| body.unsupported())?;
+        let args: Vec<_> = args.children().collect();
+        let [open, arg, close] = args.as_slice() else {
+            return Err(body.unsupported());
+        };
+        if open.kind() != Syntax::LeftParen
+            || close.kind() != Syntax::RightParen
+            || arg.kind() != Syntax::Equation
+        {
+            return Err(body.unsupported());
+        }
+        let Kind::Equation { body: argument, .. } =
+            math::equation(source, rules.functions, arg, false)?
+        else {
+            unreachable!()
+        };
+        return Ok(Kind::Define {
+            name,
+            value: Value::Applied(Box::new(Math::Call {
+                function: function.clone(),
+                arguments: vec![argument],
+                span: body,
+            })),
         });
     }
     // Check the delimiters before using their widths as UTF-8 offsets.

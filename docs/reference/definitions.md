@@ -59,3 +59,10 @@ A local name cannot hide a shared declaration.
 The Typst section imports the shared module. The LaTeX main document
 loads the corresponding definitions before the sections that use
 them. Generated sections keep their uses symbolic.
+
+## Derived formulas
+
+A registered unary function can also wrap an inline equation in
+Typst code. Keep the extra grouping inside `\ensuremath` when editing
+its LaTeX definition. The group distinguishes a derived initializer
+from a function call inside the equation.

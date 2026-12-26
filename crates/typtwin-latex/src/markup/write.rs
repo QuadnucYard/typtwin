@@ -27,6 +27,11 @@ fn emit(body: &Markup, out: &mut Emission, options: TranslationOptions) {
                 out.push("}{", &item.span);
                 match value {
                     Value::Content(content) => emit(content, out, options),
+                    Value::Applied(call) => {
+                        out.push(r"\ensuremath{{", &item.span);
+                        math::emit(call, out, options);
+                        out.push("}}", &item.span);
+                    }
                     Value::Formula(formula) => {
                         out.push(r"\ensuremath{", &item.span);
                         math::emit(formula, out, options);

@@ -83,6 +83,16 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
             (
                 Kind::Define {
                     name: x,
+                    value: Value::Applied(left),
+                },
+                Kind::Define {
+                    name: y,
+                    value: Value::Applied(right),
+                },
+            )
+            | (
+                Kind::Define {
+                    name: x,
                     value: Value::Formula(left),
                 },
                 Kind::Define {

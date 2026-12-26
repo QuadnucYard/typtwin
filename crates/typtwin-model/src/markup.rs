@@ -148,6 +148,8 @@ pub enum Kind {
 /// A declaration owns its body. Uses refer to the name without expansion.
 #[derive(Debug)]
 pub enum Value {
+    /// Registered unary helper applied in code mode to an inline equation.
+    Applied(Box<Math>),
     /// Inline formula used by name in math or with a hash in prose.
     Formula(Box<Math>),
     /// Unsigned math value with its original leading zeros.

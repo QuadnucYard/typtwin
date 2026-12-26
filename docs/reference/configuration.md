@@ -82,3 +82,8 @@ command. Built-in functions and symbols are reserved.
 Each LaTeX argument uses its own braced group. Separate Typst arguments
 with a comma and one space. Nested calls own their own separators.
 Definitions stay in the surrounding templates. No command is expanded.
+
+A derived formula may apply a registered unary function in Typst
+code to one inline equation. An extra group inside `\ensuremath`
+preserves that boundary in LaTeX. The return trip restores the
+outer function in code mode and the operand in math mode.

@@ -106,7 +106,7 @@ impl Scope {
                 Kind::Use(name) => self.reference(name, Mode::Content)?,
                 Kind::Define { name, value } => {
                     let mode = match value {
-                        Value::Formula(formula) => {
+                        Value::Formula(formula) | Value::Applied(formula) => {
                             self.math(formula, language)?;
                             Mode::Formula
                         }

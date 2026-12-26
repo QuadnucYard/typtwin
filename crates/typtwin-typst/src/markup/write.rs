@@ -34,6 +34,21 @@ fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
                         emit(content, out, style);
                         out.push("]", &item.span);
                     }
+                    Value::Applied(call) => {
+                        let Math::Call {
+                            function,
+                            arguments,
+                            span,
+                        } = call.as_ref()
+                        else {
+                            unreachable!("unary initializer")
+                        };
+                        out.push(" = ", span);
+                        out.push(&function.typst, span);
+                        out.push("($", span);
+                        math::emit(&arguments[0], out, style);
+                        out.push("$)", span);
+                    }
                     Value::Formula(formula) => {
                         out.push(" = $", &item.span);
                         math::emit(formula, out, style);

@@ -1,6 +1,6 @@
 //! Read value declarations without expanding their bodies.
 
-use typtwin_model::{Diagnostic, Item, Kind, Rules, Span, Value, is_integer};
+use typtwin_model::{Diagnostic, Item, Kind, Math, Rules, Span, Value, is_integer};
 
 use super::read;
 use crate::{
@@ -43,7 +43,15 @@ pub(super) fn definition(
     let inner = group
         .slice(group.range().start + 1..group.range().end - 1)
         .expect("braced value");
-    let value = if is_integer(inner.text()) {
+    let value = if matches!(value.as_slice(), [node] if node.kind()==Syntax::ItemCurly) {
+        let mut nodes = value.as_slice();
+        let (nested, contents) = argument(source, &mut nodes, inner.range().start)?;
+        let call = math::sequence(source, &contents, nested.range().start + 1, 0, rules)?;
+        if !matches!(&call, Math::Call { arguments, .. } if arguments.len() == 1) {
+            return Err(nested.unsupported());
+        }
+        Value::Applied(Box::new(call))
+    } else if is_integer(inner.text()) {
         Value::Integer(inner)
     } else {
         Value::Formula(Box::new(math::sequence(
