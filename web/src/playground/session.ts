@@ -100,7 +100,7 @@ export function update(state: Session, event: Event): Session {
       const edited = mode === "edited";
       const from = edited ? input.from : event.type === "style" ? "latex" : "typst";
       const early =
-        (mode === "paused" || mode === "playing") && !textOf(state, "typst").includes("sqrt(");
+        (mode === "paused" || mode === "playing") && !textOf(state, "typst").includes("abs(");
       const source = early ? article[from] : textOf(state, from);
       const option =
         event.type === "style"

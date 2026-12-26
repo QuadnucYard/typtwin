@@ -3,8 +3,8 @@ import type { Language } from "../converter/client";
 type Pair = Record<Language, string>;
 
 export const opening: Pair = {
-  typst: "= Counting steps\nA flight of steps.\n",
-  latex: "\\section{Counting steps}\nA flight of steps.\n",
+  typst: "= Counting steps\n#let steps = $5$\n",
+  latex: "\\section{Counting steps}\n\\newcommand{\\steps}{\\ensuremath{5}}\n",
 };
 
 // Hand-authored spellings keep the complete article available for reduced
@@ -14,12 +14,12 @@ const lines = [
   { from: "typst", text: "\nWe start at height $x$." },
   {
     from: "typst",
-    text: "We climb five steps to $y$.",
-    latex: "We climb five steps to $y$.",
+    text: "We climb $#steps$ steps to $y$.",
+    latex: "We climb $\\steps$ steps to $y$.",
   },
   { from: "latex", text: "\n== Mean change", latex: "\n\\subsection{Mean change}" },
-  { from: "latex", text: "The average distance per step is" },
-  { from: "latex", text: "$sqrt((x-y)^2) / 5$.", latex: "$\\frac{\\sqrt{(x-y)^{2}}}{5}$." },
+  { from: "latex", text: "The average rise per step is" },
+  { from: "latex", text: "$abs(x-y) / #steps$.", latex: "$\\frac{\\left|x-y\\right|}{\\steps}$." },
   { from: "typst", text: "\n== The way down", latex: "\n\\subsection{The way down}" },
   { from: "typst", text: "Swap $x$ and $y$." },
   {
@@ -57,7 +57,7 @@ const edits: Edit[] = [
     return { from: line.from, insert: text.trimStart(), gap: text.startsWith("\n") ? "\n" : "" };
   }),
   { from: "typst", replace: "way down", insert: "descent" },
-  { from: "latex", replace: "flight of steps", insert: "staircase" },
+  { from: "latex", replace: "5", insert: "8" },
   { from: "typst", replace: "Counting steps", insert: "Climbing the tower" },
 ];
 

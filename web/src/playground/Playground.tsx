@@ -26,7 +26,7 @@ export default function Playground() {
     mode === "configured" && !pending
       ? textOf(state, "typst")
           .split("\n")
-          .findIndex((line) => line.includes("sqrt(")) + 1
+          .findIndex((line) => line.includes("abs(")) + 1
       : writing?.line;
 
   useLayoutEffect(() => {

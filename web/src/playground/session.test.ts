@@ -61,9 +61,11 @@ test("the article switches authors, revises earlier lines and loops through veri
   expect(frames).toContainEqual(article);
   expect(frames.some(({ typst }) => typst.includes("== The way dow\n"))).toBe(true);
   const final = frames.at(-1)!;
-  expect(final.typst).toContain("= Climbing the tower\nA staircase.");
+  expect(final.typst).toContain("= Climbing the tower\n#let steps = $8$");
   expect(final.latex).toContain("\\section{Climbing the tower}");
-  expect(final.latex).toContain("A staircase.");
+  expect(final.latex).toContain("\\ensuremath{8}");
+  expect(final.typst).toContain("We climb $#steps$ steps");
+  expect(final.latex).toContain("We climb $\\steps$ steps");
   expect(final.latex).toContain("\\subsection{The descent}");
 });
 

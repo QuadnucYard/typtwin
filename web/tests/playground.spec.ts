@@ -150,8 +150,8 @@ test("the typewriter starts at the header, pauses and hands off to LaTeX", async
   await page.goto("./");
   const { typst, latex } = editors(page);
   await expect(typst).toContainText("= Counting steps");
-  await expect(typst).toContainText("A flight of steps.");
-  await expect(latex).toContainText("A flight of steps.");
+  await expect(typst).toContainText("#let steps = $5$");
+  await expect(latex).toContainText("\\ensuremath{5}");
   const hidden = typst.locator('.cm-line [aria-hidden="true"]');
   await expect(hidden.first()).toBeAttached();
   await page.getByRole("button", { name: "Pause live preview" }).click();
@@ -159,7 +159,7 @@ test("the typewriter starts at the header, pauses and hands off to LaTeX", async
   await page.waitForTimeout(350);
   expect(await hidden.allTextContents()).toEqual(paused);
   await page.getByRole("button", { name: "Play live preview" }).click();
-  await expect(latex).toContainText("We climb five steps to $y$.", { timeout: 7500 });
+  await expect(latex).toContainText("We climb $\\steps$ steps to $y$.", { timeout: 7500 });
   await expect(latex).toContainText("\\subsection{Mean change}");
   await expect(typst).toContainText("== Mean change");
   // A height estimate that changes on every character used to send the
@@ -181,11 +181,26 @@ test("the typewriter starts at the header, pauses and hands off to LaTeX", async
   });
   expect(trace.frames).toBeGreaterThan(2);
   expect(trace.positions).toBe(1);
-  await expect(typst).toContainText("$sqrt((x-y)^2) / 5$.");
+  await expect(typst).toContainText("$abs(x-y) / #steps$.");
   await latex.focus();
   await expect(page.getByRole("button", { name: "Play live preview" })).toBeVisible();
   await replace(page, latex, "\\section{My own draft}");
   await expect(typst).toHaveText("= My own draft");
+});
+
+test("the sample combines template delimiters with the selected fraction style", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const { typst, latex } = editors(page);
+  const macros = page.getByRole("switch", { name: "Template macros" });
+  await macros.click();
+  await expect(latex).toContainText("\\frac{\\abs{x-y}}{\\steps}");
+  await page.getByLabel("Fraction style").selectOption("frac");
+  await expect(typst).toContainText("frac(abs(x-y), #steps)");
+  await macros.click();
+  await expect(latex).toContainText("\\frac{\\left|x-y\\right|}{\\steps}");
+  await expect(typst).toContainText("frac(abs(x-y), #steps)");
 });
 
 test("small screens stack both editors and retain the controls", async ({ page }) => {
@@ -200,7 +215,7 @@ test("small screens stack both editors and retain the controls", async ({ page }
   await page.getByLabel("Fraction style").selectOption("frac");
   const formula = editors(page)
     .typst.locator(".cm-line")
-    .filter({ hasText: "$frac(sqrt((x-y)^2), 5)$" });
+    .filter({ hasText: "$frac(abs(x-y), #steps)$" });
   await expect(formula).toBeInViewport();
 });
 
