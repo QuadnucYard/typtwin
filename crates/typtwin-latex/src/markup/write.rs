@@ -1,19 +1,19 @@
 //! Write LaTeX markup without expanding declarations or opening files.
 
-use typtwin_model::{Emission, Fragment, Kind, ListKind, Markup, Style, Value};
+use typtwin_model::{Emission, Fragment, Kind, ListKind, Markup, Style, TranslationOptions, Value};
 
 use super::HEADINGS;
 use crate::math;
 
 /// Emit the fragment with the original outer whitespace.
-pub fn write(fragment: &Fragment) -> Emission {
+pub fn write(fragment: &Fragment, options: TranslationOptions) -> Emission {
     let mut out = Emission::default();
-    emit(&fragment.body, &mut out);
+    emit(&fragment.body, &mut out, options);
     out
 }
 
 /// Emit sibling constructs without inserting separators.
-fn emit(body: &Markup, out: &mut Emission) {
+fn emit(body: &Markup, out: &mut Emission, options: TranslationOptions) {
     for item in &body.0 {
         match &item.kind {
             Kind::Use(name) => {
@@ -26,10 +26,10 @@ fn emit(body: &Markup, out: &mut Emission) {
                 out.push(&name.resolved().latex, &name.span);
                 out.push("}{", &item.span);
                 match value {
-                    Value::Content(content) => emit(content, out),
+                    Value::Content(content) => emit(content, out, options),
                     Value::Formula(formula) => {
                         out.push(r"\ensuremath{", &item.span);
-                        math::emit(formula, out);
+                        math::emit(formula, out, options);
                         out.push("}", &item.span);
                     }
                     Value::Integer(digits) => {
@@ -43,7 +43,7 @@ fn emit(body: &Markup, out: &mut Emission) {
             Kind::Equation { display, body } => {
                 let (open, close) = if *display { (r"\[", r"\]") } else { ("$", "$") };
                 out.push(open, &item.span);
-                math::emit(body, out);
+                math::emit(body, out, options);
                 out.push(close, &item.span);
             }
 
@@ -89,7 +89,7 @@ fn emit(body: &Markup, out: &mut Emission) {
             } => {
                 out.push(HEADINGS[level - 1], &item.span);
                 out.push("{", &item.span);
-                emit(title, out);
+                emit(title, out, options);
                 out.push("}", &item.span);
                 if let Some(key) = label {
                     out.push(r"\label{", key);
@@ -104,7 +104,7 @@ fn emit(body: &Markup, out: &mut Emission) {
                     r"\emph{"
                 };
                 out.push(mark, &item.span);
-                emit(inner, out);
+                emit(inner, out, options);
                 out.push("}", &item.span);
             }
             Kind::Code(code) => {
@@ -130,7 +130,7 @@ fn emit(body: &Markup, out: &mut Emission) {
                         out.push("]", term);
                     }
                     out.push(" ", &item.span);
-                    emit(&entry.body, out);
+                    emit(&entry.body, out, options);
                 }
                 out.push(&format!(r"\end{{{env}}}"), &item.span);
             }

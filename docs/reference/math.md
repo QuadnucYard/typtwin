@@ -76,6 +76,12 @@ norm uses double bars. Rounding pairs a left floor with a right
 ceiling. Keep a space between a delimiter control word and a following
 letter.
 
+When template macros are enabled, the paired LaTeX forms are `\abs`,
+`\norm`, `\floor`, `\ceil` and `\round`. Each takes one braced argument.
+Supply their definitions in the surrounding template. This option
+selects the macro spelling for both reading and writing. It leaves
+other functions and visible parentheses unchanged.
+
 ## Text inside a formula
 
 A quoted literal and `op` with a quoted argument map to `\text`

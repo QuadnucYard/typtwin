@@ -27,8 +27,13 @@ pub fn check_labels(body: &Markup) -> Result<(), Diagnostic> {
 }
 
 /// Resolve each side independently, starting with an empty document scope.
-pub fn resolve(body: &mut Markup, language: Language) -> Result<(), Diagnostic> {
+pub fn resolve(
+    body: &mut Markup,
+    language: Language,
+    latex_compat: bool,
+) -> Result<(), Diagnostic> {
     Scope {
+        latex_compat,
         language,
         values: BTreeMap::new(),
     }
@@ -37,6 +42,8 @@ pub fn resolve(body: &mut Markup, language: Language) -> Result<(), Diagnostic> 
 
 /// A fragment has one ordered scope. Nested markup can use earlier values.
 struct Scope {
+    /// Reserve names used for optional LaTeX delimiter commands.
+    latex_compat: bool,
     /// Language of the declarations and references being checked.
     language: Language,
     /// Index by Typst name so an encoded command still shadows the built-in.
@@ -124,13 +131,14 @@ impl Scope {
 
     /// Decode the canonical spelling before checking for a duplicate.
     fn declare(&mut self, name: &mut Name, mode: Mode) -> Result<(), Diagnostic> {
-        let binding = names::binding(self.language, name.span.text()).ok_or_else(|| {
-            name.span.error(
-                "E_NAME",
-                "invalid or noncanonical declaration name",
-                "use a reversible name",
-            )
-        })?;
+        let binding = names::binding(self.language, name.span.text(), self.latex_compat)
+            .ok_or_else(|| {
+                name.span.error(
+                    "E_NAME",
+                    "invalid or noncanonical declaration name",
+                    "use a reversible name",
+                )
+            })?;
         // A lone letter is always a literal. Digits and hyphens split
         // bare math identifiers into separate terms.
         if mode == Mode::Formula
@@ -154,7 +162,7 @@ impl Scope {
 
     /// Only earlier declarations in the expected mode can supply a use.
     fn reference(&self, name: &mut Name, mode: Mode) -> Result<(), Diagnostic> {
-        let identity = names::binding(self.language, name.span.text());
+        let identity = names::binding(self.language, name.span.text(), self.latex_compat);
         let Some(decl) = identity.and_then(|b| self.values.get(&b.typst)) else {
             return Err(name.span.error(
                 "E_UNRESOLVED",

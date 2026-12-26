@@ -107,3 +107,33 @@ fn editing_one_definition_keeps_both_uses_symbolic() {
         }
     }
 }
+
+/// Only templates defining all five commands can use compact delimiters.
+#[test]
+fn template_macros_are_optional_and_require_exactly_one_argument() {
+    let options = TranslationOptions {
+        latex_compat: true,
+        ..TranslationOptions::default()
+    };
+    for function in ["abs", "norm", "floor", "ceil", "round"] {
+        let typ = format!("${function}(x)$");
+        let tex = format!(r"$\{function}{{x}}$");
+        for (from, input, expected) in [(Typst, &typ, &tex), (Latex, &tex, &typ)] {
+            let result = translate_fragment_with_options(from, input, options).unwrap();
+            assert_eq!(result.text(), expected);
+            assert!(result.warnings().is_empty());
+        }
+        assert!(translate_fragment(Latex, &tex).is_err());
+    }
+    for input in [
+        r"$\abs$",
+        r"$\norm{}$",
+        r"$\floor{x}{y}$",
+        r"$\left|x\right|$",
+    ] {
+        assert!(
+            translate_fragment_with_options(Latex, input, options).is_err(),
+            "{input}"
+        );
+    }
+}

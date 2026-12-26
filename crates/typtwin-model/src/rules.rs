@@ -36,6 +36,9 @@ pub struct TranslationOptions {
     pub unsupported: UnsupportedPolicy,
     /// Preferred notation in generated Typst.
     pub typst_fraction_style: TypstFractionStyle,
+    /// Pair delimiter functions with one-argument LaTeX template commands.
+    /// The caller supplies those definitions outside the fragment.
+    pub latex_compat: bool,
 }
 
 /// Select the return spelling of each fraction independently.

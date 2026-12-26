@@ -1,9 +1,9 @@
 //! Emit notation from verified term boundaries.
 
-use typtwin_model::{Emission, Language, Math};
+use typtwin_model::{Emission, Language, Math, TranslationOptions};
 
 /// Emit a complete term without consuming adjacent items.
-pub(crate) fn emit(body: &Math, out: &mut Emission) {
+pub(crate) fn emit(body: &Math, out: &mut Emission, options: TranslationOptions) {
     match body {
         Math::Literal(span) if span.text() == "%" => out.push(r"\%", span),
         Math::Literal(span) => out.copy(span),
@@ -24,13 +24,13 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
         } => {
             let (left, right) = fence.pair(Language::Latex);
             if let Some(head) = head {
-                emit(head, out);
+                emit(head, out, options);
             }
             out.push(left, span);
             if *padded {
                 out.push(" ", span);
             }
-            emit(body, out);
+            emit(body, out, options);
             if *padded {
                 out.push(" ", span);
             }
@@ -38,21 +38,21 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
         }
         Math::Fraction(frac) => {
             out.push(r"\frac{", &frac.span);
-            emit(&frac.numerator, out);
+            emit(&frac.numerator, out, options);
             out.push("}{", &frac.span);
-            emit(&frac.denominator, out);
+            emit(&frac.denominator, out, options);
             out.push("}", &frac.span);
         }
         Math::Prime { base, span } => {
-            emit(base, out);
+            emit(base, out, options);
             out.push("'", span);
         }
         Math::Scripts { base, scripts, .. } => {
-            emit(base, out);
+            emit(base, out, options);
             for script in scripts {
                 out.copy(&script.marker);
                 out.push("{", &script.marker);
-                emit(&script.value, out);
+                emit(&script.value, out, options);
                 out.push("}", &script.marker);
             }
         }
@@ -61,7 +61,9 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
             span,
             argument,
         } => {
-            if let Some((open, close)) = super::delimiters::unary_pair(*function) {
+            if !options.latex_compat
+                && let Some((open, close)) = super::delimiters::unary_pair(*function)
+            {
                 out.push(open, span);
                 // The closing letter of a control word must stay separate
                 // from a leading variable inside the fence.
@@ -69,13 +71,13 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
                 {
                     out.push(" ", span);
                 }
-                emit(argument, out);
+                emit(argument, out, options);
                 out.push(close, span);
             } else {
                 out.push(r"\", span);
                 out.push(function.latex(), span);
                 out.push("{", span);
-                emit(argument, out);
+                emit(argument, out, options);
                 out.push("}", span);
             }
         }
@@ -103,19 +105,19 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
                 (r"\begin{aligned}", r"\end{aligned}")
             };
             out.push(open, span);
-            siblings(parts, out);
+            siblings(parts, out, options);
             out.push(close, span);
         }
-        Math::Sequence { parts, .. } => siblings(parts, out),
+        Math::Sequence { parts, .. } => siblings(parts, out, options),
     }
 }
 
 /// End a control word before an adjacent letter without adding whitespace
 /// to the authored expression. Both readers must see two separate terms.
-fn siblings(parts: &[Math], out: &mut Emission) {
+fn siblings(parts: &[Math], out: &mut Emission, options: TranslationOptions) {
     let mut terms = parts.iter().peekable();
     while let Some(term) = terms.next() {
-        emit(term, out);
+        emit(term, out, options);
         if matches!(term, Math::Bare(_) | Math::Symbol { .. } | Math::Use { .. })
             && terms.peek().is_some_and(|next| starts_with_letter(next))
         {

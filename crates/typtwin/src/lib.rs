@@ -65,13 +65,20 @@ fn translate(
     source: &str,
     options: TranslationOptions,
 ) -> Result<FragmentOutput, Diagnostic> {
-    let input = read(from, source, options.unsupported)?;
+    let input = read(from, source, options)?;
     let mut emitted = match from {
-        Language::Typst => latex::write(&input),
+        Language::Typst => latex::write(&input, options),
         Language::Latex => typst::write(&input, options.typst_fraction_style),
     };
-    let target = read(from.other(), &emitted.text, UnsupportedPolicy::Error)
-        .map_err(|e| readback_error(&input, &emitted, &e))?;
+    let target = read(
+        from.other(),
+        &emitted.text,
+        TranslationOptions {
+            unsupported: UnsupportedPolicy::Error,
+            ..options
+        },
+    )
+    .map_err(|e| readback_error(&input, &emitted, &e))?;
     compare(&input, &target)?;
     if from == Language::Typst {
         emitted.warnings.extend(typst::normalizations(
@@ -90,14 +97,18 @@ fn translate(
 }
 
 /// Require a gapless partition of the original snapshot before using it.
-fn read(language: Language, text: &str, policy: UnsupportedPolicy) -> Result<Fragment, Diagnostic> {
+fn read(
+    language: Language,
+    text: &str,
+    options: TranslationOptions,
+) -> Result<Fragment, Diagnostic> {
     let mut fragment = match language {
-        Language::Typst => typst::read_with_policy(text, policy)?,
-        Language::Latex => latex::read_with_policy(text, policy)?,
+        Language::Typst => typst::read_with_policy(text, options.unsupported)?,
+        Language::Latex => latex::read_with_options(text, options)?,
     };
     coverage(&fragment)?;
     typtwin_resolve::check_labels(&fragment.body)?;
-    typtwin_resolve::resolve(&mut fragment.body, language)?;
+    typtwin_resolve::resolve(&mut fragment.body, language, options.latex_compat)?;
     Ok(fragment)
 }
 

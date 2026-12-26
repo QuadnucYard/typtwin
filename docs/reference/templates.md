@@ -18,3 +18,11 @@ Provide the LaTeX commands used by the selected markup, including
 `\autoref` for document references. Check the full build for unresolved
 targets outside the fragment. An unchanged key can still refer to a
 missing label in the surrounding document.
+
+## Delimiter macros
+
+The default [delimiter functions](math.md#delimiter-functions) use
+paired fences. With template compatibility enabled, define `\abs`,
+`\norm`, `\floor`, `\ceil` and `\round` as single-argument commands.
+Keep the same setting when reading LaTeX. This option affects only
+these delimiters. Roots and fractions keep their standard syntax.

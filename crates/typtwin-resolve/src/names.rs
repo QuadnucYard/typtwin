@@ -1,10 +1,10 @@
 //! Canonical, reversible names for standalone declarations.
 
-use typtwin_model::{Binding, Language, reserved_latex};
+use typtwin_model::{Binding, Language, Unary, reserved_latex};
 
 /// Require canonical re-encoding on input. An alternate spelling would
 /// otherwise let the LaTeX reader assign two identities to one Typst name.
-pub(super) fn binding(language: Language, spelling: &str) -> Option<Binding> {
+pub(super) fn binding(language: Language, spelling: &str, latex_compat: bool) -> Option<Binding> {
     let typst = match (language, spelling.strip_prefix("TsfG")) {
         (Language::Latex, Some(code)) => decode(code)?,
         _ => spelling.to_owned(),
@@ -21,6 +21,7 @@ pub(super) fn binding(language: Language, spelling: &str) -> Option<Binding> {
         || typst.len() == 1
         || typst.starts_with("Tsf")
         || reserved_latex(&typst)
+        || (latex_compat && Unary::named(&typst).is_some())
     {
         format!("TsfG{}", encode(&typst))
     } else {
@@ -61,12 +62,15 @@ mod tests {
     #[test]
     fn spelling_is_unique_and_reversible() {
         for name in ["k", "count", "section", "TsfGGL", "a-2", "a2"] {
-            let symbol = binding(Language::Typst, name).unwrap();
-            assert_eq!(binding(Language::Latex, &symbol.latex,), Some(symbol));
+            let symbol = binding(Language::Typst, name, false).unwrap();
+            assert_eq!(binding(Language::Latex, &symbol.latex, false), Some(symbol));
         }
-        assert_eq!(binding(Language::Typst, "k").unwrap().latex, "TsfGGL");
+        assert_eq!(
+            binding(Language::Typst, "k", false).unwrap().latex,
+            "TsfGGL"
+        );
         for bad in ["k", "section", "TsfG", "TsfGZ", "TsfGG", "TsfGGBGC"] {
-            assert!(binding(Language::Latex, bad).is_none(), "{bad}");
+            assert!(binding(Language::Latex, bad, false).is_none(), "{bad}");
         }
     }
 }

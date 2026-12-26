@@ -1,6 +1,6 @@
 //! Distinguish visible fences from paired delimiters representing unary calls.
 
-use typtwin_model::{Diagnostic, Fence, Language, Math, Span, Unary};
+use typtwin_model::{Diagnostic, Fence, Language, Math, Span, TranslationOptions, Unary};
 
 use super::sequence;
 use crate::syntax::{Element, Syntax, locate};
@@ -13,6 +13,7 @@ pub(super) fn parenthesized(
     head: Option<Box<Math>>,
     nodes: &mut &[Element],
     depth: usize,
+    options: TranslationOptions,
 ) -> Result<Math, Diagnostic> {
     let fence = match open.text() {
         "(" => Fence::Round,
@@ -33,7 +34,7 @@ pub(super) fn parenthesized(
                     }
                     inner => (inner, false),
                 };
-                let body = sequence(source, contents, open.range().end, depth)?;
+                let body = sequence(source, contents, open.range().end, depth, options)?;
                 let span = head
                     .as_deref()
                     .map_or(open, Math::span)
@@ -69,7 +70,12 @@ pub(super) fn unary_pair(function: Unary) -> Option<(&'static str, &'static str)
 
 /// Consume only paired, nonempty bodies. A control word delimiter needs
 /// a separator exactly when the next token starts with a letter.
-pub(super) fn delimited(source: &Span, node: &Element, depth: usize) -> Result<Math, Diagnostic> {
+pub(super) fn delimited(
+    source: &Span,
+    node: &Element,
+    depth: usize,
+    options: TranslationOptions,
+) -> Result<Math, Diagnostic> {
     let span = locate(source, node);
     let children: Vec<_> = node
         .as_node()
@@ -110,6 +116,6 @@ pub(super) fn delimited(source: &Span, node: &Element, depth: usize) -> Result<M
     Ok(Math::Unary {
         span,
         function,
-        argument: Box::new(sequence(source, body, open.range().end, depth)?),
+        argument: Box::new(sequence(source, body, open.range().end, depth, options)?),
     })
 }

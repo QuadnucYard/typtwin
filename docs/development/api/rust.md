@@ -14,3 +14,8 @@ and retain the original input.
 Set `TranslationOptions::typst_fraction_style` to select `Auto`, `Frac`
 or `Slash`. The same policy controls the [return spelling](../../reference/math.md#fractions)
 when translating an authored Typst formula.
+
+Set `TranslationOptions::latex_compat` to `true` only when the template
+supplies the [delimiter macros](../../reference/math.md#delimiter-functions).
+That choice applies to the entire fragment and to verification. The
+generated source is always read with `UnsupportedPolicy::Error`.

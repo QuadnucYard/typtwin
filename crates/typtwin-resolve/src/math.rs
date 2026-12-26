@@ -53,7 +53,7 @@ impl Scope {
                 // The same TeX command syntax can denote either value.
                 // Consult the declaration before choosing Typst notation.
                 if self.language == Language::Latex
-                    && super::names::binding(self.language, name.span.text())
+                    && super::names::binding(self.language, name.span.text(), self.latex_compat)
                         .and_then(|b| self.values.get(&b.typst))
                         .is_some_and(|d| d.mode == Mode::Formula)
                 {

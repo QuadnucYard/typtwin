@@ -79,6 +79,7 @@ fn reply<S: Serializer>(
         _ => return Err(S::Error::custom("expected auto, frac or slash")),
     };
     let options = TranslationOptions {
+        latex_compat: false,
         typst_fraction_style,
         unsupported: if drop_unsupported {
             UnsupportedPolicy::Drop
