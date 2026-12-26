@@ -194,11 +194,17 @@ fn math(input: &Math, target: &Math, owner: &Span) -> Result<(), Diagnostic> {
             )?;
         }
         (
-            Math::Root { argument: left, .. },
-            Math::Root {
-                argument: right, ..
+            Math::Unary {
+                function: x,
+                argument: left,
+                ..
             },
-        ) => math(left, right, left.span())?,
+            Math::Unary {
+                function: y,
+                argument: right,
+                ..
+            },
+        ) if x == y => math(left, right, left.span())?,
         _ => return Err(changed(owner)),
     }
     Ok(())

@@ -1,6 +1,6 @@
 //! Mathematical notation retained across both surface syntaxes.
 
-use crate::{Diagnostic, Language, Span, Symbol};
+use crate::{Diagnostic, Language, Span, Symbol, Unary};
 
 /// Bound recursive argument parsing before building a tree that has to
 /// be resolved, emitted, compared and dropped on the caller's stack.
@@ -128,8 +128,10 @@ pub enum Math {
         /// At least two ordered math items.
         parts: Vec<Math>,
     },
-    /// A square root with one radicand.
-    Root {
+    /// A known function with exactly one complete argument.
+    Unary {
+        /// Meaning independent of the delimiter spelling.
+        function: Unary,
         /// Entire call, including parentheses or braces.
         span: Span,
         /// Complete input to the function.
@@ -235,7 +237,7 @@ impl Math {
             | Self::Symbol { span, .. }
             | Self::Delimited { span, .. }
             | Self::Scripts { span, .. }
-            | Self::Root { span, .. }
+            | Self::Unary { span, .. }
             | Self::Quoted { span, .. }
             | Self::Grid { span, .. }
             | Self::Break(span) => span,

@@ -2,6 +2,58 @@
 
 use crate::Language;
 
+/// Functions with one math argument. The name also identifies the
+/// Typst binding that could shadow the built-in.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Unary {
+    /// Calligraphic alphabet.
+    Cal,
+    /// Blackboard bold alphabet.
+    Blackboard,
+    /// Circumflex accent.
+    Hat,
+    /// Tilde accent.
+    Tilde,
+    /// Principal square root.
+    Sqrt,
+}
+
+impl Unary {
+    /// Supported names, used in both directions.
+    pub const ALL: [Self; 5] = [
+        Self::Cal,
+        Self::Blackboard,
+        Self::Hat,
+        Self::Tilde,
+        Self::Sqrt,
+    ];
+
+    /// The built-in spelling, with no call delimiters.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Cal => "cal",
+            Self::Blackboard => "bb",
+            Self::Hat => "hat",
+            Self::Tilde => "tilde",
+            Self::Sqrt => "sqrt",
+        }
+    }
+
+    /// Control word for a braced argument in LaTeX.
+    pub fn latex(self) -> &'static str {
+        match self {
+            Self::Cal => "mathcal",
+            Self::Blackboard => "mathbb",
+            _ => self.name(),
+        }
+    }
+
+    /// Match an entire case-sensitive identifier.
+    pub fn named(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|f| f.name() == name)
+    }
+}
+
 /// A built-in symbol or operator with a unique spelling in each language.
 /// Its LaTeX name excludes the control word's initial backslash.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -48,8 +48,14 @@ pub(crate) fn emit(body: &Math, out: &mut Emission) {
                 out.push("}", &script.marker);
             }
         }
-        Math::Root { span, argument } => {
-            out.push(r"\sqrt{", span);
+        Math::Unary {
+            function,
+            span,
+            argument,
+        } => {
+            out.push(r"\", span);
+            out.push(function.latex(), span);
+            out.push("{", span);
             emit(argument, out);
             out.push("}", span);
         }

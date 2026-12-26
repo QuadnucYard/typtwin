@@ -58,6 +58,12 @@ covers braced arguments. Other valid TeX script spellings are deferred.
 `sqrt` pairs with `\sqrt`. The radicand is a complete math argument
 and can contain scripts and fractions.
 
+## Alphabets and accents
+
+`cal` and `bb` select `\mathcal` and `\mathbb`. The accents `hat` and
+`tilde` use the same names in LaTeX. Each takes a single complete
+argument. Nesting order survives conversion.
+
 ## Text inside a formula
 
 A quoted literal and `op` with a quoted argument map to `\text`

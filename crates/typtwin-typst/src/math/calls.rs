@@ -1,7 +1,9 @@
 //! Read named calls and keep each argument within its own delimiters.
 
 use typst_syntax::ast::MathCall;
-use typtwin_model::{Diagnostic, Fence, Fraction, FractionNotation, Language, Math, Span, Symbol};
+use typtwin_model::{
+    Diagnostic, Fence, Fraction, FractionNotation, Language, Math, Span, Symbol, Unary,
+};
 
 use super::{implicit_call, sequence};
 use crate::syntax::{Node, Syntax, locate};
@@ -52,6 +54,7 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
         }
         return Math::quoted(span, locate(source, arg), true);
     }
+    let unary = Unary::named(function.text());
     let count = typed.args().arg_items().count();
     let (arity, message, help) = match function.text() {
         "sqrt" => (
@@ -64,6 +67,11 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
             "expected two fraction arguments",
             "supply a numerator and denominator",
         ),
+        _ if unary.is_some() => (
+            1,
+            "expected one math argument",
+            "supply one complete argument",
+        ),
         _ => return Err(function.unsupported()),
     };
     if count != arity || tokens.iter().any(|t| t.is_empty()) {
@@ -74,12 +82,14 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
             .unwrap_or(args);
         return Err(source.at(at.offset()).error("E_ARITY", message, help));
     }
-    if function.text() == "sqrt" {
-        return Ok(Math::Root {
+    if let Some(function) = unary {
+        return Ok(Math::Unary {
+            function,
             span,
             argument: Box::new(operand(source, inner, depth)?),
         });
     }
+
     // Only a comma at this call's depth separates the operands.
     let Some(comma) = inner.iter().position(|t| t.kind() == Syntax::Comma) else {
         return Err(unsupported());

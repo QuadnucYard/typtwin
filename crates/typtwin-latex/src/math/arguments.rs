@@ -1,6 +1,6 @@
 //! Read complete braced math arguments at their own depth.
 
-use typtwin_model::{Diagnostic, Fraction, MAX_MATH_DEPTH, Math, Script, Span};
+use typtwin_model::{Diagnostic, Fraction, MAX_MATH_DEPTH, Math, Script, Span, Unary};
 
 use super::sequence;
 use crate::syntax::{Element, Syntax, argument, locate};
@@ -17,12 +17,16 @@ pub(super) fn call(
         let (group, _) = argument(source, nodes, name.range().end)?;
         return Math::quoted(name.through(&group), group, name.text() == r"\operatorname");
     }
-    if depth == MAX_MATH_DEPTH || !matches!(name.text(), r"\frac" | r"\sqrt") {
+    let unary = Unary::ALL
+        .into_iter()
+        .find(|f| name.text().strip_prefix('\\') == Some(f.latex()));
+    if depth == MAX_MATH_DEPTH || (name.text() != r"\frac" && unary.is_none()) {
         return Err(name.unsupported());
     }
     let (group, first) = operand(source, nodes, name.range().end, depth + 1)?;
-    if name.text() == r"\sqrt" {
-        return Ok(Math::Root {
+    if let Some(function) = unary {
+        return Ok(Math::Unary {
+            function,
             span: name.through(&group),
             argument: Box::new(first),
         });

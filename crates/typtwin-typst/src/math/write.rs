@@ -57,8 +57,13 @@ fn emit_term(body: &Math, out: &mut Emission, style: TypstFractionStyle, next: O
                 emit_operand(&script.value, grouped, None, out, style);
             }
         }
-        Math::Root { span, argument } => {
-            out.push("sqrt(", span);
+        Math::Unary {
+            function,
+            span,
+            argument,
+        } => {
+            out.push(function.name(), span);
+            out.push("(", span);
             emit(argument, out, style);
             out.push(")", span);
         }

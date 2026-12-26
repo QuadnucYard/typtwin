@@ -43,7 +43,7 @@ fn leading(term: &Math, style: TypstFractionStyle) -> Option<char> {
         Math::Symbol { symbol, .. } => symbol.typst.chars().next(),
         Math::Delimited { head, .. } => head.as_deref().map_or(Some('('), |h| leading(h, style)),
         Math::Scripts { base, .. } => leading(base, style),
-        Math::Root { .. } => Some('s'),
+        Math::Unary { function, .. } => function.name().chars().next(),
         Math::Fraction(frac) => match fraction(frac, style, None) {
             FractionNotation::Call => Some('f'),
             FractionNotation::Slash { left: true, .. } => Some('('),
