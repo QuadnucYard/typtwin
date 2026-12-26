@@ -263,6 +263,43 @@ fn refuse_linked_counterparts_and_export_parents() {
     assert!(!root.join("typst/copy").exists());
 }
 
+/// Registrations describe external bodies without adding them to either export.
+#[test]
+fn export_captions_and_shared_helpers_without_external_bodies() {
+    exports("plates", &["symbols", "parts/chart", "parts/data"]);
+}
+
+#[test]
+fn a_mismatched_float_or_helper_blocks_the_batch() {
+    let dir = fixture("plates");
+    let root = dir.path();
+    let path = root.join("typst/parts/data.typ");
+    let text = fs::read_to_string(&path).unwrap();
+    fs::write(path, text.replace("levels.typ", "ghost.typ")).unwrap();
+    let failure = preview(root, "typst", 2);
+    assert!(failure.contains("E_TARGET") && failure.contains("typst/parts/data.typ"));
+    convert(
+        root,
+        &[
+            "--config",
+            "typtwin.toml",
+            "--from",
+            "typst",
+            "--out",
+            "out",
+        ],
+        b"",
+        2,
+    );
+    assert!(!root.join("out").exists());
+
+    let path = root.join("latex/symbols.tex");
+    let text = fs::read_to_string(&path).unwrap();
+    fs::write(path, text.replace("TagWord", "Missing")).unwrap();
+    let failure = preview(root, "latex", 2);
+    assert!(failure.contains("latex/symbols.tex") && failure.contains("Missing"));
+}
+
 /// A new empty counterpart has no line diff, so its headers carry the change.
 #[test]
 fn distinguish_an_absent_counterpart_from_an_empty_file() {

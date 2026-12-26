@@ -78,3 +78,8 @@ Run `cargo test --locked -p typtwin-cli --test cli -- projects`.
 Preview tests compare filesystem contents before and after the command.
 Export checks compare the complete destination with selected counterparts
 and make sure unselected main files stay out of the result.
+
+The plates fixture links a figure and a table through their captions.
+One external body is absent per tree and the other lies outside the
+supported syntax. The checks cover a shared helper, a derived formula
+and the exact owner of each caption reference.

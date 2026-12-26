@@ -83,3 +83,25 @@ fn shared_depth_edit_is_local_in_both_directions() {
         }
     }
 }
+
+/// The include paths are opaque. The labels belong to the editable wrappers.
+#[test]
+fn captions_can_reference_another_selected_float() {
+    paired("plates");
+    for from in [Language::Typst, Language::Latex] {
+        let (project, source) = inputs("plates", from);
+        let paths: Vec<_> = project.paths(from).collect();
+        let batch = project.translate(from, &source).unwrap();
+        let expected = [(1, "coast", 1), (1, "levels", 2), (2, "coast", 1)];
+        assert_eq!(batch.references().len(), expected.len());
+        for (site, (file, key, owner)) in batch.references().iter().zip(expected) {
+            assert_eq!(&source[paths[file]][site.range.clone()], key);
+            let Target::Label { path, range } = &site.target else {
+                panic!("unresolved {key}")
+            };
+            assert_eq!(site.path, paths[file]);
+            assert_eq!(path, paths[owner]);
+            assert_eq!(&source[path][range.clone()], key);
+        }
+    }
+}

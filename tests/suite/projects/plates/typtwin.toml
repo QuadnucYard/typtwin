@@ -1,0 +1,31 @@
+version = 1
+typst_root = "typst"
+latex_root = "latex"
+definitions = ["symbols"]
+fragments = ["parts/chart", "parts/data"]
+
+[[template]]
+source = '#let tag(s) = smallcaps(s)'
+latex = "TagWord"
+text = true
+
+[[template]]
+source = '#let glow(x) = $hat(#x)$'
+latex = "GlowMark"
+
+[[math_function]]
+typst = "glow"
+latex = "GlowMark"
+arity = 1
+
+[[float]]
+typst = "../art/coast.typ"
+latex = "images/coast.tex"
+kind = "figure"
+scope = "parent"
+
+[[float]]
+typst = "../art/levels.typ"
+latex = "tables/levels.tex"
+kind = "table"
+explicit_kind = true
