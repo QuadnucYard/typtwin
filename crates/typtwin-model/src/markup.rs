@@ -118,6 +118,13 @@ pub enum Kind {
     Code(String),
     /// Consecutive items of the same kind.
     List(ListKind, Vec<ListItem>),
+    /// Literal relative image path and optional integer percentage width.
+    Image {
+        /// No traversal or TeX-active path components.
+        path: Span,
+        /// Percentage of the current line width.
+        width: Option<u8>,
+    },
     /// Literal key, possibly owned by another document.
     Reference(Span),
 }

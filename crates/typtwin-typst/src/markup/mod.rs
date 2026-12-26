@@ -1,6 +1,7 @@
 //! Read inline and block markup at concrete source boundaries.
 
 mod comments;
+mod images;
 mod write;
 
 use typst_syntax::ast::Heading;
@@ -40,15 +41,22 @@ pub(super) fn read(
                 let expr = nodes.next().ok_or_else(|| span.unsupported())?;
                 // The hash alone cannot delimit the expression. Refuse parser recovery
                 // and keep the keyword location for the default blocking diagnostic.
-                if policy == UnsupportedPolicy::Error
-                    || expr.is_empty()
+                if expr.is_empty()
                     || !expr.get().errors_and_warnings().0.is_empty()
                     || expr.offset() != span.range().end
                 {
                     return Err(statement_start(source, &span, &expr).unsupported());
                 }
-                span = span.through(&locate(source, &expr));
-                Kind::Omitted
+                let token = locate(source, &expr);
+                let kind = match expr.kind() {
+                    Syntax::FuncCall if token.text().starts_with("image(") => {
+                        images::image(source, &expr)?
+                    }
+                    _ if policy == UnsupportedPolicy::Drop => Kind::Omitted,
+                    _ => return Err(statement_start(source, &span, &expr).unsupported()),
+                };
+                span = span.through(&token);
+                kind
             }
             Syntax::Link if policy == UnsupportedPolicy::Drop => Kind::Omitted,
             Syntax::Shorthand if span.text() == "~" => Kind::NonbreakingSpace,

@@ -23,6 +23,21 @@ fn emit(body: &Markup, out: &mut Emission) {
                 out.push(close, &item.span);
             }
 
+            Kind::Image { path, width } => {
+                out.push(r"\includegraphics", &item.span);
+                if let Some(percent) = width {
+                    out.push(
+                        &format!(
+                            r"[width={}\linewidth]",
+                            super::images::image_width(*percent)
+                        ),
+                        &item.span,
+                    );
+                }
+                out.push("{", &item.span);
+                out.copy(path);
+                out.push("}", &item.span);
+            }
             Kind::Text => out.copy(&item.span),
             Kind::Omitted => out.omit(&item.span),
             Kind::NonbreakingSpace => out.push("~", &item.span),

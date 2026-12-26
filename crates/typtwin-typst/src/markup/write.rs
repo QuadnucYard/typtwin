@@ -40,6 +40,15 @@ fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
                 out.push(close, &item.span);
             }
 
+            Kind::Image { path, width } => {
+                out.push("#image(\"", &item.span);
+                out.copy(path);
+                out.push("\"", &item.span);
+                if let Some(width) = width {
+                    out.push(&format!(", width: {width}%"), &item.span);
+                }
+                out.push(")", &item.span);
+            }
             Kind::Text => out.copy(&item.span),
             Kind::Omitted => out.omit(&item.span),
             Kind::NonbreakingSpace => out.push("~", &item.span),

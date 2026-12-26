@@ -1,0 +1,7 @@
+% --- images-tex exact no-eol ---
+\includegraphics{art/sample.pdf} \includegraphics[width=0.5\linewidth]{missing.jpg}
+% Typst:
+% | #image("art/sample.pdf") #image("missing.jpg", width: 50%)
+% --- path-traversal no-eol ---
+% Error: E_UNSUPPORTED @ "../sample.png"
+\includegraphics{../sample.png}

@@ -51,3 +51,13 @@ Plus markers select `enumerate` with consecutive automatic numbers.
 A slash marker introduces a term followed by a colon and a space.
 Its `description` item uses a bracketed label. Use letters, digits,
 spaces and hyphens for literal terms.
+
+## Images
+
+A literal `#image` call pairs with `\includegraphics`. The source keeps
+the relative path. Conversion never opens or copies the image. Use
+slash-separated names containing ASCII letters, digits, underscores
+or hyphens with a `.png`, `.jpg`, `.jpeg` or `.pdf` extension.
+
+An optional integer `width` from 1% to 100% maps to the corresponding
+fraction of `\linewidth`. Omit it on both sides for natural size.

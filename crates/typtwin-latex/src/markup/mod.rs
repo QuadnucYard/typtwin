@@ -1,5 +1,6 @@
 //! Read commands only when their argument boundaries are known.
 
+mod images;
 mod lists;
 mod literal;
 mod write;
@@ -46,6 +47,9 @@ pub(super) fn read(
                     span: span.through(&group),
                     kind: Kind::Omitted,
                 });
+            }
+            Syntax::ItemCmd if span.text() == r"\includegraphics" => {
+                body.0.push(images::image(source, span, &mut nodes)?)
             }
             Syntax::TokenComment if top && span.text().starts_with("%|") => {
                 literal::block(source, span, &mut nodes, &mut body)?;

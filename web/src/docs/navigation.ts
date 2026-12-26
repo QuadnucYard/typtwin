@@ -16,6 +16,7 @@ export const sections = [
       "reference/markup.md",
       "reference/math.md",
       "reference/symbols.md",
+      "reference/templates.md",
       "reference/round-trip.md",
       "reference/diagnostics.md",
       "reference/cli.md",

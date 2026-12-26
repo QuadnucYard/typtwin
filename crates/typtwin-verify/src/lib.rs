@@ -53,6 +53,8 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
                     body: target,
                 },
             ) if display == other => math(body, target, &a.span)?,
+            (Kind::Image { path: x, width: a }, Kind::Image { path: y, width: b })
+                if x.text() == y.text() && a == b => {}
             (Kind::Text, Kind::Text) => {
                 let mut remaining = b
                     .span

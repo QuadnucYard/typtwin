@@ -1,0 +1,20 @@
+# Templates and external files
+
+The main document supplies layout, package imports and asset search
+paths. The converter handles editable fragments without loading a
+preamble or executing template code.
+
+## Images
+
+The LaTeX template must provide `\includegraphics`. Check the relative
+[image path](markup.md#images) in both build environments. A percentage
+width becomes a fraction of `\linewidth`, so the surrounding column
+or container determines the displayed size. Conversion neither opens
+the image nor checks whether the file exists.
+
+## Document references
+
+Provide the LaTeX commands used by the selected markup, including
+`\autoref` for document references. Check the full build for unresolved
+targets outside the fragment. An unchanged key can still refer to a
+missing label in the surrounding document.

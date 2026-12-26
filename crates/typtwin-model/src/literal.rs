@@ -2,6 +2,28 @@
 
 use crate::{Diagnostic, Span};
 impl Span {
+    /// Validate the literal target of an image command without file access.
+    pub fn image_path(&self) -> Result<Self, Diagnostic> {
+        if !matches!(self.text().as_bytes(), [b'"', .., b'"'] | [b'{', .., b'}']) {
+            return Err(self.unsupported());
+        }
+        let path = self
+            .slice(self.range().start + 1..self.range().end.saturating_sub(1))
+            .ok_or_else(|| self.unsupported())?;
+        let Some((stem, "png" | "jpg" | "jpeg" | "pdf")) = path.text().rsplit_once('.') else {
+            return Err(path.unsupported());
+        };
+        if stem.split('/').any(|p| {
+            p.is_empty()
+                || !p
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        }) {
+            return Err(path.unsupported());
+        }
+        Ok(path)
+    }
+
     /// Extract a literal key from `<...>` or `{...}`. Report malformed
     /// delimiters at the token and invalid keys at the enclosed text.
     pub fn label_key(&self) -> Result<Self, Diagnostic> {
