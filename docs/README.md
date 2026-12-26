@@ -2,8 +2,10 @@
 
 ## Guides
 
+- [Getting started](guide/getting-started.md)
 - [Convert in the browser](guide/playground.md)
 - [Converting files](guide/converting-files.md)
+- [Customize conversion](guide/customizing-conversion.md)
 
 ## Reference
 
@@ -16,7 +18,13 @@
 
 ## Development
 
+- [Developer guide](development/README.md)
+- [Contributing](development/contributing.md)
 - [Using the library](development/api/rust.md)
 - [Browser API](development/api/wasm.md)
 - [Architecture](development/architecture/overview.md)
+- [Source model](development/architecture/source-model.md)
+- [Translation pipeline](development/architecture/translation.md)
+- [Resolution and identity](development/architecture/resolution.md)
+- [Verification](development/architecture/verification.md)
 - [Testing](development/testing.md)

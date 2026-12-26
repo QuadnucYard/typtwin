@@ -3,7 +3,12 @@
 export const sections = [
   {
     label: "Guides",
-    files: ["guide/playground.md", "guide/converting-files.md"],
+    files: [
+      "guide/getting-started.md",
+      "guide/playground.md",
+      "guide/converting-files.md",
+      "guide/customizing-conversion.md",
+    ],
   },
   {
     label: "Reference",
@@ -19,9 +24,15 @@ export const sections = [
   {
     label: "Development",
     files: [
+      "development/README.md",
+      "development/contributing.md",
       "development/api/rust.md",
       "development/api/wasm.md",
       "development/architecture/overview.md",
+      "development/architecture/source-model.md",
+      "development/architecture/translation.md",
+      "development/architecture/resolution.md",
+      "development/architecture/verification.md",
       "development/testing.md",
     ],
   },
