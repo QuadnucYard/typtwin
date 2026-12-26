@@ -137,3 +137,17 @@ fn template_macros_are_optional_and_require_exactly_one_argument() {
         );
     }
 }
+
+/// Omission cannot change the set of names visible to the remaining text.
+#[test]
+fn imports_block_output_even_in_drop_mode() {
+    let options = TranslationOptions {
+        unsupported: UnsupportedPolicy::Drop,
+        ..TranslationOptions::default()
+    };
+    let errors =
+        translate_fragment_with_options(Typst, "π\n#import \"names.typ\": *\n$sum$", options)
+            .unwrap_err();
+    assert_eq!(errors[0].code, "E_IMPORT");
+    assert_eq!(errors[0].primary.text(), "#import");
+}

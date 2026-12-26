@@ -41,6 +41,16 @@ pub(super) fn read(
             }
             Syntax::Hash => {
                 let expr = nodes.next().ok_or_else(|| span.unsupported())?;
+                // Even when loss is permitted, an import can change the
+                // meaning of every later name. A fragment has no source
+                // of truth for those bindings.
+                if expr.kind() == Syntax::ModuleImport {
+                    return Err(statement_start(source, &span, &expr).error(
+                        "E_IMPORT",
+                        "an import needs an external scope",
+                        "keep imports outside the standalone fragment",
+                    ));
+                }
                 // The hash alone cannot delimit the expression. Refuse parser recovery
                 // and keep the keyword location for the default blocking diagnostic.
                 if expr.is_empty()

@@ -16,3 +16,8 @@ After
 // | Before
 // |
 // | After
+
+// --- standalone-import no-eol ---
+// Error: E_IMPORT @ "#import"
+#import "names.typ": *
+$#limit$

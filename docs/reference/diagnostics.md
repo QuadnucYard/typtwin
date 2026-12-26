@@ -17,6 +17,10 @@ the entire result.
 
 `E_AMBIGUOUS` marks the second occurrence of a heading label.
 
+`E_IMPORT` marks an import in standalone input. The converter never
+opens a second file to determine the names in scope. Dropping the
+import could change the meaning of later expressions.
+
 `E_NAME` identifies an invalid or noncanonical declaration name.
 `E_UNRESOLVED` marks a use without a visible declaration. For
 `E_NAME_COLLISION`, the primary range points to the conflict and the

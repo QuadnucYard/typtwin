@@ -62,3 +62,7 @@ $#(rate)x$
 // LaTeX:
 // | \newcommand{\rate}{\ensuremath{007}}
 // | $\rate{}x$
+// --- import-without-project ---
+// Error: E_IMPORT
+#import "../defs.typ": *
+$#k$
