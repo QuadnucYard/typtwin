@@ -37,3 +37,15 @@ one owner is in the same section.
 `Batch::references` also reports declared citations and external
 keys. A key without an owner in the selection stays external. This
 keeps references to the main document editable without scanning it.
+
+## Preview
+
+The CLI resolves both roots relative to the manifest. It rejects
+linked components and compares open file identities to detect two
+selected paths to the same physical file. Existing counterparts
+receive the same checks.
+
+After verifying the inputs, preview accumulates a unified diff in
+memory. It releases the diff only after the last counterpart has
+been read. A missing empty file needs addition headers even though
+there are no lines to compare.

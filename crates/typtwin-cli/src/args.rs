@@ -9,18 +9,21 @@ use typtwin::{Language, TypstFractionStyle};
 #[derive(Parser)]
 #[command(name = "typtwin", version, about = env!("CARGO_PKG_DESCRIPTION"))]
 pub(crate) enum Cli {
-    /// Convert an editable fragment between Typst and LaTeX.
+    /// Translate a fragment or preview a configured project.
     Convert(Convert),
 }
 
 /// Select a source independently of the destination.
 #[derive(Args)]
 pub(crate) struct Convert {
-    /// Read a UTF-8 file, or use stdin if omitted or set to "-".
+    /// Read a UTF-8 file or use "-" for standard input.
     pub file: Option<PathBuf>,
     /// Select the source language. Required for stdin and unknown extensions.
     #[arg(long, value_enum)]
     pub from: Option<Source>,
+    /// Preview selected files from a manifest instead of reading a fragment.
+    #[arg(long, value_name="MANIFEST", requires="from", conflicts_with_all=["file","output","latex_compat","unsupported","typst_fraction_style"])]
+    pub config: Option<PathBuf>,
     /// Write a new file. Omit this option or use "-" for stdout.
     #[arg(short, long, visible_alias = "out", value_name = "FILE")]
     pub output: Option<PathBuf>,

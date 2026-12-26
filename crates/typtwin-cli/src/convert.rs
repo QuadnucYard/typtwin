@@ -5,14 +5,42 @@ use std::{io, path::Path};
 use typtwin::{Language, TranslationOptions, UnsupportedPolicy, translate_fragment_with_options};
 
 use crate::{
-    args::{Convert, Unsupported},
+    args::{Convert, FractionStyle, Unsupported},
     diagnostic::{Failure, warnings},
-    input, output,
+    input, output, project,
 };
 
 /// Convert a single input, keeping diagnostics separate from translated bytes.
 pub(crate) fn run(args: Convert) -> Result<(), Failure> {
     let requested = args.from.map(Language::from);
+    // An explicit manifest wins over unrelated pipe input. Without one,
+    // preserve existing file and pipe invocations, including an empty pipe.
+    let default = Path::new("typtwin.toml");
+    let mut config = args.config.as_deref();
+    if args.file.is_none()
+        && config.is_none()
+        && requested.is_some()
+        && !input::redirected()?
+        && default
+            .try_exists()
+            .map_err(|err| Failure::io(default, err))?
+    {
+        config = Some(default);
+    }
+    if let Some(config) = config {
+        if args.latex_compat
+            || !matches!(args.unsupported, Unsupported::Error)
+            || !matches!(args.typst_fraction_style, FractionStyle::Auto)
+            || args.output.is_some()
+        {
+            return Err(Failure::invalid(
+                "use manifest settings for project previews",
+            ));
+        }
+        let from =
+            requested.ok_or_else(|| Failure::invalid("project conversion requires --from"))?;
+        return project::run(config, from);
+    }
     let (path, from, text) = match args.file.as_deref() {
         Some(path) if path != Path::new("-") => {
             let from = language(path, requested)?;
@@ -34,7 +62,7 @@ pub(crate) fn run(args: Convert) -> Result<(), Failure> {
         },
     };
     let output = translate_fragment_with_options(from, &text, options)
-        .map_err(|errors| Failure::diagnostics(path, &text, &errors))?;
+        .map_err(|errors| Failure::diagnostics(&errors, |_| (path.to_owned(), &text)))?;
     warnings(path, &text, output.warnings())?;
     output::write(args.output.as_deref(), output.text().as_bytes())
 }

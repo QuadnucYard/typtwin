@@ -2,10 +2,11 @@
 
 use std::{
     borrow::Cow,
+    collections::BTreeMap,
     fmt::Display,
     io::{self, IsTerminal},
     ops::Range,
-    path::Path,
+    path::{Path, PathBuf},
     process::ExitCode,
     sync::LazyLock,
 };
@@ -82,11 +83,14 @@ impl Failure {
         }
     }
 
-    /// Anchor library failures to the same snapshot that was parsed.
-    pub fn diagnostics(path: &Path, text: &str, errors: &[Diagnostic]) -> Self {
+    /// Resolve each library path against the inputs of the failed operation.
+    pub fn diagnostics<'a>(
+        errors: &[Diagnostic],
+        source: impl Fn(Option<&str>) -> (PathBuf, &'a str),
+    ) -> Self {
         Self {
             status: ExitCode::from(2),
-            reports: render(path, text, errors),
+            reports: render(errors, source),
         }
     }
 
@@ -97,33 +101,49 @@ impl Failure {
     }
 }
 
-/// Report warnings before releasing any translation, including intentional loss.
+/// Report normalizations before releasing any translated bytes to stdout.
 pub(crate) fn warnings(path: &Path, text: &str, warnings: &[Diagnostic]) -> Result<(), Failure> {
     if warnings.is_empty() {
         return Ok(());
     }
     STDERR
-        .print(&render(path, text, warnings))
+        .print(&render(warnings, |_| (path.to_owned(), text)))
         .map_err(|error| Failure::io(Path::new("<stderr>"), error))
 }
 
-/// Render every label against the original fragment before dropping its buffer.
-fn render(path: &Path, text: &str, diagnostics: &[Diagnostic]) -> Buffer {
+/// A missing primary path means the standalone input or manifest. A missing
+/// related path means the first declaration belongs to the primary file.
+fn render<'a>(
+    diagnostics: &[Diagnostic],
+    source: impl Fn(Option<&str>) -> (PathBuf, &'a str),
+) -> Buffer {
     let mut reports = STDERR.buffer();
     let mut files = SimpleFiles::new();
-    let file = files.add(single_line(path.display()), display_source(text));
+    // Many missing inputs can point to one manifest. Index each buffer once.
+    let mut ids = BTreeMap::new();
     for diagnostic in diagnostics {
+        let mut file_id = |path| {
+            *ids.entry(path).or_insert_with(|| {
+                let (name, text) = source(path);
+                files.add(single_line(name.display()), display_source(text))
+            })
+        };
+        let primary = file_id(diagnostic.path.as_deref());
         let mut report = match diagnostic.severity {
             Severity::Error => Report::error(),
             Severity::Warning => Report::warning(),
         }
         .with_code(diagnostic.code)
         .with_message(diagnostic.message)
-        .with_label(Label::primary(file, display_range(&diagnostic.primary)))
+        .with_label(Label::primary(primary, display_range(&diagnostic.primary)))
         .with_note(format!("help: {}", diagnostic.help));
         if let Some(related) = &diagnostic.related {
+            let previous = related
+                .path
+                .as_deref()
+                .map_or(primary, |path| file_id(Some(path)));
             report = report.with_label(
-                Label::secondary(file, display_range(&related.span))
+                Label::secondary(previous, display_range(&related.span))
                     .with_message("first declared here"),
             );
         }

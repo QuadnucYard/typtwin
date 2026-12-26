@@ -5,6 +5,7 @@ mod convert;
 mod diagnostic;
 mod input;
 mod output;
+mod project;
 
 use std::process::ExitCode;
 
