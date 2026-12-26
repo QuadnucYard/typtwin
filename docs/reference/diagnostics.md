@@ -29,3 +29,7 @@ value used in the wrong context or a citation in a standalone fragment.
 
 `W_CANONICAL` locates a spelling that changes on return while preserving
 the structure of the input.
+
+## Project diagnostics
+
+`E_CONFIG` marks an invalid setting in the manifest.

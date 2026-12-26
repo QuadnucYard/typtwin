@@ -5,6 +5,7 @@ members = [
     "crates/typtwin-cli",
     "crates/typtwin-latex",
     "crates/typtwin-model",
+    "crates/typtwin-project",
     "crates/typtwin-resolve",
     "crates/typtwin-typst",
     "crates/typtwin-verify",
@@ -23,6 +24,7 @@ publish = false
 typtwin = { path = "crates/typtwin" }
 typtwin-latex = { path = "crates/typtwin-latex" }
 typtwin-model = { path = "crates/typtwin-model" }
+typtwin-project = { path = "crates/typtwin-project" }
 typtwin-resolve = { path = "crates/typtwin-resolve" }
 typtwin-typst = { path = "crates/typtwin-typst" }
 typtwin-verify = { path = "crates/typtwin-verify" }
@@ -36,6 +38,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde-wasm-bindgen = "0.6"
 serde_json = "1.0"
 tempfile = "3.27"
+toml_edit = { version = "0.25.22", default-features = false, features = ["parse"] }
 typst-syntax = "0.15.1"
 wasm-bindgen = "0.2.130"
 

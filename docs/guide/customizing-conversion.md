@@ -30,3 +30,9 @@ also explains how to opt into omissions for a single input.
 
 In the browser, **Template macros** controls delimiter spelling
 independently of fraction style and the policy for omissions.
+
+## Keep project settings together
+
+Put `typst_fraction_style` and `latex_compat` at the top level of the
+[manifest](../reference/configuration.md). The same file controls both
+directions. Project conversion always uses strict input handling.

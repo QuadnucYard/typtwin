@@ -51,3 +51,10 @@ its path to `web/src/docs/navigation.ts`. The same list drives page
 discovery and the sidebar. Run the [browser checks](testing.md#browser-checks)
 to verify links and the search index. Keep internal proposals outside
 the list.
+
+## Check optional dependencies
+
+Run `cargo test --locked -p typtwin --no-default-features` and
+`cargo test --locked -p typtwin --features project`. These builds
+exercise the standalone library and the configured conversion API
+separately. The browser binding needs only the first.

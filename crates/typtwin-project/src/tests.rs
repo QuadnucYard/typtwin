@@ -1,0 +1,111 @@
+//! Manifest options, registration conflicts and selected file identities.
+
+use typtwin_model::{Language, TypstFractionStyle};
+
+use super::Manifest;
+
+/// Minimal configuration with a nested fragment.
+const CONFIG: &str = r#"
+version = 1
+typst_root = "typst"
+latex_root = "latex"
+definitions = []
+fragments = ["parts/one"]
+"#;
+
+#[test]
+fn unfinished_table_headers_point_to_the_opener_at_eof() {
+    for prefix in ["", "# π\r\n  ", CONFIG] {
+        let text = format!("{prefix}[");
+        let error = Manifest::parse(&text).unwrap_err();
+        assert_eq!(error.primary.range(), prefix.len()..text.len());
+    }
+    for text in ["[[", "fragments = [", "fragments = [\n[", "value = '''\n["] {
+        let error = Manifest::parse(text).unwrap_err();
+        assert_eq!(error.primary.range(), text.len()..text.len(), "{text}");
+    }
+}
+
+#[test]
+fn compatibility_is_opt_in_and_boolean() {
+    assert!(!Manifest::parse(CONFIG).unwrap().options.latex_compat);
+    assert!(
+        Manifest::parse(&format!("{CONFIG}latex_compat = true"))
+            .unwrap()
+            .options
+            .latex_compat
+    );
+    let error = Manifest::parse(&format!("{CONFIG}latex_compat = \"yes\"")).unwrap_err();
+    assert_eq!(error.code, "E_CONFIG");
+    assert_eq!(error.primary.text(), r#""yes""#);
+}
+
+#[test]
+fn fraction_policy_requires_a_known_style() {
+    for (name, style) in [
+        ("auto", TypstFractionStyle::Auto),
+        ("frac", TypstFractionStyle::Frac),
+        ("slash", TypstFractionStyle::Slash),
+    ] {
+        let config = format!("{CONFIG}typst_fraction_style = \"{name}\"");
+        assert_eq!(
+            Manifest::parse(&config)
+                .unwrap()
+                .options
+                .typst_fraction_style,
+            style
+        );
+    }
+    let error =
+        Manifest::parse(&format!("{CONFIG}typst_fraction_style = \"unknown\"")).unwrap_err();
+    assert_eq!(error.code, "E_CONFIG");
+    assert_eq!(error.primary.text(), r#""unknown""#);
+}
+
+#[test]
+fn pairs_only_selected_stems() {
+    let project = Manifest::parse(CONFIG).unwrap();
+    assert_eq!(project.root(Language::Typst), "typst");
+    assert_eq!(project.files.len(), 1);
+    assert_eq!(project.files[0].path(Language::Typst), "parts/one.typ");
+    assert_eq!(project.files[0].path(Language::Latex), "parts/one.tex");
+}
+
+#[test]
+fn rejects_ambiguous_or_unmanaged_selections() {
+    for stem in [
+        "",
+        "/x",
+        "../x",
+        "a//b",
+        "./x",
+        "a/../x",
+        "C:/x",
+        r"a\\b",
+        "main",
+        "layout",
+        "template",
+        ".typtwin/x",
+        "con",
+        "file.tex",
+        r#"x", "X"#,
+        r#"x", "x"#,
+    ] {
+        let text = CONFIG.replace("parts/one", stem);
+        assert_eq!(
+            Manifest::parse(&text).unwrap_err().code,
+            "E_CONFIG",
+            "{stem}"
+        );
+    }
+    assert!(Manifest::parse(&CONFIG.replace("\"latex\"", "\"typst/other\"")).is_err());
+    assert!(Manifest::parse(&CONFIG.replace("[]", "[\"defs\", \"other\"]")).is_err());
+}
+
+#[test]
+fn identifies_the_actual_setting_or_value() {
+    let error = Manifest::parse(&format!("{CONFIG}extra = true")).unwrap_err();
+    assert_eq!(error.primary.text(), "extra");
+    let error = Manifest::parse(&CONFIG.replace("parts/one", "../x")).unwrap_err();
+    assert_eq!(error.primary.text(), "\"../x\"");
+}

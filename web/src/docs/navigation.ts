@@ -21,6 +21,7 @@ export const sections = [
       "reference/round-trip.md",
       "reference/diagnostics.md",
       "reference/cli.md",
+      "reference/configuration.md",
     ],
   },
   {
@@ -35,6 +36,7 @@ export const sections = [
       "development/architecture/translation.md",
       "development/architecture/resolution.md",
       "development/architecture/verification.md",
+      "development/architecture/projects.md",
       "development/testing.md",
     ],
   },

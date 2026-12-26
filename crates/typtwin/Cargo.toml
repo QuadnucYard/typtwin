@@ -7,9 +7,13 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+project = ["dep:typtwin-project"]
+
 [dependencies]
 typtwin-latex.workspace = true
 typtwin-model.workspace = true
+typtwin-project = { workspace = true, optional = true }
 typtwin-resolve.workspace = true
 typtwin-typst.workspace = true
 typtwin-verify.workspace = true

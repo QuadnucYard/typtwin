@@ -25,3 +25,9 @@ For an ambiguous label, trace the literal key through
 The [browser API](api/wasm.md) adapts the same library for JavaScript.
 Check diagnostic positions with multibyte text before highlighting
 a source range in an editor.
+
+## Configured projects
+
+Follow [project conversion](architecture/projects.md) for the
+optional manifest API. It separates logical pairing in the library
+from physical file access in the caller.

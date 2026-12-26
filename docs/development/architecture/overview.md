@@ -25,6 +25,10 @@ on both sides. Each use shares its declaration's identity. The resolver
 distinguishes content, integer and formula uses and checks that a local
 name cannot silently change the meaning of a built-in operation.
 
+The optional `project` feature uses `typtwin-project` to validate a
+manifest and pair relative paths in memory.
+The browser binding uses only the single-fragment API.
+
 ## Dependency graph
 
 The command line and browser binding call the public conversion API.
@@ -38,8 +42,10 @@ flowchart LR
     API --> LaTeX[LaTeX reader and writer]
     API --> Verify[Verifier]
     API --> Resolve[Name and label resolver]
+    API --> Project[Project selection]
     Typst --> Model[Source model]
     LaTeX --> Model
     Verify --> Model
     Resolve --> Model
+    Project --> Model
 ```

@@ -17,6 +17,7 @@
 - [Round trips](reference/round-trip.md)
 - [Diagnostics](reference/diagnostics.md)
 - [Command line](reference/cli.md)
+- [Project configuration](reference/configuration.md)
 
 ## Development
 
@@ -29,4 +30,5 @@
 - [Translation pipeline](development/architecture/translation.md)
 - [Resolution and identity](development/architecture/resolution.md)
 - [Verification](development/architecture/verification.md)
+- [Project conversion](development/architecture/projects.md)
 - [Testing](development/testing.md)

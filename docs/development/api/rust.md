@@ -19,3 +19,12 @@ Set `TranslationOptions::latex_compat` to `true` only when the template
 supplies the [delimiter macros](../../reference/math.md#delimiter-functions).
 That choice applies to the entire fragment and to verification. The
 generated source is always read with `UnsupportedPolicy::Error`.
+
+## Project selection
+
+Enable the `project` feature and pass the original
+[manifest](../../reference/configuration.md) to `Project::parse`.
+For each language, `Project::root` gives the relative root and
+`Project::paths` yields the paired paths in manifest order. The caller
+checks filesystem aliases before reading. Manifest diagnostics refer
+to byte ranges in the supplied TOML.

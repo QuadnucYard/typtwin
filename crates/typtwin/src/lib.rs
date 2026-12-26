@@ -1,8 +1,12 @@
 //! Convert complete document fragments in memory and check each result independently.
 
+#[cfg(feature = "project")]
+mod project;
 #[cfg(test)]
 mod tests;
 
+#[cfg(feature = "project")]
+pub use project::Project;
 use typtwin_latex as latex;
 pub use typtwin_model::{
     Diagnostic, Language, Related, Severity, Span, TranslationOptions, TypstFractionStyle,
