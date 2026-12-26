@@ -148,6 +148,8 @@ pub enum Math {
     },
     /// Fraction with two ordered operands.
     Fraction(Box<Fraction>),
+    /// A formula value written without a hash inside math.
+    Bare(Name),
     /// Symbolic reference to a visible declaration.
     Use {
         /// The identifier, without its introducer and grouping.
@@ -265,7 +267,7 @@ impl Math {
             | Self::Quoted { span, .. }
             | Self::Grid { span, .. }
             | Self::Break(span) => span,
-            Self::Use { name, .. } => &name.span,
+            Self::Bare(name) | Self::Use { name, .. } => &name.span,
             Self::Fraction(f) => &f.span,
         }
     }

@@ -40,6 +40,7 @@ fn leading(term: &Math, style: TypstFractionStyle) -> Option<char> {
     match term {
         Math::Literal(span) => span.text().chars().next(),
         Math::Quoted { operator, .. } => Some(if *operator { 'o' } else { '"' }),
+        Math::Bare(name) => name.resolved().typst.chars().next(),
         Math::Symbol { symbol, .. } => symbol.typst.chars().next(),
         Math::Delimited { head, .. } => head.as_deref().map_or(Some('('), |h| leading(h, style)),
         Math::Prime { base, .. } | Math::Scripts { base, .. } => leading(base, style),
@@ -76,7 +77,7 @@ fn absorbs(term: &Math, next: Option<char>) -> bool {
             is_math_literal(span.text()) && (c.is_ascii_alphanumeric() || c == '(')
         }
         Math::Use { .. } => c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '('),
-        Math::Symbol { .. } => c.is_ascii_alphanumeric() || c == '(',
+        Math::Bare(_) | Math::Symbol { .. } => c.is_ascii_alphanumeric() || c == '(',
         _ => false,
     }
 }

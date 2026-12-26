@@ -2,7 +2,7 @@
 
 use typst_syntax::ast::MathCall;
 use typtwin_model::{
-    Diagnostic, Fence, Fraction, FractionNotation, Language, Math, Span, Symbol, Unary,
+    Diagnostic, Fence, Fraction, FractionNotation, Language, Math, Name, Span, Symbol, Unary,
 };
 
 use super::{implicit_call, sequence};
@@ -46,7 +46,13 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
         let rows = super::parts(source, &tokens, depth, Some(Syntax::Comma))?;
         return Math::grid(span, true, rows);
     }
-    if let Some(symbol) = Symbol::named(Language::Typst, function.text()) {
+    // A named symbol followed by visible parentheses is still a symbol.
+    // Typst parses the pair as a call even without a function binding.
+    let symbol = Symbol::named(Language::Typst, function.text());
+    if symbol.is_some()
+        || (!matches!(function.text(), "frac" | "op" | "cases")
+            && Unary::named(function.text()).is_none())
+    {
         if inner.is_empty() || inner.iter().any(|t| t.is_empty()) {
             return Err(unsupported());
         }
@@ -54,9 +60,12 @@ pub(super) fn call(source: &Span, call: &Node<'_>, depth: usize) -> Result<Math,
             span,
             fence: Fence::Round,
             padded: false,
-            head: Some(Box::new(Math::Symbol {
-                span: function,
-                symbol,
+            head: Some(Box::new(match symbol {
+                Some(symbol) => Math::Symbol {
+                    span: function,
+                    symbol,
+                },
+                None => Math::Bare(Name::new(function)),
             })),
             body: Box::new(operand(source, inner, depth)?),
         });

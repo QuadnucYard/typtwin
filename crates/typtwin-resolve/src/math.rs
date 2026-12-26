@@ -1,6 +1,6 @@
 //! Resolve math operands against declarations visible at the enclosing equation.
 
-use typtwin_model::{Diagnostic, Math};
+use typtwin_model::{Diagnostic, Language, Math, Name};
 
 use crate::{Mode, Scope};
 
@@ -16,6 +16,17 @@ impl Scope {
             } => self.require_builtin("op", span)?,
             Math::Quoted { .. } | Math::Literal(_) => {}
             Math::Symbol { symbol, span } => {
+                // A formula initializer sees the original symbol. Later
+                // uses of its Typst spelling refer to the declaration.
+                if self.language == Language::Typst
+                    && self
+                        .values
+                        .get(span.text())
+                        .is_some_and(|d| d.mode == Mode::Formula)
+                {
+                    *body = Math::Bare(Name::new(span.clone()));
+                    return self.math(body);
+                }
                 let root = symbol.typst.split('.').next().expect("symbol root");
                 self.require_builtin(root, span)?;
             }
@@ -32,7 +43,29 @@ impl Scope {
                     self.math(&mut script.value)?;
                 }
             }
-            Math::Use { name, .. } => self.reference(name, Mode::Math)?,
+            Math::Bare(name) => {
+                if !self.values.contains_key(name.span.text()) {
+                    return Err(name.span.unsupported());
+                }
+                self.reference(name, Mode::Formula)?;
+            }
+            Math::Use { name, .. } => {
+                // The same TeX command syntax can denote either value.
+                // Consult the declaration before choosing Typst notation.
+                if self.language == Language::Latex
+                    && super::names::binding(self.language, name.span.text())
+                        .and_then(|b| self.values.get(&b.typst))
+                        .is_some_and(|d| d.mode == Mode::Formula)
+                {
+                    self.reference(name, Mode::Formula)?;
+                    *body = Math::Bare(Name {
+                        span: name.span.clone(),
+                        binding: name.binding.take(),
+                    });
+                } else {
+                    self.reference(name, Mode::Math)?;
+                }
+            }
             Math::Break(_) => {}
             Math::Grid { cases, span, parts } => {
                 if *cases {

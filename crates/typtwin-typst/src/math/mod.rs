@@ -112,6 +112,9 @@ fn parts(
             {
                 Math::Literal(span)
             }
+            Syntax::MathIdent if Symbol::named(Language::Typst, span.text()).is_none() => {
+                Math::Bare(Name::new(span))
+            }
             Syntax::MathIdent | Syntax::MathFieldAccess | Syntax::MathShorthand => {
                 let symbol = Symbol::named(Language::Typst, span.text())
                     .ok_or_else(|| span.unsupported())?;

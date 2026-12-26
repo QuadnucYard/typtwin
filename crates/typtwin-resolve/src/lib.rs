@@ -58,6 +58,8 @@ struct Declaration {
 enum Mode {
     /// Inline prose use.
     Content,
+    /// Named notation, also available in prose.
+    Formula,
     /// Explicit integer inside math.
     Math,
 }
@@ -80,6 +82,10 @@ impl Scope {
                         Value::Content(content) => {
                             self.resolve(content)?;
                             Mode::Content
+                        }
+                        Value::Formula(formula) => {
+                            self.math(formula)?;
+                            Mode::Formula
                         }
                         Value::Integer(_) => Mode::Math,
                     };
@@ -125,6 +131,13 @@ impl Scope {
                 "use a reversible name",
             )
         })?;
+        // A lone letter is always a literal. Digits and hyphens split
+        // bare math identifiers into separate terms.
+        if mode == Mode::Formula
+            && (binding.typst.len() < 2 || !binding.typst.bytes().all(|c| c.is_ascii_alphabetic()))
+        {
+            return Err(name.span.unsupported());
+        }
         self.require_builtin(&binding.typst, &name.span)?;
         let binding = Arc::new(binding);
         self.values.insert(
@@ -149,7 +162,7 @@ impl Scope {
                 "declare the name before using it",
             ));
         };
-        if decl.mode != mode {
+        if decl.mode != mode && !(mode == Mode::Content && decl.mode == Mode::Formula) {
             return Err(name.span.error(
                 "E_MODE",
                 "value used outside its declared mode",

@@ -3,6 +3,28 @@
 use crate::{Language, translate_fragment};
 
 #[test]
+fn formula_aliases_leave_arguments_visible() {
+    let typ = "#let flow = $op(\"measure\")$\n#let mean = $flow_1$\n#mean $flow(x, y) + mean$";
+    let tex = "\\newcommand{\\flow}{\\ensuremath{\\operatorname{measure}}}\n\\newcommand{\\mean}{\\ensuremath{\\flow_{1}}}\n\\mean{} $\\flow(x, y) + \\mean$";
+    for (from, src, out) in [(Language::Typst, typ, tex), (Language::Latex, tex, typ)] {
+        assert_eq!(translate_fragment(from, src).unwrap().text(), out);
+    }
+    for (from, src, bad) in [
+        (Language::Typst, "#let rate = $rate$", "rate"),
+        (
+            Language::Latex,
+            r"\newcommand{\rate}{\ensuremath{\rate}}",
+            "rate",
+        ),
+    ] {
+        assert_eq!(
+            translate_fragment(from, src).unwrap_err()[0].primary.text(),
+            bad
+        );
+    }
+}
+
+#[test]
 fn digits_and_hyphens_distinguish_aliases() {
     let typ = "#let a-2 = [Hill]\n#let a2 = [Vale]\n#a-2, #a2.";
     let tex = "\\newcommand{\\TsfGGBCNDC}{Hill}\n\\newcommand{\\TsfGGBDC}{Vale}\n\\TsfGGBCNDC{}, \\TsfGGBDC{}.";

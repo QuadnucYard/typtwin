@@ -23,6 +23,10 @@ pub fn normalizations(body: &Markup, style: TypstFractionStyle) -> Vec<Diagnosti
             }
             | Kind::Styled(_, title)
             | Kind::Heading { title, .. } => warnings.extend(normalizations(title, style)),
+            Kind::Define {
+                value: Value::Formula(formula),
+                ..
+            } => math_warnings(formula, style, None, &mut warnings),
             Kind::Equation { body, .. } => math_warnings(body, style, None, &mut warnings),
             _ => {}
         }
@@ -124,7 +128,8 @@ fn math_warnings(
                 "use the bare identifier after the hash for an exact return",
             ));
         }
-        Math::Use { .. }
+        Math::Bare(_)
+        | Math::Use { .. }
         | Math::Literal(_)
         | Math::Symbol { .. }
         | Math::Quoted { .. }

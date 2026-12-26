@@ -141,6 +141,8 @@ pub enum Kind {
 /// A declaration owns its body. Uses refer to the name without expansion.
 #[derive(Debug)]
 pub enum Value {
+    /// Inline formula used by name in math or with a hash in prose.
+    Formula(Box<Math>),
     /// Unsigned math value with its original leading zeros.
     Integer(Span),
     /// Nonempty inline markup inside a content block.

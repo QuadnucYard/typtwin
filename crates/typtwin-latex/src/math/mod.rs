@@ -156,7 +156,9 @@ fn read_parts(
                     Some(Math::Quoted {
                         operator: false, ..
                     }) => parts.pop().map(Box::new),
-                    Some(Math::Symbol { .. }) if span.text() == "(" => parts.pop().map(Box::new),
+                    Some(Math::Symbol { .. } | Math::Use { .. }) if span.text() == "(" => {
+                        parts.pop().map(Box::new)
+                    }
                     Some(Math::Literal(letter))
                         if letter.text().starts_with(|c: char| c.is_ascii_alphabetic()) =>
                     {

@@ -31,9 +31,9 @@ Return within $#returnDays$ days.
 // | \newcommand{\returnDays}{\ensuremath{14}}
 // | Return within $\returnDays$ days.
 
-// --- decimal-value no-eol ---
-// Error: E_UNSUPPORTED @ "$1.5$"
+// --- decimal-value exact no-eol ---
 #let period = $1.5$
+// LaTeX: \newcommand{\period}{\ensuremath{1.5}}
 
 // --- scripted-value exact ---
 #let rate = $12$

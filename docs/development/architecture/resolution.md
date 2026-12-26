@@ -39,3 +39,7 @@ integer reference in math must name an integer. Referencing it as prose
 produces `E_MODE`. A bare letter in the same equation stays a variable.
 The scope also guards built-in names so a declaration cannot silently
 change the meaning of a call.
+
+A formula binding also participates in bare math name lookup. Its
+initializer can use a symbol of the same name because the declaration
+has yet to enter scope. Later uses resolve to the new binding.

@@ -22,8 +22,8 @@ into the author's buffer.
 
 `typtwin-resolve` checks labels and resolves declarations in source order
 on both sides. Each use shares its declaration's identity. The resolver
-distinguishes content and integer uses and checks that a local name
-cannot silently change the meaning of a built-in operation.
+distinguishes content, integer and formula uses and checks that a local
+name cannot silently change the meaning of a built-in operation.
 
 ## Dependency graph
 

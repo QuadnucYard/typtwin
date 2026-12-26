@@ -105,3 +105,14 @@ also apply to integers.
 Parenthesize the identifier after the hash where a subscript, digit
 or minus sign would extend the name. A redundant pair returns without
 the parentheses and produces a warning at the original group.
+
+## Formula declarations
+
+Other inline equations in a declaration retain their full expression
+inside `\ensuremath`. Use a name of two or more ASCII letters. Within
+math, write the name directly. In prose, use the same reference syntax
+as for a content value. Parentheses after the name stay visible.
+
+An initializer sees earlier declarations and built-in symbols. A
+later use resolves to the new declaration, even if the initializer
+was a built-in symbol with that spelling.

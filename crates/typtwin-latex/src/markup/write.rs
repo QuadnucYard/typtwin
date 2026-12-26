@@ -27,6 +27,11 @@ fn emit(body: &Markup, out: &mut Emission) {
                 out.push("}{", &item.span);
                 match value {
                     Value::Content(content) => emit(content, out),
+                    Value::Formula(formula) => {
+                        out.push(r"\ensuremath{", &item.span);
+                        math::emit(formula, out);
+                        out.push("}", &item.span);
+                    }
                     Value::Integer(digits) => {
                         out.push(r"\ensuremath{", &item.span);
                         out.copy(digits);

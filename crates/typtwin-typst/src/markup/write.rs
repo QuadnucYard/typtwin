@@ -31,6 +31,11 @@ fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
                         emit(content, out, style);
                         out.push("]", &item.span);
                     }
+                    Value::Formula(formula) => {
+                        out.push(" = $", &item.span);
+                        math::emit(formula, out, style);
+                        out.push("$", &item.span);
+                    }
                     Value::Integer(digits) => {
                         out.push(" = $", &item.span);
                         out.copy(digits);
@@ -39,7 +44,8 @@ fn emit(body: &Markup, out: &mut Emission, style: TypstFractionStyle) {
                 }
             }
             Kind::Equation { display, body } => {
-                let (open, close) = if *display && !matches!(body, Math::Grid { .. }) {
+                let (open, close) = if *display && !matches!(body, Math::Grid { cases: false, .. })
+                {
                     ("$ ", " $")
                 } else {
                     ("$", "$")

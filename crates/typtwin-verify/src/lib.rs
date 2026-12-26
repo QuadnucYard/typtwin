@@ -65,6 +65,16 @@ fn markup(input: &Markup, target: &Markup, owner: &Span) -> Result<(), Diagnosti
                     value: Value::Integer(right),
                 },
             ) if x.resolved() == y.resolved() && left.text() == right.text() => {}
+            (
+                Kind::Define {
+                    name: x,
+                    value: Value::Formula(left),
+                },
+                Kind::Define {
+                    name: y,
+                    value: Value::Formula(right),
+                },
+            ) if x.resolved() == y.resolved() => math(left, right, &a.span)?,
             (Kind::Use(a), Kind::Use(b)) if a.resolved() == b.resolved() => {}
             (
                 Kind::Define {
@@ -158,6 +168,7 @@ fn math(input: &Math, target: &Math, owner: &Span) -> Result<(), Diagnostic> {
                 ..
             },
         ) if a == b && left.text() == right.text() => {}
+        (Math::Bare(x), Math::Bare(y)) if x.resolved() == y.resolved() => {}
         (Math::Use { name: x, .. }, Math::Use { name: y, .. }) if x.resolved() == y.resolved() => {}
         (Math::Prime { base: left, .. }, Math::Prime { base: right, .. }) => {
             math(left, right, owner)?

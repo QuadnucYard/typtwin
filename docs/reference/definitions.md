@@ -36,3 +36,14 @@ An inline equation containing only ASCII digits declares an
 Use the name after a hash in math. A bare letter remains a letter.
 Parenthesize the name after the hash when an adjacent character
 would otherwise extend the identifier.
+
+## Formula values
+
+A [formula](math.md#formula-declarations) uses an inline equation as
+its body. Give it a name of at least two ASCII letters without digits
+or hyphens. Write that name directly in math and prefix it with a
+hash in prose. LaTeX wraps both integer and formula bodies in
+`\ensuremath`. Parentheses following a formula use stay visible.
+
+An initializer can use a built-in symbol with the same spelling as
+the new formula. The new binding takes effect after the initializer.

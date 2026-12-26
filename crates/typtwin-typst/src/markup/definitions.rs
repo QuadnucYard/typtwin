@@ -2,7 +2,10 @@
 
 use typtwin_model::{Diagnostic, Kind, Name, Span, UnsupportedPolicy, Value, is_integer};
 
-use crate::syntax::{Node, Syntax, locate};
+use crate::{
+    math,
+    syntax::{Node, Syntax, locate},
+};
 
 /// Accept only simple top-level bindings with a complete, known body.
 pub(super) fn definition(
@@ -43,7 +46,7 @@ pub(super) fn definition(
         });
     }
     // Check the delimiters before using their widths as UTF-8 offsets.
-    let Some(integer) = body
+    let Some(inner) = body
         .text()
         .strip_prefix('$')
         .and_then(|s| s.strip_suffix('$'))
@@ -53,8 +56,18 @@ pub(super) fn definition(
     if value.kind() != Syntax::Equation {
         return Err(body.unsupported());
     }
-    if !is_integer(integer) {
-        return Err(body.unsupported());
+    if !is_integer(inner) {
+        let Kind::Equation {
+            display: false,
+            body: formula,
+        } = math::equation(source, value, false)?
+        else {
+            return Err(body.unsupported());
+        };
+        return Ok(Kind::Define {
+            name,
+            value: Value::Formula(Box::new(formula)),
+        });
     }
     Ok(Kind::Define {
         name,

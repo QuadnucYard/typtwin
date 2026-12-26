@@ -3,7 +3,10 @@
 use typtwin_model::{Diagnostic, Item, Kind, Span, UnsupportedPolicy, Value, is_integer};
 
 use super::read;
-use crate::syntax::{Element, Syntax, argument, command, locate};
+use crate::{
+    math,
+    syntax::{Element, Syntax, argument, command, locate},
+};
 
 /// Read a value declaration without expanding its body. Both outer groups
 /// must be complete, with no extra arguments.
@@ -33,17 +36,23 @@ pub(super) fn definition(
         });
     }
     let mut rest = rest;
-    let (group, _) = argument(source, &mut rest, control.range().end)?;
+    let (group, value) = argument(source, &mut rest, control.range().end)?;
     if !rest.is_empty() {
         return Err(group.unsupported());
     }
     let inner = group
         .slice(group.range().start + 1..group.range().end - 1)
         .expect("braced value");
-    if !is_integer(inner.text()) {
-        return Err(inner.unsupported());
-    }
-    let value = Value::Integer(inner);
+    let value = if is_integer(inner.text()) {
+        Value::Integer(inner)
+    } else {
+        Value::Formula(Box::new(math::sequence(
+            source,
+            &value,
+            inner.range().start,
+            0,
+        )?))
+    };
     Ok(Item {
         span: start.through(&body),
         kind: Kind::Define { name, value },
