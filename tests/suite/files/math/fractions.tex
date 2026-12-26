@@ -1,0 +1,9 @@
+% --- non-ascii-operand no-eol ---
+% Error: E_UNSUPPORTED @ "λ"
+$\frac{x}{λ}$
+% --- missing-display-denominator no-eol ---
+% Error: E_ARITY
+\[\frac{5}\]
+% --- extra-inner-group no-eol ---
+% Error: E_UNSUPPORTED @ "{3}"
+$\frac{\frac{x}{y}{3}}{2}$
