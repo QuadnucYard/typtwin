@@ -1,0 +1,6 @@
+version = 1
+typst_root = "typst"
+latex_root = "latex"
+definitions = ["shared"]
+fragments = ["parts/map", "parts/key"]
+citation_keys = ["chart"]

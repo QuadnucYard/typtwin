@@ -63,3 +63,12 @@ The documentation suite checks page discovery against the public
 Markdown files. It follows local links, verifies heading fragments
 and exercises search in the built site. Keep internal records
 outside the navigation and search index.
+
+## Project fixtures
+
+Run `cargo test --locked -p typtwin-tests --test projects`. The paired
+trees under `tests/suite/projects` supply independent expected bytes.
+The atlas checks a local forward reference, two cross-file references,
+a citation and an unselected cover. Check the owner path and the exact
+key bytes on both sides. A separate test edits the shared depth and
+requires both documents to keep their symbolic uses.

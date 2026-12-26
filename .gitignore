@@ -36,5 +36,8 @@
 !/tests/src/**/*.rs
 !/tests/suite/files/**/*.typ
 !/tests/suite/files/**/*.tex
+!/tests/suite/projects/**/*.typ
+!/tests/suite/projects/**/*.tex
+!/tests/suite/projects/**/typtwin.toml
 
 /crates/typtwin-wasm/pkg/

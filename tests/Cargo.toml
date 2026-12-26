@@ -1,6 +1,6 @@
 [package]
 name = "typtwin-tests"
-description = "Authored file fixtures for the typtwin library"
+description = "Authored file and project fixtures for the typtwin library"
 license-file.workspace = true
 version.workspace = true
 edition.workspace = true
@@ -13,11 +13,15 @@ path = "src/files.rs"
 harness = false
 
 [[test]]
+name = "projects"
+path = "src/projects.rs"
+
+[[test]]
 name = "harness"
 path = "src/harness.rs"
 
 [dev-dependencies]
-typtwin.workspace = true
+typtwin = {workspace=true, features=["project"]}
 
 libtest-mimic.workspace = true
 tempfile.workspace = true
