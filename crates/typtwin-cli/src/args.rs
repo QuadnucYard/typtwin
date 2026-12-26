@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use clap::{Args, Parser, ValueEnum};
-use typtwin::Language;
+use typtwin::{Language, TypstFractionStyle};
 
 /// Operations available from the typtwin executable.
 #[derive(Parser)]
@@ -24,6 +24,17 @@ pub(crate) struct Convert {
     /// Write a new file. Omit this option or use "-" for stdout.
     #[arg(short, long, visible_alias = "out", value_name = "FILE")]
     pub output: Option<PathBuf>,
+    /// Use template commands for absolute values, norms, floors, ceilings and rounding.
+    #[arg(long)]
+    pub latex_compat: bool,
+    /// Choose the notation for each generated Typst fraction.
+    #[arg(
+        long,
+        visible_alias = "fraction-style",
+        value_enum,
+        default_value = "auto"
+    )]
+    pub typst_fraction_style: FractionStyle,
     /// Handle bounded unsupported content. Dropping content produces warnings.
     #[arg(long, value_enum, default_value = "error")]
     pub unsupported: Unsupported,
@@ -52,6 +63,27 @@ impl From<Source> for Language {
         match value {
             Source::Typst => Self::Typst,
             Source::Latex => Self::Latex,
+        }
+    }
+}
+
+/// Command-line values corresponding to the library's fraction policy.
+#[derive(Clone, Copy, ValueEnum)]
+pub(crate) enum FractionStyle {
+    /// Decide from the structure of the operands.
+    Auto,
+    /// Use frac calls throughout.
+    Frac,
+    /// Use slashes with grouping as needed.
+    Slash,
+}
+
+impl From<FractionStyle> for TypstFractionStyle {
+    fn from(style: FractionStyle) -> Self {
+        match style {
+            FractionStyle::Auto => Self::Auto,
+            FractionStyle::Frac => Self::Frac,
+            FractionStyle::Slash => Self::Slash,
         }
     }
 }

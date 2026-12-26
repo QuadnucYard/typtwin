@@ -21,6 +21,16 @@ the input unchanged and refuses to replace any existing destination,
 including a symbolic link. See [Converting files](../guide/converting-files.md)
 for a workflow that keeps both versions editable.
 
+## Math options
+
+`--typst-fraction-style auto|frac|slash` selects the generated Typst
+[fraction notation](math.md#fractions). The default is `auto`.
+`--fraction-style` is a shorter spelling of the same option.
+
+Enable `--latex-compat` when the LaTeX template supplies all five
+[delimiter macros](math.md#delimiter-functions). Leave it off for
+paired fences. This choice also determines how LaTeX input is read.
+
 ## Unsupported input
 
 The default `--unsupported error` blocks the translation. With

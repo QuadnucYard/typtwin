@@ -25,10 +25,14 @@ pub(crate) fn run(args: Convert) -> Result<(), Failure> {
             (path, from, input::read(path, io::stdin().lock())?)
         }
     };
-    let mut options = TranslationOptions::default();
-    if matches!(args.unsupported, Unsupported::Drop) {
-        options.unsupported = UnsupportedPolicy::Drop;
-    }
+    let options = TranslationOptions {
+        typst_fraction_style: args.typst_fraction_style.into(),
+        latex_compat: args.latex_compat,
+        unsupported: match args.unsupported {
+            Unsupported::Error => UnsupportedPolicy::Error,
+            Unsupported::Drop => UnsupportedPolicy::Drop,
+        },
+    };
     let output = translate_fragment_with_options(from, &text, options)
         .map_err(|errors| Failure::diagnostics(path, &text, &errors))?;
     warnings(path, &text, output.warnings())?;

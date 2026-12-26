@@ -19,3 +19,11 @@ survives. If you explicitly allow omissions, review each `W_DROPPED`
 at its [source location](../reference/diagnostics.md). Save the
 original before using that output. A normalization only changes a
 spelling. An omission removes content.
+
+## Set options on the command line
+
+For a single file, `--typst-fraction-style` accepts the same three
+values. Use `--latex-compat` only with a template that supplies the
+[five delimiter commands](../reference/templates.md#delimiter-macros).
+Set the same options when converting back. The [command reference](../reference/cli.md)
+also explains how to opt into omissions for a single input.
